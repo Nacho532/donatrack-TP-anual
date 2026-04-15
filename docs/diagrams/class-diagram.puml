@@ -1,0 +1,157 @@
+@startuml
+'https://plantuml.com/class-diagram
+
+abstract class PersonaDonante{
+    - contactoPredeterminado : MedioContacto
+    - contactos : List<MedioContacto>
+    - donacionesRealizadas: List<Donacion>
+    + agregarDonacion(donacion: Donacion)
+    + ObtenerContactos() : List<MedioContacto>
+}
+class MedioContacto {
+    - tipo: TipoContacto
+    - valor: String
+}
+class PersonaHumana extends PersonaDonante{
+    - nombre : String
+    - apellido : String
+    - edad : Int
+    - documento : String
+    - genero : String
+    - direccion : String
+}
+class PersonaJuridica extends PersonaDonante{
+    - razonSocial : String
+    - tipo : TipoPersonaJuridica
+    - rubro  : String
+}
+
+enum TipoPersonaJuridica {
+    GUBERNAMENTAL
+    ONG
+    EMPRESA
+    INSTITUCION
+}
+enum TipoContacto{
+    EMAIL
+    TELEFONO
+    WHATSAPP
+}
+
+class Donacion {
+    - descripcion : String
+    - fecha : fecha
+    - bienes : List<Bien>
+    + segmentar(): List <DonacionResultante>
+}
+class Bien{
+    - descripcion : String
+    - foto : String
+    - cantidad: float
+    - unidad : String
+    - subcategoria: SubCategoria
+}
+
+class Categoria{
+    - nombre : String
+    - subcategorias : List<SubCategoria>
+}
+class SubCategoria{
+    -nombre : String
+}
+class DonacionResultante {
+    - cantidad: float
+    - unidad : String
+    - esUsado: Boolean
+    - fechaDeVencimiento : Fecha
+    - subcategoria : SubCategoria
+}
+
+class EntidadBeneficiaria {
+    - razonSocial : String
+    - direccion : String
+    - telefono: String
+    - correosRepresentantes : List<String>
+    - necesidades: List <Necesidad>
+    + agregarNecesidad(necesidad: Necesidad)
+    + ObtenerContactos() : List<MedioContacto>
+}
+
+abstract class Necesidad{
+    - descripcion : String
+    - subcategoria : SubCategoria
+    + estaSatisfecha(): boolean
+}
+class NecesidadExtraordinaria extends Necesidad {
+    - motivo : String
+    - cantidadSolicitada : float
+    - cantidadRecibida : float
+}
+class NecesidadRecurrente extends Necesidad {
+    - periodo: TipoPeriodo
+    - cantidadObjetivo : float
+}
+enum TipoPeriodo{
+    SEMANAL
+    MENSUAL
+    ANUAL
+}
+
+enum EstadoDeDonacion {
+    EN_DEPOSITO,
+    ASIGNACION_REALIZADA,
+    LISTA_PARA_ENTREGAR,
+    EN_TRASLADO,
+    ENTREGADA,
+    ENTREGA_FALLIDA,
+    VENCIDA
+}
+
+class ImportadorCSV{
+    + importarDonantes(rutaArchivo : String)
+}
+
+interface Notificador{
+    +enviar(destinatario: Destinatario, mensaje: String, medio: TipoContacto)
+    }
+
+class NotificadorSimulado {
+    + enviar(destinatario: Destinatario,
+             mensaje: String,
+             medio: TipoContacto): void
+}
+
+interface Destinatario {
++ ObtenerContactos() : List<MedioContacto>
+}
+
+
+PersonaDonante "1" *-- "1..*" MedioContacto
+MedioContacto "*" -down-> "1" TipoContacto
+PersonaJuridica "*" -down-> "1" TipoPersonaJuridica
+
+PersonaDonante "1" o-- "0..*" Donacion : "Donaciones Realizadas"
+Donacion "1" *-- "1..*" Bien : "bienes"
+Donacion "1" --> "0..*" DonacionResultante: "Resultado de la segmentacion"
+Donacion "*" -down-> "1" EstadoDeDonacion
+
+EntidadBeneficiaria "1" *-- "0..*" Necesidad : "Necesidades"
+Necesidad "*" --> "1" SubCategoria
+NecesidadRecurrente "*" -down-> "1" TipoPeriodo
+
+Categoria "1" *-- "1..*" SubCategoria
+Bien "*" --> "1" SubCategoria
+DonacionResultante "*" --> "1" SubCategoria
+
+ImportadorCSV ..> Notificador : usa
+ImportadorCSV ..> PersonaDonante : "crea/actualiza >"
+
+Notificador <|.. NotificadorSimulado
+Notificador ..> Destinatario : "notifica >"
+Notificador ..> TipoContacto : "Usa >"
+
+Destinatario <|.. PersonaDonante : "es un"
+Destinatario <|.. EntidadBeneficiaria : "es un"
+
+
+@enduml
