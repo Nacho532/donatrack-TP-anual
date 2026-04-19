@@ -169,7 +169,7 @@ PersonaJuridica "*" --> "1" TipoPersonaJuridica
 PersonaJuridica "1" o-- "0..*" PersonaHumana : representantes
 PersonaDonante "1" o-- "0..*" Donacion : donacionesRealizadas
 Donacion "1" *-- "1..*" Bien
-Donacion "1" ..> "0..*" DonacionResultante : <<crea>>
+Donacion "1" o-- "0..*" DonacionResultante
 DonacionResultante "*" --> "1" EstadoDeDonacion
 DonacionResultante "*" --> "1" SubCategoria
 Bien "*" --> "1" SubCategoria
@@ -179,15 +179,16 @@ Necesidad "*" --> "1" SubCategoria
 NecesidadRecurrente "*" --> "1" TipoPeriodo
 Destinatario <|.. PersonaDonante
 Destinatario <|.. EntidadBeneficiaria
+ImportadorCSV --() Notificador
 
 ' --- Relaciones capas ---
-DonacionesController ..> DonacionService
-PersonaDonanteController ..> PersonaDonanteService
-EntidadBeneficiariaController ..> EntidadBeneficiariaService
-PersonaDonanteServiceImpl ..> PersonaDonante : gestiona
-PersonaDonanteServiceImpl ..> ImportadorCSV : usa
-DonacionServiceImpl ..> Donacion : gestiona
-DonacionServiceImpl ..> DonacionResultante : genera
-EntidadBeneficiariaServiceImpl ..> EntidadBeneficiaria : gestiona
+DonacionesController ..> DonacionService : use
+PersonaDonanteController ..> PersonaDonanteService : use
+EntidadBeneficiariaController ..> EntidadBeneficiariaService : use
+PersonaDonanteServiceImpl ..> PersonaDonante : create
+PersonaDonanteServiceImpl ..> ImportadorCSV : call
+DonacionServiceImpl ..> Donacion : create
+DonacionServiceImpl ..> DonacionResultante : create
+EntidadBeneficiariaServiceImpl ..> EntidadBeneficiaria : create
 
 @enduml

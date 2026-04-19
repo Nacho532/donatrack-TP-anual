@@ -42,10 +42,10 @@ package "domain" #fff8e1 {
 }
 
 ' --- Relaciones ---
-NotificacionController ..> NotificacionService
-NotificacionServiceImpl ..> Notificador : delega
-Notificador ..> Destinatario : notifica
-Notificador ..> TipoContacto : usa
+NotificacionController ..> NotificacionService: use
+NotificacionServiceImpl ..> Notificador : create
+Notificador ..> Destinatario : use
+Notificador ..> TipoContacto : use
 MedioContacto "*" --> "1" TipoContacto
 
 @enduml
