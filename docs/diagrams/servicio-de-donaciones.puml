@@ -1,0 +1,232 @@
+@startuml DominioServicioDonaciones
+
+' ============================================
+' ENUMS
+' ============================================
+
+enum TipoPersona {
+    HUMANA
+    JURIDICA
+}
+
+enum TipoMedio {
+    EMAIL
+    TELEFONO
+    WHATSAPP
+}
+
+enum TipoEntidad {
+    GUBERNAMENTAL
+    ONG
+    EMPRESA
+    INSTITUCION
+}
+
+enum EstadoDonacion {
+    REGISTRADA
+    ASIGNADA
+    EN_ENTREGA
+    ENTREGADA
+    RECHAZADA
+}
+
+enum TipoNecesidad <<ENUM>> {
+    EXTRAORDINARIA
+    RECURRENTE
+}
+
+enum EstadoBien <<ENUM>> {
+    NUEVO
+    USADO
+}
+
+enum UnidadMedida <<ENUM>> {
+    KILOGRAMOS
+    UNIDADES
+    LITROS
+    METROS
+}
+
+' ============================================
+' COMPOSICIONES
+' ============================================
+
+class MedioContacto {
+    - tipo: TipoMedio
+    - valor: String
+    --
+}
+
+class Cantidad{
+    - valor: BigDecimal
+    - unidad: UnidadMedida
+    --
+}
+
+class Foto{
+    - rutaArchivo: String
+    - nombre: String
+    --
+}
+
+' ============================================
+' ENTIDADES DE DONANTES
+' ============================================
+
+abstract class PersonaDonante{
+    - id: Long
+    - correoElectronico: String
+    - mediosContacto: List<MedioContacto>
+    - medioPredeterminado: MedioContacto
+    --
+    +agregarMedio(medio)
+}
+
+class PersonaHumana extends PersonaDonante{
+    - nombre: String
+    - apellido: String
+    - edad: int
+    - dni: Documento
+    - genero: String
+    - direccion: String
+    --
+}
+
+class PersonaJuridica extends PersonaDonante{
+    - razonSocial: String
+    - tipo: TipoEntidad
+    - rubro: String
+    - representantes: List<PersonaHumana>
+    --
+    + agregarRepresentante(persona): void
+}
+
+' ============================================
+' ENTIDADES DE CATEGORIAS
+' ============================================
+
+class Categoria {
+    - id: Long
+    - nombre: String
+    - descripcion: String
+    - requiereEstado: boolean
+    - esPerecedero: boolean
+    - subcategorias: List<Subcategoria>
+    --
+    + agregarSubcategoria(sub): void
+}
+
+class Subcategoria {
+    - id: Long
+    - nombre: String
+    - descripcion: String
+    - categoria: Categoria
+    --
+}
+
+' ============================================
+' ENTIDAD DE BIENES
+' ============================================
+
+class Bien {
+    - id: Long
+    - descripcion: String
+    - cantidad: Cantidad
+    - subcategoria: Subcategoria
+    - estado: EstadoBien
+    - fechaVencimiento: LocalDate
+    - fotos: List<Foto>
+    --
+    + agregarFoto(foto): void
+    + agregarCantidad(cantidad): void
+    + estaVencido(): boolean
+    + requiereEstado(): boolean
+}
+
+' ============================================
+' ENTIDAD DE DONACIONES
+' ============================================
+
+class Donacion {
+    - id: Long
+    - donante: PersonaDonante
+    - descripcionGeneral: String
+    - bienes: List<Bien>
+    - estado: EstadoDonacion
+    - fechaRegistro: LocalDateTime
+    - fechaUltimaModificacion: LocalDateTime
+    - historialEstados: List<CambioEstado>
+    --
+}
+
+class CambioEstado {
+    - id: Long
+    - estadoAnterior: EstadoDonacion
+    - estadoNuevo: EstadoDonacion
+    - fecha: LocalDateTime
+    - motivo: String
+    - usuarioResponsable: String
+    --
+}
+
+' ============================================
+' ENTIDADES BENEFICIARIAS
+' ============================================
+
+class EntidadBeneficiaria {
+    - id: Long
+    - razonSocial: String
+    - direccion: String
+    - telefono: String
+    - correoRepresentantes: List<String>
+    - necesidades: List<Necesidad>
+    --
+}
+
+class Necesidad {
+    - id: Long
+    - entidad: EntidadBeneficiaria
+    - subcategoria: Subcategoria
+    - descripcion: String
+    - cantidadRequerida: Cantidad
+    - cantidadRecibida: Cantidad
+    - tipo: TipoNecesidad
+    - fechaCreacion: LocalDateTime
+    - fechaVencimiento: LocalDate
+    - estado: EstadoNecesidad
+    --
+}
+
+enum EstadoNecesidad <<ENUM>> {
+    ABIERTA
+    PARCIALMENTE_SATISFECHA
+    SATISFECHA
+    CERRADA
+}
+
+' ============================================
+' AGGREGATES & RELATIONSHIPS
+' ============================================
+
+PersonaDonante "1" *-- "0..*" MedioContacto : tiene
+
+PersonaJuridica "1" -- "1..*" PersonaHumana : representada_por
+
+Donacion "1" o-- "1" PersonaDonante : realizada_por
+Donacion "1" *-- "1..*" Bien : contiene
+
+Bien "1" o-- "1" Subcategoria : pertenece
+Bien "0..*" *-- "0..*" Foto : tiene
+
+Subcategoria "*" o-- "1" Categoria : pertenece
+
+Donacion "1" *-- "0..*" CambioEstado : registra
+
+EntidadBeneficiaria "1" *-- "0..*" Necesidad : define
+Necesidad "1" o-- "1" Subcategoria : requiere
+
+Bien "1" --> "1" Cantidad : tiene
+Cantidad "1" --> "1" UnidadMedida : usa
+Bien "1" --> "0..1" EstadoBien : estado
+
+@enduml
