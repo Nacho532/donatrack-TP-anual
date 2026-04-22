@@ -4,48 +4,28 @@ skinparam linetype ortho
 skinparam classAttributeIconSize 0
 hide empty members
 
-package "controller" #e8f4e8 {
-    class NotificacionController {
-        - notificacionService : NotificacionService
-        + notificar() : void
-    }
+interface Notificador {
+    + enviar(destinatario: Destinatario, mensaje: String, medio: TIpoMedio) : void
 }
-
-package "service" #e8f0fb {
-    interface NotificacionService {
-        + notificar(destinatario: Destinatario, mensaje: String, medio: TipoContacto) : void
-    }
-    class NotificacionServiceImpl implements NotificacionService {
-        + notificar(destinatario: Destinatario, mensaje: String, medio: TipoContacto) : void
-    }
+class NotificadorSimulado implements Notificador {
+    + enviar(destinatario: Destinatario, mensaje: String, medio: TIpoMedio) : void
 }
-
-package "domain" #fff8e1 {
-    interface Notificador {
-        + enviar(destinatario: Destinatario, mensaje: String, medio: TipoContacto) : void
-    }
-    class NotificadorSimulado implements Notificador {
-        + enviar(destinatario: Destinatario, mensaje: String, medio: TipoContacto) : void
-    }
-    interface Destinatario {
-        + obtenerContactos() : List<MedioContacto>
-    }
-    class MedioContacto {
-        - tipo : TipoContacto
-        - valor : String
-    }
-    enum TipoContacto {
-        EMAIL
-        TELEFONO
-        WHATSAPP
-    }
+interface Destinatario {
+    + obtenerContactos() : List<MedioContacto>
+}
+class MedioContacto {
+    - tipo : TIpoMedio
+    - valor : String
+}
+enum TIpoMedio {
+    EMAIL
+    TELEFONO
+    WHATSAPP
 }
 
 ' --- Relaciones ---
-NotificacionController ..> NotificacionService: use
-NotificacionServiceImpl ..> Notificador : create
 Notificador ..> Destinatario : use
-Notificador ..> TipoContacto : use
-MedioContacto "*" --> "1" TipoContacto
+Notificador ..> TIpoMedio : use
+MedioContacto "*" --> "1" TIpoMedio
 
 @enduml
