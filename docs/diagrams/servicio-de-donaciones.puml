@@ -4,11 +4,6 @@
 ' ENUMS
 ' ============================================
 
-enum TipoPersona {
-    HUMANA
-    JURIDICA
-}
-
 enum TipoMedio {
     EMAIL
     TELEFONO
@@ -76,7 +71,6 @@ class Foto{
 class PersonaDonante {
     - id: Long
     - correoElectronico: String
-    - tipoPersona: TipoPersona
     - mediosContacto: List<MedioContacto>
     - medioPredeterminado: MedioContacto
     --
@@ -94,8 +88,13 @@ class PersonaHumana {
 }
 
 class ImportadorCSV {
-    + importar(archivoStream: InputStream) : void
+    + importar(archivoStream: InputStream) : List<PersonaDonante>
 }
+
+class SegmentadorDeDonaciones {
+    + segmentarDonaciones(bienes : List<Bien>) : List<Donacion>
+}
+
 class PersonaJuridica {
     - razonSocial: String
     - tipo: TipoEntidad
@@ -193,7 +192,7 @@ class Necesidad {
     - subcategoria: Subcategoria
     - descripcion: String
     - cantidadRequerida: Cantidad
-    - cantidadRecibida: Cantidad
+    -
     - tipo: TipoNecesidad
     - fechaCreacion: LocalDateTime
     - fechaVencimiento: LocalDate
@@ -211,9 +210,13 @@ enum EstadoNecesidad <<ENUM>> {
 ' ============================================
 ' AGGREGATES & RELATIONSHIPS
 ' ============================================
+SegmentadorDeDonaciones ..> Donacion : <<crea>>
+SegmentadorDeDonaciones ..> Bien : <<usa>>
+
+ImportadorCSV ..> PersonaDonante : <<crea>>
+
 
 PersonaDonante "1" *-- "0..*" MedioContacto : tiene
-PersonaDonante "1" --> "1" TipoPersona : es
 PersonaDonante "1" -- "0..1" PersonaHumana : datosHumana
 PersonaDonante "1" -- "0..1" PersonaJuridica : datosJuridica
 
