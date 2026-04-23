@@ -70,19 +70,20 @@ class Foto{
 }
 
 ' ============================================
-' ENTIDADES DE DONANTES
+' ENTIDADES DE DONANTES (COMPOSICION)
 ' ============================================
 
-abstract class PersonaDonante{
+class PersonaDonante {
     - id: Long
     - correoElectronico: String
+    - tipoPersona: TipoPersona
     - mediosContacto: List<MedioContacto>
     - medioPredeterminado: MedioContacto
     --
-    +agregarMedio(medio)
+    + agregarMedio(medio): void
 }
 
-class PersonaHumana extends PersonaDonante{
+class PersonaHumana {
     - nombre: String
     - apellido: String
     - edad: int
@@ -92,7 +93,10 @@ class PersonaHumana extends PersonaDonante{
     --
 }
 
-class PersonaJuridica extends PersonaDonante{
+class ImportadorCSV {
+    + importar(archivoStream: InputStream) : void
+}
+class PersonaJuridica {
     - razonSocial: String
     - tipo: TipoEntidad
     - rubro: String
@@ -209,8 +213,9 @@ enum EstadoNecesidad <<ENUM>> {
 ' ============================================
 
 PersonaDonante "1" *-- "0..*" MedioContacto : tiene
-
-PersonaJuridica "1" -- "1..*" PersonaHumana : representada_por
+PersonaDonante "1" --> "1" TipoPersona : es
+PersonaDonante "1" -- "0..1" PersonaHumana : datosHumana
+PersonaDonante "1" -- "0..1" PersonaJuridica : datosJuridica
 
 Donacion "1" o-- "1" PersonaDonante : realizada_por
 Donacion "1" *-- "1..*" Bien : contiene
