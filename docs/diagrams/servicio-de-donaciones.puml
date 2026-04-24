@@ -70,16 +70,17 @@ class Foto{
 
 class PersonaDonante {
     - id: Long
-    - correoElectronico: String
     - mediosContacto: List<MedioContacto>
     - medioPredeterminado: MedioContacto
+    - representantes: List<PersonaHumana>
     --
     + agregarMedio(medio): void
 }
 
 class PersonaHumana {
     - nombre: String
-    - apellido: String
+    - apellido:
+    - correoElectronico: String
     - edad: int
     - dni: Documento
     - genero: String
@@ -99,9 +100,6 @@ class PersonaJuridica {
     - razonSocial: String
     - tipo: TipoEntidad
     - rubro: String
-    - representantes: List<PersonaHumana>
-    --
-    + agregarRepresentante(persona): void
 }
 
 ' ============================================
@@ -217,8 +215,8 @@ ImportadorCSV ..> PersonaDonante : <<crea>>
 
 
 PersonaDonante "1" *-- "0..*" MedioContacto : tiene
-PersonaDonante "1" -- "0..1" PersonaHumana : datosHumana
-PersonaDonante "1" -- "0..1" PersonaJuridica : datosJuridica
+PersonaDonante "1" --> "0..1" PersonaHumana : datosHumana
+PersonaDonante "1" --> "0..1" PersonaJuridica : datosJuridica
 
 Donacion "1" o-- "1" PersonaDonante : realizada_por
 Donacion "1" *-- "1..*" Bien : contiene

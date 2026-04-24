@@ -4,7 +4,6 @@ skinparam linetype ortho
 skinparam classAttributeIconSize 0
 hide empty members
 
-
     class Notificacion {
         - id : String
         - destinatarioId : String
@@ -41,22 +40,9 @@ hide empty members
     }
 
     class Mensaje {
-    }
-
-    class MensajeEmail {
         - asunto : String
-        - cuerpo : String
-    }
-
-    class MensajeSMS {
         - texto : String
-    }
-
-    class MensajeWhatsApp {
-        - texto : String
-    }
-
-    class Adjunto {
+        - adjunto : List<String>
     }
 
     class MedioContacto {
@@ -71,7 +57,7 @@ hide empty members
     }
 
     interface Notificador {
-        + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
+        + enviar(mensaje: Mensaje, PUEDE SER UNA DONANTE O BENEFICIARIA) : void
     }
 
     ' --- Relaciones domain ---
@@ -85,13 +71,6 @@ hide empty members
     CambioDeEstado --> "1" EstadoNotificacion : estadoNuevo
 
     MedioContacto --> "1" TipoMedio
-
-    Mensaje -- MensajeWhatsApp
-    Mensaje -- MensajeEmail
-    Mensaje -- MensajeSMS
-
-    MensajeEmail --> "*" Adjunto
-    MensajeWhatsApp --> "*" Adjunto
 }
 
 @enduml
