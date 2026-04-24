@@ -25,17 +25,17 @@ enum EstadoDonacion {
     RECHAZADA
 }
 
-enum TipoNecesidad <<ENUM>> {
+enum TipoNecesidad{
     EXTRAORDINARIA
     RECURRENTE
 }
 
-enum EstadoBien <<ENUM>> {
+enum EstadoBien{
     NUEVO
     USADO
 }
 
-enum UnidadMedida <<ENUM>> {
+enum UnidadMedida{
     KILOGRAMOS
     UNIDADES
     LITROS
