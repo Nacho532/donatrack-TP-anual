@@ -4,28 +4,94 @@ skinparam linetype ortho
 skinparam classAttributeIconSize 0
 hide empty members
 
-interface Notificador {
-    + enviar(destinatario: Destinatario, mensaje: String, medio: TIpoMedio) : void
-}
-class NotificadorSimulado implements Notificador {
-    + enviar(destinatario: Destinatario, mensaje: String, medio: TIpoMedio) : void
-}
-interface Destinatario {
-    + obtenerContactos() : List<MedioContacto>
-}
-class MedioContacto {
-    - tipo : TIpoMedio
-    - valor : String
-}
-enum TIpoMedio {
-    EMAIL
-    TELEFONO
-    WHATSAPP
-}
 
-' --- Relaciones ---
-Notificador ..> Destinatario : use
-Notificador ..> TIpoMedio : use
-MedioContacto "*" --> "1" TIpoMedio
+    class Notificacion {
+        - id : String
+        - destinatarioId : String
+        - tipoDestinatario : String
+        - contacto : MedioContacto
+        - mensaje : Mensaje
+        - estado : EstadoNotificacion
+        - intentosRealizados : int
+        - politicaReintento : PoliticaReintento
+        - fechaCreacion : LocalDateTime
+        + registrarCambioEstado(nuevoEstado: EstadoNotificacion, motivo: String) : void
+        + deberiaReintentar() : boolean
+    }
+
+    enum EstadoNotificacion {
+        PENDIENTE
+        EN_PROCESO
+        ENVIADA
+        REINTENTANDO
+        FALLIDA
+    }
+
+    class CambioDeEstado {
+        - estadoAnterior : EstadoNotificacion
+        - estadoNuevo : EstadoNotificacion
+        - fechaCambio : LocalDateTime
+        - motivo : String
+    }
+
+    class PoliticaReintento {
+        - maxIntentos : int
+        - esperaEntreIntentos : Duration
+        + permiteReintento(intentosRealizados: int) : boolean
+    }
+
+    class Mensaje {
+    }
+
+    class MensajeEmail {
+        - asunto : String
+        - cuerpo : String
+    }
+
+    class MensajeSMS {
+        - texto : String
+    }
+
+    class MensajeWhatsApp {
+        - texto : String
+    }
+
+    class Adjunto {
+    }
+
+    class MedioContacto {
+        - tipo : TipoMedio
+        - valor : String
+    }
+
+    enum TipoMedio {
+        EMAIL
+        TELEFONO
+        WHATSAPP
+    }
+
+    interface Notificador {
+        + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
+    }
+
+    ' --- Relaciones domain ---
+    Notificacion --> "1" EstadoNotificacion
+    Notificacion --> "1" Mensaje
+    Notificacion --> "1" MedioContacto
+    Notificacion --> "1" PoliticaReintento
+    Notificacion --> "*" CambioDeEstado : historialEstados
+
+    CambioDeEstado --> "1" EstadoNotificacion : estadoAnterior
+    CambioDeEstado --> "1" EstadoNotificacion : estadoNuevo
+
+    MedioContacto --> "1" TipoMedio
+
+    Mensaje -- MensajeWhatsApp
+    Mensaje -- MensajeEmail
+    Mensaje -- MensajeSMS
+
+    MensajeEmail --> "*" Adjunto
+    MensajeWhatsApp --> "*" Adjunto
+}
 
 @enduml
