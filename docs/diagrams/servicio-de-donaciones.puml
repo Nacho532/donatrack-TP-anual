@@ -42,10 +42,6 @@ enum UnidadMedida <<ENUM>> {
     METROS
 }
 
-class DonacionController {
-    + saludo() : String
-}
-
 ' ============================================
 ' COMPOSICIONES
 ' ============================================
