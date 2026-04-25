@@ -1,0 +1,38 @@
+package ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria;
+
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class EntidadBeneficiaria {
+    private Long id;
+    private String razonSocial;
+    private String direccion;
+    private String telefono;
+    private List<Representante>  representantes = new ArrayList<>();
+    private List<Necesidad> necesidades = new ArrayList<>();
+
+    public EntidadBeneficiaria(Long id, String razonSocial, String direccion, String telefono, ArrayList<Representante> representantes, ArrayList<Necesidad> necesidades) {
+        this.id = id;
+        this.razonSocial = razonSocial;
+        this.direccion = direccion;
+        this.telefono = telefono;
+        this.representantes = representantes;
+        this.necesidades = necesidades;
+    }
+
+
+    public void agregarNecesidad(Necesidad necesidad){
+        if (necesidad != null) {
+            this.necesidades.add(necesidad);
+            necesidad.setEntidad(this);
+        }
+    }
+    public void agregarRepresentante(Representante representante){
+        if (representante != null) {
+            this.representantes.add(representante);
+        }
+    }
+}
