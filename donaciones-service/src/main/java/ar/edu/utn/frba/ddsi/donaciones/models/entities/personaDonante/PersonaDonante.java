@@ -1,8 +1,11 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Genero;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoEntidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoMedioDeContacto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Contactable;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
+import java.util.Optional;
 import lombok.Getter;
 
 import java.time.LocalDate;
@@ -10,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Getter
-public class PersonaDonante {
+public class PersonaDonante implements Contactable {
     private long id;
     private String correoElectronico;
     private List<MedioDeContacto> mediosDeContacto;
@@ -47,5 +50,34 @@ public class PersonaDonante {
 
     public void agregarRepresentante(Representante nuevoRepresentante){
         this.representantes.add(nuevoRepresentante);
+    }
+
+    @Override
+    public Optional<MedioDeContacto> obtenerMedioPorTipo(TipoMedioDeContacto tipo) {
+        return obtenerMediosContacto().stream()
+            .filter(m -> m.getMedio() == tipo)
+            .findFirst();
+    }
+
+    @Override
+    public ArrayList<MedioDeContacto> obtenerMediosContacto() {
+        ArrayList<MedioDeContacto> medios = new ArrayList<>();
+
+        // El correo es obligatorio para ambos tipos
+        medios.add(new MedioDeContacto(TipoMedioDeContacto.EMAIL, correoElectronico));
+
+        // Los medios opcionales (teléfono, WhatsApp, etc.)
+        if (mediosDeContacto != null) {
+            medios.addAll(mediosDeContacto);
+        }
+
+        // Si es jurídica, sumar los correos de los representantes
+        if (tipoPersona == TipoPersona.JURIDICA && representantes != null) {
+            for (Representante rep : representantes) {
+                medios.add(new MedioDeContacto(TipoMedioDeContacto.EMAIL, rep.getCorreoElectronico()));
+            }
+        }
+
+        return medios;
     }
 }

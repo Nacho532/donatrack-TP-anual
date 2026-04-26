@@ -18,6 +18,18 @@ class Notificacion {
     + deberiaReintentar() : boolean
 }
 
+class NotificadorSMS implements Notificador {
+    + enviar(mensaje: Mensaje, destinatario: Contactable) : void
+}
+
+class NotificadorWhatsapp implements Notificador {
+    + enviar(mensaje: Mensaje, destinatario: Contactable) : void
+}
+
+class NotificadorEmail implements Notificador {
+    + enviar(mensaje: Mensaje, destinatario: Contactable) : void
+}
+
 enum EstadoNotificacion {
     PENDIENTE
     EN_PROCESO
@@ -45,12 +57,6 @@ class Mensaje {
     - adjuntos : List<Adjunto>
 }
 
-class Adjunto {
-    - nombre : String
-    - tipoContenido : String
-    - urlReferencia : String
-}
-
 class MedioContacto {
     - tipo : TipoMedio
     - valor : String
@@ -62,12 +68,7 @@ enum TipoMedio {
     WHATSAPP
 }
 
-interface Contactable {
-    + obtenerMedioPreferido() : MedioContacto
-    + obtenerMediosContacto() : List<MedioContacto>
-}
-
-Class Notificador {
+interface Notificador {
     + enviar(mensaje: Mensaje, destinatario: Contactable) : void
 }
 
@@ -81,12 +82,7 @@ Notificacion --> "*" CambioDeEstado : historialEstados
 CambioDeEstado --> "1" EstadoNotificacion : estadoAnterior
 CambioDeEstado --> "1" EstadoNotificacion : estadoNuevo
 
-Notificador ..> Contactable : usa
 Notificador ..> Mensaje : usa
-Contactable ..> MedioContacto : provee
 MedioContacto --> "1" TipoMedio
-
-Mensaje --> "*" Adjunto
-
 
 @enduml

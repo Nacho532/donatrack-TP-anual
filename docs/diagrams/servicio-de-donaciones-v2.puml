@@ -68,7 +68,12 @@ class Foto{
 ' ENTIDADES DE DONANTES (COMPOSICION)
 ' ============================================
 
-class PersonaDonante {
+interface Contactable {
+    + obtenerMedioPorTipo(TipoMedio medio) : List<MedioContacto>
+    + obtenerMediosContacto() : List<MedioContacto>
+}
+
+class PersonaDonante implements Contactable {
     - id: Long
     - correoElectronico: String
     - mediosContacto: List<MedioContacto>
@@ -87,8 +92,10 @@ class PersonaDonante {
 
     + agregarMedio(medio): void
     + agregarRepresentante(persona): void
-
+    + obtenerMedioPorTipo(TipoMedio medio) : List<MedioContacto>
+    + obtenerMediosContacto() : List<MedioContacto>
 }
+
 class Representante{
     - nombre: String
     - apellido: String
@@ -184,7 +191,7 @@ class CambioEstado {
 ' ENTIDADES BENEFICIARIAS
 ' ============================================
 
-class EntidadBeneficiaria {
+class EntidadBeneficiaria implements Contactable{
     - id: Long
     - razonSocial: String
     - direccion: String
@@ -192,6 +199,8 @@ class EntidadBeneficiaria {
     - correoRepresentantes: List<String>
     - necesidades: List<Necesidad>
     --
+    + obtenerMedioPorTipo(TipoMedio medio) : List<MedioContacto>
+    + obtenerMediosContacto() : List<MedioContacto>
 }
 
 class Necesidad {
