@@ -1,10 +1,11 @@
 package ar.edu.utn.frba.ddsi.donaciones;
 
+import ar.edu.utn.frba.ddsi.common.domain.MedioDeContacto;
+import ar.edu.utn.frba.ddsi.common.domain.TipoMedioDeContacto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Genero;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoEntidad;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoMedioDeContacto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.MedioDeContacto;
+
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
 import org.junit.jupiter.api.Test;

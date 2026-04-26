@@ -69,8 +69,10 @@ class Foto{
 ' ============================================
 
 interface Contactable {
-    + obtenerMedioPorTipo(TipoMedio medio) : List<MedioContacto>
+    + obtenerMedioPorTipo(TipoMedio medio) : Optional<MedioContacto>
     + obtenerMediosContacto() : List<MedioContacto>
+    + obtenerTodosMedioPorTipo(TipoMedio medio) : List<MedioContacto>
+
 }
 
 class PersonaDonante implements Contactable {
@@ -93,6 +95,8 @@ class PersonaDonante implements Contactable {
     + agregarMedio(medio): void
     + agregarRepresentante(persona): void
     + obtenerMedioPorTipo(TipoMedio medio) : List<MedioContacto>
+    + obtenerTodosMedioPorTipo(TipoMedio medio) : List<MedioContacto>
+    + obtenerTodosMedioPorTipo(TipoMedio medio) : List<MedioContacto>
     + obtenerMediosContacto() : List<MedioContacto>
 }
 

@@ -1,9 +1,10 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante;
+import ar.edu.utn.frba.ddsi.common.domain.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Genero;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoEntidad;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoMedioDeContacto;
+import ar.edu.utn.frba.ddsi.common.domain.TipoMedioDeContacto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Contactable;
+import ar.edu.utn.frba.ddsi.common.domain.Contactable;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
 import java.util.Optional;
 import lombok.Getter;
@@ -63,7 +64,7 @@ public class PersonaDonante implements Contactable {
     public ArrayList<MedioDeContacto> obtenerMediosContacto() {
         ArrayList<MedioDeContacto> medios = new ArrayList<>();
 
-        // El correo es obligatorio para ambos tipos
+        // El correo es obligatorio
         medios.add(new MedioDeContacto(TipoMedioDeContacto.EMAIL, correoElectronico));
 
         // Los medios opcionales (teléfono, WhatsApp, etc.)
