@@ -17,12 +17,16 @@ public class Bien {
     private Subcategoria subcategoria;
     private EstadoBien estado;
     private LocalDate fechaVencimiento;
+    private boolean esPerecedero;
     private List<Foto> fotos;
 
-    public Bien(String descripcion, Cantidad cantidad, Subcategoria subcategoria) {
+    public Bien(String descripcion, Cantidad cantidad, Subcategoria subcategoria, boolean esPerecedero, LocalDate fechaVencimiento, EstadoBien estado) {
         this.descripcion = descripcion;
         this.cantidad = cantidad;
         this.subcategoria = subcategoria;
+        this.fechaVencimiento = fechaVencimiento;
+        this.esPerecedero = esPerecedero;
+        this.estado = estado;
         this.fotos = new ArrayList<Foto>();
     }
 
