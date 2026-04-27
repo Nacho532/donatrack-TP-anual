@@ -8,12 +8,14 @@ import ar.edu.utn.frba.ddsi.common.domain.Contactable;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
 import java.util.Optional;
 import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 @Getter
+@Setter
 public class PersonaDonante implements Contactable {
     private long id;
     private String correoElectronico;
@@ -28,6 +30,11 @@ public class PersonaDonante implements Contactable {
     private String rubro;
     private String documento;
     private List<Representante> representantes;
+
+    public PersonaDonante() {
+        this.mediosDeContacto = new ArrayList<>();
+        this.representantes = new ArrayList<>();
+    }
 
     public PersonaDonante(long id, String correoElectronico, String nombre, LocalDate fechaDeNacimiento, String direccion, Genero genero, String razonSocial, TipoPersona tipoPersona, TipoEntidad tipoEntidad, String rubro, String documento) {
         this.id = id;

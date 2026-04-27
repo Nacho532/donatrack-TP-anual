@@ -7,11 +7,14 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Tipo
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.services.ProcesadorCVService;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.io.InputStream;
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -91,6 +94,27 @@ public class DonacionesServiceApplicationTests {
         assertEquals("Antonio Ramirez",personaHumana.getNombre());
         assertEquals(TipoPersona.HUMANA, personaHumana.getTipoPersona());
 
+    }
+
+    @Test
+    void deberiaProcesarCSVDesdeArchivo() {
+        InputStream input = getClass()
+                .getClassLoader()
+                .getResourceAsStream("donantes.csv");
+        assertNotNull(input, "No se pudo cargar el archivo CSV");
+        ProcesadorCVService service = new ProcesadorCVService();
+        List<PersonaDonante> resultado = service.procesar(input);
+        assertFalse(resultado.isEmpty());
+        PersonaDonante primero = resultado.getFirst();
+        assertNotNull(primero.getTipoPersona());
+        assertNotNull(primero.getCorreoElectronico());
+        assertEquals("Ana Navarro", primero.getNombre());
+        assertEquals("28456905", primero.getDocumento());
+        assertEquals("ananavarro3658@yahoo.com", primero.getCorreoElectronico());
+        List<MedioDeContacto> contacto = primero.getMediosDeContacto();
+        assertEquals("+54 11 5181-9600", contacto.getFirst().getContacto());
+        assertEquals(TipoMedioDeContacto.TELEFONO, contacto.getFirst().getMedio());
+        assertEquals(20000, resultado.size());
     }
 }
 
