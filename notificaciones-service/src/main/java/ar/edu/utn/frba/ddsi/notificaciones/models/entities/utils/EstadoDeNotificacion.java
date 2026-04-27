@@ -16,5 +16,9 @@ public enum EstadoDeNotificacion {
 
   /** Se agotaron los reintentos o se produjo un error irrecuperable. */
   FALLIDA;
+
+  public boolean esEstadoFinal() {
+    return this == ENVIADA || this == FALLIDA;
+  }
 }
 

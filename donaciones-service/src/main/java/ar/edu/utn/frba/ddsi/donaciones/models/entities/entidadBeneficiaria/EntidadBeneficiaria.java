@@ -17,10 +17,10 @@ public class EntidadBeneficiaria implements Contactable {
     private String razonSocial;
     private String direccion;
     private String telefono;
-    private List<Representante>  representantes = new ArrayList<>();
-    private List<Necesidad> necesidades = new ArrayList<>();
+    private List<Representante>  representantes;
+    private List<Necesidad> necesidades;
 
-    public EntidadBeneficiaria(Long id, String razonSocial, String direccion, String telefono, ArrayList<Representante> representantes, ArrayList<Necesidad> necesidades) {
+    public EntidadBeneficiaria(Long id, String razonSocial, String direccion, String telefono, List<Representante> representantes, List<Necesidad> necesidades) {
         this.id = id;
         this.razonSocial = razonSocial;
         this.direccion = direccion;
@@ -50,7 +50,7 @@ public class EntidadBeneficiaria implements Contactable {
     }
 
     @Override
-    public ArrayList<MedioDeContacto> obtenerMediosContacto() {
+    public List<MedioDeContacto> obtenerMediosContacto() {
         ArrayList<MedioDeContacto> medios = new ArrayList<>();
 
         if (telefono != null) {
@@ -62,7 +62,7 @@ public class EntidadBeneficiaria implements Contactable {
         return medios;
     }
 
-    public ArrayList<MedioDeContacto> obtenerCorreosRepresentantes() {
+    private ArrayList<MedioDeContacto> obtenerCorreosRepresentantes() {
         ArrayList<MedioDeContacto> medios = new ArrayList<MedioDeContacto>();
 
         for (Representante rep : representantes) {

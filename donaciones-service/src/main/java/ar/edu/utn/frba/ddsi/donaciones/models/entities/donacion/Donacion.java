@@ -5,6 +5,7 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDon
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.EstadoDonacion;
+import java.util.List;
 import lombok.Getter;
 
 @Getter
@@ -15,10 +16,10 @@ public class Donacion {
     private EstadoDonacion estado;
     private LocalDateTime fechaRegistro;
     private LocalDateTime fechaUltimaModificacion;
-    private ArrayList<CambioEstado> historialEstados = new ArrayList<CambioEstado>();
-    private ArrayList<Bien> bienes = new ArrayList<Bien>();
+    private List<CambioEstado> historialEstados;
+    private List<Bien> bienes;
 
-    public void agregarTodosLosBienes(ArrayList<Bien> bienesRecibidos) {
+    public void agregarTodosLosBienes(List<Bien> bienesRecibidos) {
         this.bienes.addAll(bienesRecibidos);
     }
 

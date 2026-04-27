@@ -68,7 +68,7 @@ public class PersonaDonante implements Contactable {
     }
 
     @Override
-    public ArrayList<MedioDeContacto> obtenerMediosContacto() {
+    public List<MedioDeContacto> obtenerMediosContacto() {
         ArrayList<MedioDeContacto> medios = new ArrayList<>();
 
         // El correo es obligatorio
