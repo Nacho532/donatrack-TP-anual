@@ -1,0 +1,311 @@
+@startuml DominioServicioDonaciones
+
+' ============================================
+' ENUMS
+' ============================================
+
+enum TipoMedioDeContacto {
+    EMAIL
+    TELEFONO
+    WHATSAPP
+}
+
+enum TipoEntidad {
+    GUBERNAMENTAL
+    ONG
+    EMPRESA
+    INSTITUCION
+}
+
+enum EstadoDonacion {
+    REGISTRADA
+    ASIGNADA
+    EN_ENTREGA
+    ENTREGADA
+    RECHAZADA
+}
+
+enum TipoNecesidad {
+    EXTRAORDINARIA
+    RECURRENTE
+}
+
+enum Genero {
+    MASCULINO
+    FEMENINO
+    INDEFINIDO
+}
+
+enum EstadoBien {
+    NUEVO
+    USADO
+}
+
+enum UnidadMedida {
+    KILOGRAMOS
+    UNIDADES
+    LITROS
+    METROS
+}
+
+enum TipoPersona {
+    JURIDICA
+    HUMANA
+}
+
+enum EstadoNecesidad {
+    ABIERTA
+    PARCIALMENTE_SATISFECHA
+    SATISFECHA
+    CERRADA
+}
+
+' ============================================
+' VALUE OBJECTS
+' ============================================
+
+class MedioDeContacto {
+    - tipo: TipoMedioDeContacto
+    - valor: String
+}
+
+class Cantidad {
+    - valor: BigDecimal
+    - unidad: UnidadMedida
+}
+
+class Foto {
+    - rutaArchivo: String
+    - nombre: String
+}
+
+' ============================================
+' INTERFACES
+' ============================================
+
+interface Contactable {
+    + obtenerMediosContacto() : List<MedioDeContacto>
+    + obtenerTodosMedioPorTipo(tipo: TipoMedioDeContacto) : List<MedioDeContacto>
+}
+
+' ============================================
+' ENTIDADES DE DONANTES
+' ============================================
+
+class PersonaDonante implements Contactable {
+    - id: Long
+    - tipoPersona: TipoPersona
+    --
+    ' PERSONA HUMANA
+    - nombre: String
+    - medioPredeterminado: MedioDeContacto
+    - fechaDeNacimiento: LocalDate
+    - dni: String
+    - genero: Genero
+    - direccion: String
+    --
+    ' PERSONA JURÍDICA
+    - razonSocial: String
+    - tipo: TipoEntidad
+    - rubro: String
+    --
+    ' COMUNES
+    - mediosContacto: List<MedioDeContacto>
+    - representantes: List<Representante>
+    --
+    + agregarMedio(medio: MedioDeContacto) : void
+    + agregarRepresentante(persona: Representante) : void
+    + obtenerTodosMedioPorTipo(tipo: TipoMedioDeContacto) : List<MedioDeContacto>
+    + obtenerMediosContacto() : List<MedioDeContacto>
+}
+
+class Representante {
+    - nombre: String
+    - correoElectronico: String
+}
+
+' ============================================
+' DOMAIN SERVICES
+' ============================================
+
+class SegmentadorDonacionesService {
+    + segmentar(bienes: List<Bien>) : List<Donacion>
+    + obtenerEstadisticas(bienes: List<Bien>) : Map<String, Integer>
+    + obtenerClave(bien: Bien) : String
+    + obtenerResumen(bienes: List<Bien>, donaciones: List<Donacion>) : String
+    --
+    - validarBienes(bienes: List<Bien>) : void
+    - agruparBienesPorSegmentacion(bienes: List<Bien>) : Map<String, List<Bien>>
+    - generarClaveSegmentacion(bien: Bien) : String
+    - crearDonacionDesdeGrupo(grupo: List<Bien>) : Donacion
+    - sumarCantidadesDelGrupo(grupo: List<Bien>) : Cantidad
+}
+
+class ImportadorCSVService {
+    + importar(archivoStream: InputStream) : List<PersonaDonante>
+    --
+    - procesarLinea(linea: String) : PersonaDonante
+    - validarDatos(datos: Map<String, String>) : boolean
+}
+
+' ============================================
+' ENTIDADES DE CATEGORÍAS
+' ============================================
+
+class Categoria {
+    - id: Long
+    - nombre: String
+    - descripcion: String
+    - requiereEstado: boolean
+    - esPerecedero: boolean
+    - subcategorias: List<Subcategoria>
+    --
+    + agregarSubcategoria(sub: Subcategoria) : void
+}
+
+class Subcategoria {
+    - nombre: String
+    - descripcion: String
+}
+
+' ============================================
+' ENTIDAD DE BIENES
+' ============================================
+
+class Bien {
+    - id: Long
+    - descripcion: String
+    - cantidad: Cantidad
+    - estado: EstadoBien
+    - fechaVencimiento: LocalDate
+    - fotos: List<Foto>
+    + agregarFoto(foto: Foto) : void
+    + estaVencido() : boolean
+    + requiereEstado() : boolean
+}
+
+' ============================================
+' ENTIDADES DE DONACIONES (AGREGADOS)
+' ============================================
+
+class DonacionesIndependientes {
+    - id: Long
+    - personaDonante: PersonaDonante
+    - descripcionGeneral: String
+    - fechaRegistro: LocalDateTime
+    - donaciones: List<Donacion>
+    --
+    + agregarDonacion(donacion: Donacion) : void
+    + obtenerTotal() : Cantidad
+    + obtenerConteo() : int
+}
+
+class Donacion {
+    - id: Long
+    - subcategoria: Subcategoria
+    - cantidad: Cantidad
+    - estado: EstadoDonacion
+    - fechaRegistro: LocalDateTime
+    - fechaVencimiento: LocalDate
+    - historiaEstados: List<CambioEstado>
+    --
+    + cambiarEstado(nuevoEstado: EstadoDonacion, motivo: String) : void
+    + estaVencida() : boolean
+}
+
+class CambioEstado {
+    - id: Long
+    - estadoAnterior: EstadoDonacion
+    - estadoNuevo: EstadoDonacion
+    - fecha: LocalDateTime
+    - motivo: String
+    - usuarioResponsable: String
+}
+
+' ============================================
+' ENTIDADES BENEFICIARIAS
+' ============================================
+
+class EntidadBeneficiaria implements Contactable {
+    - id: Long
+    - razonSocial: String
+    - direccion: String
+    - telefono: String
+    - representantes: List<Representante>
+    - necesidades: List<Necesidad>
+    + agregarNecesidad(necesidad: Necesidad) : void
+    + agregarRepresentante(representante: Representante) : void
+    + obtenerMediosContacto() : List<MedioDeContacto>
+    + obtenerTodosMedioPorTipo(tipo: TipoMedioDeContacto) : List<MedioDeContacto>
+}
+
+class Necesidad {
+    - id: Long
+    - entidad : EntidadBeneficiaria
+    - subcategoria : Subcategoria
+    - descripcion: String
+    - cantidadRequerida: Cantidad
+    - tipo: TipoNecesidad
+    - fechaCreacion: LocalDateTime
+    - fechaVencimiento: LocalDate
+    - estado: EstadoNecesidad
+}
+
+' ============================================
+' RELACIONES - VALUE OBJECTS
+' ============================================
+
+PersonaDonante "1" *-- "0..*" MedioDeContacto : contiene
+PersonaDonante "1" *-- "0..*" Representante : contiene
+PersonaDonante "1" --> "1" Genero : es
+
+
+MedioDeContacto "1" --> "1" TipoMedioDeContacto : tipo
+Bien "0..*" *-- "0..*" Foto : contiene
+Bien "1" *-- "1" Cantidad : tiene
+Cantidad "1" --> "1" UnidadMedida : usa
+Bien "1" --> "0..1" EstadoBien : estado
+
+' ============================================
+' RELACIONES - DONACIONES (AGREGADO)
+' ============================================
+
+DonacionesIndependientes "1" o-- "1" PersonaDonante : realizada_por
+DonacionesIndependientes "1" *-- "1..*" Donacion : contiene
+
+Donacion "1" --> "1" Subcategoria : requiere
+Donacion "1" --> "1" EstadoDonacion : estado
+Donacion "1" *-- "0..*" CambioEstado : registra
+
+' ============================================
+' RELACIONES - CATEGORÍAS
+' ============================================
+
+Subcategoria "*" o-- "1" Categoria : pertenece
+
+' ============================================
+' RELACIONES - BENEFICIARIOS
+' ============================================
+
+EntidadBeneficiaria "1" *-- "0..*" Necesidad : define
+EntidadBeneficiaria ..> MedioContacto : <<crea>>
+EntidadBeneficiaria "1" *-- "0..*" Representante : contiene
+
+Necesidad "1" o-- "1" Subcategoria : requiere
+Necesidad "1" --> "1" EstadoNecesidad : estado
+Necesidad "1" --> "1" TipoNecesidad : tipo
+
+' ============================================
+' DOMAIN SERVICES (RELACIONES)
+' ============================================
+
+SegmentadorDonacionesService ..> Donacion : <<crea>>
+SegmentadorDonacionesService ..> Bien : <<usa>>
+
+ImportadorCSVService ..> PersonaDonante : <<crea>>
+
+PersonaDonante "1" --> "1" MedioContacto : medioPredeterminado
+PersonaDonante "1" --> "1" TipoPersona : tipo
+PersonaDonante "1" --> "0..1" TipoEntidad : tipo
+Necesidad "1" --> "1" Cantidad : tiene
+@enduml

@@ -4,48 +4,87 @@ skinparam linetype ortho
 skinparam classAttributeIconSize 0
 hide empty members
 
-package "controller" #e8f4e8 {
-    class NotificacionController {
-        - notificacionService : NotificacionService
-        + notificar() : void
-    }
+class Notificacion {
+    - id : String
+    - destinatarioId : String
+    - contacto : MedioContacto
+    - mensaje : Mensaje
+    - estado : EstadoNotificacion
+    - intentosRealizados : int
+    - politicaReintento : PoliticaReintento
+    - fechaCreacion : LocalDateTime
+    - historialEstados : List<CambioDeEstado>
+    + registrarCambioEstado(nuevoEstado: EstadoNotificacion, motivo: String) : void
+    - registrarReintento() : void
+    + deberiaReintentar() : boolean
 }
 
-package "service" #e8f0fb {
-    interface NotificacionService {
-        + notificar(destinatario: Destinatario, mensaje: String, medio: TipoContacto) : void
-    }
-    class NotificacionServiceImpl implements NotificacionService {
-        + notificar(destinatario: Destinatario, mensaje: String, medio: TipoContacto) : void
-    }
+class NotificadorSMS implements Notificador {
+    + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
 }
 
-package "domain" #fff8e1 {
-    interface Notificador {
-        + enviar(destinatario: Destinatario, mensaje: String, medio: TipoContacto) : void
-    }
-    class NotificadorSimulado implements Notificador {
-        + enviar(destinatario: Destinatario, mensaje: String, medio: TipoContacto) : void
-    }
-    interface Destinatario {
-        + obtenerContactos() : List<MedioContacto>
-    }
-    class MedioContacto {
-        - tipo : TipoContacto
-        - valor : String
-    }
-    enum TipoContacto {
-        EMAIL
-        TELEFONO
-        WHATSAPP
-    }
+class NotificadorWhatsapp implements Notificador {
+    + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
 }
 
-' --- Relaciones ---
-NotificacionController ..> NotificacionService: use
-NotificacionServiceImpl ..> Notificador : create
-Notificador ..> Destinatario : use
-Notificador ..> TipoContacto : use
-MedioContacto "*" --> "1" TipoContacto
+class NotificadorEmail implements Notificador {
+    + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
+}
+
+enum EstadoNotificacion {
+    PENDIENTE
+    EN_PROCESO
+    ENVIADA
+    REINTENTANDO
+    FALLIDA
+    + esEstadoFinal() : boolean
+}
+
+class CambioDeEstado {
+    - estadoAnterior : EstadoNotificacion
+    - estadoNuevo : EstadoNotificacion
+    - fechaCambio : LocalDateTime
+    - motivo : String
+}
+
+class PoliticaReintento {
+    - maxIntentos : int
+    - esperaEntreIntentos : Duration
+    + permiteReintento(intentosRealizados: int) : boolean
+}
+
+class Mensaje {
+    - asunto : String
+    - texto : String
+}
+
+class MedioContacto {
+    - tipo : TipoMedio
+    - valor : String
+}
+
+enum TipoMedio {
+    EMAIL
+    TELEFONO
+    WHATSAPP
+}
+
+interface Notificador {
+    + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
+}
+
+' --- Relaciones domain ---
+Notificacion --> "1" EstadoNotificacion
+Notificacion --> "1" Mensaje
+Notificacion --> "1" MedioContacto
+Notificacion --> "1" PoliticaReintento
+Notificacion --> "*" CambioDeEstado : historialEstados
+
+CambioDeEstado --> "1" EstadoNotificacion : estadoAnterior
+CambioDeEstado --> "1" EstadoNotificacion : estadoNuevo
+
+Notificador ..> Mensaje : usa
+Notificador ..> MedioContacto : usa
+MedioContacto --> "1" TipoMedio
 
 @enduml
