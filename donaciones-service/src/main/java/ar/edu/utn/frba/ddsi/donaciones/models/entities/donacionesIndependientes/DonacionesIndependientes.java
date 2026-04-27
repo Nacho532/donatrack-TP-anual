@@ -1,6 +1,7 @@
-package ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion;
+package ar.edu.utn.frba.ddsi.donaciones.models.entities.donacionesIndependientes;
 
 
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
 import lombok.Getter;

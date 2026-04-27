@@ -7,7 +7,7 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Categoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.EstadoBien;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionesIndependientes;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacionesIndependientes.DonacionesIndependientes;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Genero;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoEntidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
