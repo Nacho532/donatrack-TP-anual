@@ -106,4 +106,4 @@ Los servicios son aplicaciones Spring Boot mínimas, listas para extender con co
 
 ## Justificaciones de diseño
 
-https://docs.google.com/document/d/15tPcT7_nPwoOwK7PNtu97aFLChKx-tHCDDjcijVs6_s/edit?usp=sharing
+[https://docs.google.com/document/d/15tPcT7_nPwoOwK7PNtu97aFLChKx-tHCDDjcijVs6_s/edit?usp=sharing](https://docs.google.com/document/d/1RSgw2FKRicY3Q-BvpL6JkzdI_cQwNFpWoOH9Y2pkuN0/edit?usp=sharing)
