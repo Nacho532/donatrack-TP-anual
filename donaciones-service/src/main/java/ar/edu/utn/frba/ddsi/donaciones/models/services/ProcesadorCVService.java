@@ -2,9 +2,9 @@ package ar.edu.utn.frba.ddsi.donaciones.models.services;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
-import ar.edu.utn.frba.ddsi.common.domain.MedioDeContacto;
-import ar.edu.utn.frba.ddsi.common.domain.TipoMedioDeContacto;
 
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.MedioDeContacto;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.TipoMedioDeContacto;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -21,33 +21,45 @@ public class ProcesadorCVService {
             while ((linea = reader.readLine()) != null) {
                 if (linea.isBlank()) continue;
                 String[] partes = linea.split(",");
-                // Validación básica
                 if (partes.length < 6) continue;
+
                 String tipoPersonaStr = partes[0].trim();
-                //String tipoDoc = partes[1];
                 String documento = partes[2].trim();
                 String nombre = partes[3].trim();
                 String email = partes[4].trim();
                 String telefono = partes[5];
-                PersonaDonante donante;
+
+                TipoPersona tipoPersona;
                 if ("HUMANA".equalsIgnoreCase(tipoPersonaStr)) {
-                    donante = new PersonaDonante();
-                    donante.setNombre(nombre);
-                    donante.setTipoPersona(TipoPersona.HUMANA);
-                }else if ("JURIDICA".equalsIgnoreCase(tipoPersonaStr)) {
-                    donante = new PersonaDonante();
-                    donante.setRazonSocial(nombre);
-                    donante.setTipoPersona(TipoPersona.JURIDICA);
-                }else{
+                    tipoPersona = TipoPersona.HUMANA;
+                } else if ("JURIDICA".equalsIgnoreCase(tipoPersonaStr)) {
+                    tipoPersona = TipoPersona.JURIDICA;
+                } else {
                     continue;
                 }
-                donante.setDocumento(documento);
-                donante.setCorreoElectronico(email);
+
+                MedioDeContacto medioPredeterminado = new MedioDeContacto(TipoMedioDeContacto.EMAIL, email);
+
+                PersonaDonante donante = new PersonaDonante(
+                    0,
+                    tipoPersona == TipoPersona.HUMANA ? nombre : null,
+                    null,
+                    documento,
+                    null,
+                    null,
+                    tipoPersona == TipoPersona.JURIDICA ? nombre : null,
+                    tipoPersona,
+                    null,
+                    null,
+                    medioPredeterminado
+                );
+
                 if (telefono != null && !telefono.isBlank()) {
                     donante.agregarMedio(
-                            new MedioDeContacto(TipoMedioDeContacto.TELEFONO, telefono.trim())
+                        new MedioDeContacto(TipoMedioDeContacto.TELEFONO, telefono.trim())
                     );
                 }
+
                 donantes.add(donante);
             }
         } catch (IOException e) {
@@ -56,3 +68,4 @@ public class ProcesadorCVService {
         return donantes;
     }
 }
+
