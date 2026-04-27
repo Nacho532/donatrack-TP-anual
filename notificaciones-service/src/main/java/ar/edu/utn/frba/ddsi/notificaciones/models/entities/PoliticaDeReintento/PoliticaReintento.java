@@ -4,8 +4,8 @@ import ar.edu.utn.frba.ddsi.notificaciones.exceptions.datoInvalidoException.Dato
 import java.time.Duration;
 
 public class PoliticaReintento {
-  private final int maxIntentos;
-  private final Duration esperaEntreIntentos;
+  private int maxIntentos;
+  private Duration esperaEntreIntentos;
 
   public PoliticaReintento(int maxIntentos, Duration esperaEntreIntentos) {
     if (maxIntentos < 0) {

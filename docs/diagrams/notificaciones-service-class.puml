@@ -7,27 +7,28 @@ hide empty members
 class Notificacion {
     - id : String
     - destinatarioId : String
-    - tipoDestinatario : String
     - contacto : MedioContacto
     - mensaje : Mensaje
     - estado : EstadoNotificacion
     - intentosRealizados : int
     - politicaReintento : PoliticaReintento
     - fechaCreacion : LocalDateTime
+    - historialEstados : List<CambioDeEstado>
     + registrarCambioEstado(nuevoEstado: EstadoNotificacion, motivo: String) : void
+    - registrarReintento() : void
     + deberiaReintentar() : boolean
 }
 
 class NotificadorSMS implements Notificador {
-    + enviar(mensaje: Mensaje, destinatario: Contactable) : void
+    + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
 }
 
 class NotificadorWhatsapp implements Notificador {
-    + enviar(mensaje: Mensaje, destinatario: Contactable) : void
+    + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
 }
 
 class NotificadorEmail implements Notificador {
-    + enviar(mensaje: Mensaje, destinatario: Contactable) : void
+    + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
 }
 
 enum EstadoNotificacion {
@@ -36,6 +37,7 @@ enum EstadoNotificacion {
     ENVIADA
     REINTENTANDO
     FALLIDA
+    + esEstadoFinal() : boolean
 }
 
 class CambioDeEstado {
@@ -54,7 +56,6 @@ class PoliticaReintento {
 class Mensaje {
     - asunto : String
     - texto : String
-    - adjuntos : List<Adjunto>
 }
 
 class MedioContacto {
@@ -69,7 +70,7 @@ enum TipoMedio {
 }
 
 interface Notificador {
-    + enviar(mensaje: Mensaje, destinatario: Contactable) : void
+    + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
 }
 
 ' --- Relaciones domain ---
@@ -83,6 +84,7 @@ CambioDeEstado --> "1" EstadoNotificacion : estadoAnterior
 CambioDeEstado --> "1" EstadoNotificacion : estadoNuevo
 
 Notificador ..> Mensaje : usa
+Notificador ..> MedioContacto : usa
 MedioContacto --> "1" TipoMedio
 
 @enduml

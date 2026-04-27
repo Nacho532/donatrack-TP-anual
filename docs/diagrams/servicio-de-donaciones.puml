@@ -4,7 +4,7 @@
 ' ENUMS
 ' ============================================
 
-enum TipoMedio {
+enum TipoMedioDeContacto {
     EMAIL
     TELEFONO
     WHATSAPP
@@ -64,8 +64,8 @@ enum EstadoNecesidad {
 ' VALUE OBJECTS
 ' ============================================
 
-class MedioContacto {
-    - tipo: TipoMedio
+class MedioDeContacto {
+    - tipo: TipoMedioDeContacto
     - valor: String
 }
 
@@ -84,8 +84,8 @@ class Foto {
 ' ============================================
 
 interface Contactable {
-    + obtenerMedioPorTipo(tipo: TipoMedio) : Optional<MedioContacto>
-    + obtenerMediosContacto() : List<MedioContacto>
+    + obtenerMediosContacto() : List<MedioDeContacto>
+    + obtenerTodosMedioPorTipo(tipo: TipoMedioDeContacto) : List<MedioDeContacto>
 }
 
 ' ============================================
@@ -98,6 +98,7 @@ class PersonaDonante implements Contactable {
     --
     ' PERSONA HUMANA
     - nombre: String
+    - medioPredeterminado: MedioDeContacto
     - fechaDeNacimiento: LocalDate
     - dni: String
     - genero: Genero
@@ -109,14 +110,13 @@ class PersonaDonante implements Contactable {
     - rubro: String
     --
     ' COMUNES
-    - correoElectronico: String
-    - mediosContacto: List<MedioContacto>
+    - mediosContacto: List<MedioDeContacto>
     - representantes: List<Representante>
     --
-    + agregarMedio(medio: MedioContacto) : void
+    + agregarMedio(medio: MedioDeContacto) : void
     + agregarRepresentante(persona: Representante) : void
-    + obtenerMedioPorTipo(tipo: TipoMedio) : Optional<MedioContacto>
-    + obtenerMediosContacto() : List<MedioContacto>
+    + obtenerTodosMedioPorTipo(tipo: TipoMedioDeContacto) : List<MedioDeContacto>
+    + obtenerMediosContacto() : List<MedioDeContacto>
 }
 
 class Representante {
@@ -204,7 +204,6 @@ class Donacion {
     - id: Long
     - subcategoria: Subcategoria
     - cantidad: Cantidad
-    - unidad: String
     - estado: EstadoDonacion
     - fechaRegistro: LocalDateTime
     - fechaVencimiento: LocalDate
@@ -232,13 +231,12 @@ class EntidadBeneficiaria implements Contactable {
     - razonSocial: String
     - direccion: String
     - telefono: String
-    - representantes: List<Representantes>
+    - representantes: List<Representante>
     - necesidades: List<Necesidad>
     + agregarNecesidad(necesidad: Necesidad) : void
-    + agregarRepresentante(tipo: TipoMedio) : void
-    + obtenerMediosContacto() : List<MedioContacto>
-    + obtenerMedioPorTipo (TipoMedioDeContacto tipo) : Optional<MedioDeContacto>
-    + obtenerCorreosRepresentantes () : ArrayList<MedioDeContacto>
+    + agregarRepresentante(representante: Representante) : void
+    + obtenerMediosContacto() : List<MedioDeContacto>
+    + obtenerTodosMedioPorTipo(tipo: TipoMedioDeContacto) : List<MedioDeContacto>
 }
 
 class Necesidad {
@@ -257,12 +255,12 @@ class Necesidad {
 ' RELACIONES - VALUE OBJECTS
 ' ============================================
 
-PersonaDonante "1" *-- "0..*" MedioContacto : contiene
+PersonaDonante "1" *-- "0..*" MedioDeContacto : contiene
 PersonaDonante "1" *-- "0..*" Representante : contiene
-PersonaDonante "1" *-- "1" Genero : es
+PersonaDonante "1" --> "1" Genero : es
 
 
-MedioContacto "1" --> "1" TipoMedio : tipo
+MedioDeContacto "1" --> "1" TipoMedioDeContacto : tipo
 Bien "0..*" *-- "0..*" Foto : contiene
 Bien "1" *-- "1" Cantidad : tiene
 Cantidad "1" --> "1" UnidadMedida : usa
@@ -290,7 +288,8 @@ Subcategoria "*" o-- "1" Categoria : pertenece
 ' ============================================
 
 EntidadBeneficiaria "1" *-- "0..*" Necesidad : define
-EntidadBeneficiaria "0..*" *-- "0..*" MedioContacto : contiene
+EntidadBeneficiaria ..> MedioContacto : <<crea>>
+EntidadBeneficiaria "1" *-- "0..*" Representante : contiene
 
 Necesidad "1" o-- "1" Subcategoria : requiere
 Necesidad "1" --> "1" EstadoNecesidad : estado
@@ -305,7 +304,8 @@ SegmentadorDonacionesService ..> Bien : <<usa>>
 
 ImportadorCSVService ..> PersonaDonante : <<crea>>
 
+PersonaDonante "1" --> "1" MedioContacto : medioPredeterminado
 PersonaDonante "1" --> "1" TipoPersona : tipo
-PersonaDonante "1" --> "0..*" TipoEntidad : tipo
+PersonaDonante "1" --> "0..1" TipoEntidad : tipo
 Necesidad "1" --> "1" Cantidad : tiene
 @enduml
