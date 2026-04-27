@@ -102,3 +102,8 @@ docker build --build-arg SERVICE_NAME=otro-service -f otro-service/Dockerfile .
 ## Estado del proyecto
 
 Los servicios son aplicaciones Spring Boot mínimas, listas para extender con controladores, repositorios y lógica de negocio. `common-lib` contiene el código compartido entre servicios.
+
+
+## Justificaciones de diseño
+
+https://docs.google.com/document/d/15tPcT7_nPwoOwK7PNtu97aFLChKx-tHCDDjcijVs6_s/edit?usp=sharing
