@@ -1,9 +1,9 @@
 package ar.edu.utn.frba.ddsi.notificaciones.models.entities.Notificacion;
 
-import ar.edu.utn.frba.ddsi.common.domain.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.notificaciones.exceptions.datoInvalidoException.DatoInvalidoException;
 import ar.edu.utn.frba.ddsi.notificaciones.exceptions.transicionInvalida.TransicionInvalidaException;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.CambioDeEstado.CambioDeEstado;
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.MedioDeContacto.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.PoliticaDeReintento.PoliticaReintento;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.mensaje.Mensaje;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils.EstadoDeNotificacion;

@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ar.edu.utn.frba.ddsi.common.domain.MedioDeContacto;
-import ar.edu.utn.frba.ddsi.common.domain.TipoMedioDeContacto;
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.MedioDeContacto.MedioDeContacto;
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils.TipoMedioDeContacto;
 import ar.edu.utn.frba.ddsi.notificaciones.exceptions.transicionInvalida.TransicionInvalidaException;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.CambioDeEstado.CambioDeEstado;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.Notificacion.Notificacion;
@@ -20,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
 public class NotificacionesTests {
+
     private Notificacion crearNotificacionPendiente() {
         return new Notificacion(
             "notif-001",
@@ -96,7 +97,6 @@ public class NotificacionesTests {
     void deberiaReintentar_agotadosTodosLosIntentos_retornaFalse() {
         Notificacion notif = crearNotificacionPendiente();
 
-        // Simular 2 reintentos
         notif.registrarCambioEstado(EstadoDeNotificacion.EN_PROCESO, "Intento 1");
         notif.registrarCambioEstado(EstadoDeNotificacion.REINTENTANDO, "Fallo 1");
         notif.registrarCambioEstado(EstadoDeNotificacion.EN_PROCESO, "Intento 2");

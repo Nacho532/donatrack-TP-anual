@@ -1,4 +1,4 @@
-package ar.edu.utn.frba.ddsi.common.domain;
+package ar.edu.utn.frba.ddsi.donaciones.models.entities.utils;
 
 import lombok.Getter;
 

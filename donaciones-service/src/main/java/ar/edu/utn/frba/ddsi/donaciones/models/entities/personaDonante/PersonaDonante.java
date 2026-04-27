@@ -1,12 +1,12 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante;
-import ar.edu.utn.frba.ddsi.common.domain.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Genero;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoEntidad;
-import ar.edu.utn.frba.ddsi.common.domain.TipoMedioDeContacto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
-import ar.edu.utn.frba.ddsi.common.domain.Contactable;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Contactable;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
-import java.util.Optional;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.TipoMedioDeContacto;
+import java.util.stream.Collectors;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -18,66 +18,56 @@ import java.util.List;
 @Setter
 public class PersonaDonante implements Contactable {
     private long id;
-    private String correoElectronico;
-    private List<MedioDeContacto> mediosDeContacto;
     private String nombre;
     private LocalDate fechaDeNacimiento;
+    private String documento;
     private String direccion;
     private Genero genero;
     private String razonSocial;
     private TipoPersona tipoPersona;
     private TipoEntidad tipoEntidad;
     private String rubro;
-    private String documento;
+    private List<MedioDeContacto> mediosDeContacto;
+    private MedioDeContacto medioPredeterminado;
     private List<Representante> representantes;
 
-    public PersonaDonante() {
-        this.mediosDeContacto = new ArrayList<>();
-        this.representantes = new ArrayList<>();
-    }
-
-    public PersonaDonante(long id, String correoElectronico, String nombre, LocalDate fechaDeNacimiento, String direccion, Genero genero, String razonSocial, TipoPersona tipoPersona, TipoEntidad tipoEntidad, String rubro, String documento) {
+    public PersonaDonante(long id, String nombre, LocalDate fechaDeNacimiento,
+      String documento, String direccion, Genero genero, String razonSocial,
+      TipoPersona tipoPersona, TipoEntidad tipoEntidad, String rubro,
+      MedioDeContacto medioPredeterminado) {
         this.id = id;
-        this.correoElectronico = correoElectronico;
         this.nombre = nombre;
         this.fechaDeNacimiento = fechaDeNacimiento;
+        this.documento = documento;
         this.direccion = direccion;
         this.genero = genero;
         this.razonSocial = razonSocial;
         this.tipoPersona = tipoPersona;
         this.tipoEntidad = tipoEntidad;
         this.rubro = rubro;
-        this.documento = documento;
+        this.medioPredeterminado = medioPredeterminado;
         this.mediosDeContacto = new ArrayList<>();
+        this.mediosDeContacto.add(medioPredeterminado);
         this.representantes = new ArrayList<>();
     }
 
-    public void agregarMedio(MedioDeContacto nuevoMedio){
+
+    public void agregarMedio(MedioDeContacto nuevoMedio) {
         this.mediosDeContacto.add(nuevoMedio);
+
+        // Si es el primer medio, se establece como predeterminado
+        if (this.medioPredeterminado == null) {
+            this.medioPredeterminado = nuevoMedio;
+        }
     }
 
-    public void agregarRepresentante(Representante nuevoRepresentante){
+    public void agregarRepresentante(Representante nuevoRepresentante) {
         this.representantes.add(nuevoRepresentante);
     }
 
     @Override
-    public Optional<MedioDeContacto> obtenerMedioPorTipo(TipoMedioDeContacto tipo) {
-        return obtenerMediosContacto().stream()
-            .filter(m -> m.getMedio() == tipo)
-            .findFirst();
-    }
-
-    @Override
     public List<MedioDeContacto> obtenerMediosContacto() {
-        ArrayList<MedioDeContacto> medios = new ArrayList<>();
-
-        // El correo es obligatorio
-        medios.add(new MedioDeContacto(TipoMedioDeContacto.EMAIL, correoElectronico));
-
-        // Los medios opcionales (teléfono, WhatsApp, etc.)
-        if (mediosDeContacto != null) {
-            medios.addAll(mediosDeContacto);
-        }
+        List<MedioDeContacto> medios = new ArrayList<>(mediosDeContacto);
 
         // Si es jurídica, sumar los correos de los representantes
         if (tipoPersona == TipoPersona.JURIDICA && representantes != null) {
@@ -88,4 +78,13 @@ public class PersonaDonante implements Contactable {
 
         return medios;
     }
+
+    @Override
+    public List<MedioDeContacto> obtenerTodosMedioPorTipo(TipoMedioDeContacto tipo) {
+        return obtenerMediosContacto().stream()
+            .filter(m -> m.getMedio() == tipo)
+            .collect(Collectors.toList());
+    }
 }
+
+

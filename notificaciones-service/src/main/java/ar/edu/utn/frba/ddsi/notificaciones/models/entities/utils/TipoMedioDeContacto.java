@@ -1,4 +1,4 @@
-package ar.edu.utn.frba.ddsi.common.domain;
+package ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils;
 
 public enum TipoMedioDeContacto {
   EMAIL,
