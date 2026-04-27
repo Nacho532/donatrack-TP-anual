@@ -1,0 +1,238 @@
+@startuml DominioServicioDonaciones
+
+' ============================================
+' ENUMS
+' ============================================
+
+enum TipoMedio {
+    EMAIL
+    TELEFONO
+    WHATSAPP
+}
+
+enum TipoEntidad {
+    GUBERNAMENTAL
+    ONG
+    EMPRESA
+    INSTITUCION
+}
+
+enum EstadoDonacion {
+    REGISTRADA
+    ASIGNADA
+    EN_ENTREGA
+    ENTREGADA
+    RECHAZADA
+}
+
+enum TipoNecesidad{
+    EXTRAORDINARIA
+    RECURRENTE
+}
+
+enum EstadoBien{
+    NUEVO
+    USADO
+}
+
+enum UnidadMedida{
+    KILOGRAMOS
+    UNIDADES
+    LITROS
+    METROS
+}
+
+' ============================================
+' COMPOSICIONES
+' ============================================
+
+class MedioContacto {
+    - tipo: TipoMedio
+    - valor: String
+    --
+}
+
+class Cantidad{
+    - valor: BigDecimal
+    - unidad: UnidadMedida
+    --
+}
+
+class Foto{
+    - rutaArchivo: String
+    - nombre: String
+    --
+}
+
+' ============================================
+' ENTIDADES DE DONANTES (COMPOSICION)
+' ============================================
+
+class PersonaDonante {
+    - id: Long
+    - mediosContacto: List<MedioContacto>
+    - medioPredeterminado: MedioContacto
+    - representantes: List<PersonaHumana>
+    --
+    + agregarMedio(medio): void
+}
+
+class PersonaHumana {
+    - nombre: String
+    - apellido:
+    - correoElectronico: String
+    - edad: int
+    - dni: Documento
+    - genero: String
+    - direccion: String
+    --
+}
+
+class ImportadorCSV {
+    + importar(archivoStream: InputStream) : List<PersonaDonante>
+}
+
+class SegmentadorDeDonaciones {
+    + segmentarDonaciones(bienes : List<Bien>) : List<Donacion>
+}
+
+class PersonaJuridica {
+    - razonSocial: String
+    - tipo: TipoEntidad
+    - rubro: String
+}
+
+' ============================================
+' ENTIDADES DE CATEGORIAS
+' ============================================
+
+class Categoria {
+    - id: Long
+    - nombre: String
+    - descripcion: String
+    - requiereEstado: boolean
+    - esPerecedero: boolean
+    - subcategorias: List<Subcategoria>
+    --
+    + agregarSubcategoria(sub): void
+}
+
+class Subcategoria {
+    - id: Long
+    - nombre: String
+    - descripcion: String
+    - categoria: Categoria
+    --
+}
+
+' ============================================
+' ENTIDAD DE BIENES
+' ============================================
+
+class Bien {
+    - id: Long
+    - descripcion: String
+    - cantidad: Cantidad
+    - subcategoria: Subcategoria
+    - estado: EstadoBien
+    - fechaVencimiento: LocalDate
+    - fotos: List<Foto>
+    --
+    + agregarFoto(foto): void
+    + agregarCantidad(cantidad): void
+    + estaVencido(): boolean
+    + requiereEstado(): boolean
+}
+
+' ============================================
+' ENTIDAD DE DONACIONES
+' ============================================
+
+class Donacion {
+    - id: Long
+    - donante: PersonaDonante
+    - descripcionGeneral: String
+    - bienes: List<Bien>
+    - estado: EstadoDonacion
+    - fechaRegistro: LocalDateTime
+    - fechaUltimaModificacion: LocalDateTime
+    - historialEstados: List<CambioEstado>
+    --
+}
+
+class CambioEstado {
+    - id: Long
+    - estadoAnterior: EstadoDonacion
+    - estadoNuevo: EstadoDonacion
+    - fecha: LocalDateTime
+    - motivo: String
+    - usuarioResponsable: String
+    --
+}
+
+' ============================================
+' ENTIDADES BENEFICIARIAS
+' ============================================
+
+class EntidadBeneficiaria {
+    - id: Long
+    - razonSocial: String
+    - direccion: String
+    - telefono: String
+    - correoRepresentantes: List<String>
+    - necesidades: List<Necesidad>
+    --
+}
+
+class Necesidad {
+    - id: Long
+    - entidad: EntidadBeneficiaria
+    - subcategoria: Subcategoria
+    - descripcion: String
+    - cantidadRequerida: Cantidad
+    -
+    - tipo: TipoNecesidad
+    - fechaCreacion: LocalDateTime
+    - fechaVencimiento: LocalDate
+    - estado: EstadoNecesidad
+    --
+}
+
+enum EstadoNecesidad <<ENUM>> {
+    ABIERTA
+    PARCIALMENTE_SATISFECHA
+    SATISFECHA
+    CERRADA
+}
+
+' ============================================
+' AGGREGATES & RELATIONSHIPS
+' ============================================
+SegmentadorDeDonaciones ..> Donacion : <<crea>>
+SegmentadorDeDonaciones ..> Bien : <<usa>>
+
+ImportadorCSV ..> PersonaDonante : <<crea>>
+
+
+PersonaDonante "1" *-- "0..*" MedioContacto : tiene
+PersonaDonante "1" --> "0..1" PersonaHumana : datosHumana
+PersonaDonante "1" --> "0..1" PersonaJuridica : datosJuridica
+
+Donacion "1" o-- "1" PersonaDonante : realizada_por
+Donacion "1" *-- "1..*" Bien : contiene
+
+Bien "1" o-- "1" Subcategoria : pertenece
+Bien "0..*" *-- "0..*" Foto : tiene
+
+Subcategoria "*" o-- "1" Categoria : pertenece
+
+Donacion "1" *-- "0..*" CambioEstado : registra
+
+EntidadBeneficiaria "1" *-- "0..*" Necesidad : define
+Necesidad "1" o-- "1" Subcategoria : requiere
+
+Bien "1" --> "1" Cantidad : tiene
+Cantidad "1" --> "1" UnidadMedida : usa
+Bien "1" --> "0..1" EstadoBien : estado
+
+@enduml
