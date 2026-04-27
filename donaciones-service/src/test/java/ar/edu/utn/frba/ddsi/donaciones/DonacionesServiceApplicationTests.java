@@ -7,7 +7,7 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Tipo
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.services.ProcesadorCVService;
+import ar.edu.utn.frba.ddsi.donaciones.models.services.ProcesadorCVService;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
