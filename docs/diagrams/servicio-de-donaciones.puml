@@ -288,7 +288,7 @@ Subcategoria "*" o-- "1" Categoria : pertenece
 ' ============================================
 
 EntidadBeneficiaria "1" *-- "0..*" Necesidad : define
-EntidadBeneficiaria ..> MedioContacto : <<crea>>
+EntidadBeneficiaria ..> MedioDeContacto : <<crea>>
 EntidadBeneficiaria "1" *-- "0..*" Representante : contiene
 
 Necesidad "1" o-- "1" Subcategoria : requiere
@@ -304,7 +304,6 @@ SegmentadorDonacionesService ..> Bien : <<usa>>
 
 ImportadorCSVService ..> PersonaDonante : <<crea>>
 
-PersonaDonante "1" --> "1" MedioContacto : medioPredeterminado
 PersonaDonante "1" --> "1" TipoPersona : tipo
 PersonaDonante "1" --> "0..1" TipoEntidad : tipo
 Necesidad "1" --> "1" Cantidad : tiene
