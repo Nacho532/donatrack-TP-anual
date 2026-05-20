@@ -20,15 +20,17 @@ public class EntidadBeneficiaria implements Contactable {
     private String telefono;
     private List<Representante> representantes;
     private List<Necesidad> necesidades;
+    private List<Necesidad> necesidadesRecurrentes;
 
     public EntidadBeneficiaria(Long id, String razonSocial, String direccion, String telefono,
-       List<Representante> representantes, List<Necesidad> necesidades) {
+       List<Representante> representantes, List<Necesidad> necesidades, List<Necesidad> necesidadesRecurrentes) {
         this.id = id;
         this.razonSocial = razonSocial;
         this.direccion = direccion;
         this.telefono = telefono;
         this.representantes = representantes != null ? representantes : new ArrayList<>();
         this.necesidades = necesidades != null ? necesidades : new ArrayList<>();
+        this.necesidadesRecurrentes = necesidadesRecurrentes != null ? necesidadesRecurrentes : new ArrayList<>();
     }
 
     public void agregarNecesidad(Necesidad necesidad) {
@@ -41,6 +43,13 @@ public class EntidadBeneficiaria implements Contactable {
     public void agregarRepresentante(Representante representante) {
         if (representante != null) {
             this.representantes.add(representante);
+        }
+    }
+
+    public void agregarNecesidadRecurrente(Necesidad necesidadRecurrente) {
+        if (necesidadRecurrente != null) {
+            this.necesidadesRecurrentes.add(necesidadRecurrente);
+            necesidadRecurrente.setEntidad(this);
         }
     }
 
