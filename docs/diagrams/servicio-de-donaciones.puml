@@ -173,16 +173,19 @@ class Subcategoria {
 ' ============================================
 
 class Bien {
-    - id: Long
-    - descripcion: String
-    - cantidad: Cantidad
-    - estado: EstadoBien
-    - fechaVencimiento: LocalDate
-    - fotos: List<Foto>
-    + agregarFoto(foto: Foto) : void
-    + estaVencido() : boolean
-    + requiereEstado() : boolean
-}
+      - id: Long
+      - descripcion: String
+      - cantidad: Cantidad
+      - categoria: Categoria
+      - subcategoria: Subcategoria
+      - estado: EstadoBien
+      - fechaVencimiento: LocalDate
+      - fotos: List<Foto>
+      + agregarFoto(foto: Foto) : void
+      + estaVencido() : boolean
+      + esPerecedero() : boolean
+      + requiereEstado() : boolean
+ }
 
 ' ============================================
 ' ENTIDADES DE DONACIONES (AGREGADOS)
@@ -282,6 +285,7 @@ Donacion "1" *-- "0..*" CambioEstado : registra
 ' ============================================
 
 Subcategoria "*" o-- "1" Categoria : pertenece
+Bien "1" --> "1" Categoria : categoria
 
 ' ============================================
 ' RELACIONES - BENEFICIARIOS

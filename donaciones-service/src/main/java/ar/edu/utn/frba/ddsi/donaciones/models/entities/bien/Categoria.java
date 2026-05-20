@@ -18,11 +18,12 @@ public class Categoria {
         this.subcategorias = new ArrayList<>();
     }
 
-    public Categoria(String nombre, String descripcion, boolean requiereEstado) {
+    public Categoria(String nombre, String descripcion, boolean requiereEstado, boolean esPerecedero) {
         this.nombre = nombre;
         this.descripcion = descripcion;
         this.requiereEstado = requiereEstado;
         this.subcategorias = new ArrayList<>();
+        this.esPerecedero = esPerecedero;
     }
 
     public void agregarSubcategoria(Subcategoria subcategoria) {

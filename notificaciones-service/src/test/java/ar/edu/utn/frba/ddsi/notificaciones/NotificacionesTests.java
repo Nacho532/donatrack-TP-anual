@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.Destinatario.Destinatario;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.MedioDeContacto.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils.TipoMedioDeContacto;
 import ar.edu.utn.frba.ddsi.notificaciones.exceptions.transicionInvalida.TransicionInvalidaException;
@@ -18,24 +19,27 @@ import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
 public class NotificacionesTests {
 
     private Notificacion crearNotificacionPendiente() {
+        Destinatario destinatario = new Destinatario(
+                1L,
+                new MedioDeContacto(TipoMedioDeContacto.EMAIL, "test@mail.com")
+        );
         return new Notificacion(
-            "notif-001",
-            "donante-123",
-            new MedioDeContacto(TipoMedioDeContacto.EMAIL, "test@mail.com"),
-            new Mensaje("Asunto", "Cuerpo"),
-            new PoliticaReintento(3, Duration.ofMinutes(5))
+                "notif-001",
+                destinatario,
+                new Mensaje("Asunto", "Cuerpo"),
+                new PoliticaReintento(3, Duration.ofMinutes(5))
         );
     }
 
+
     @Test
-    void registrarCambioEstado_dePendienteAEnProceso() {
+    void marcarEnProceso_dePendienteAEnProceso() {
         Notificacion notif = crearNotificacionPendiente();
 
-        notif.registrarCambioEstado(EstadoDeNotificacion.EN_PROCESO, "Inicio");
+        notif.marcarEnProceso();
         assertEquals(EstadoDeNotificacion.EN_PROCESO, notif.getEstado());
     }
 
@@ -47,10 +51,10 @@ public class NotificacionesTests {
     }
 
     @Test
-    void registrarCambioEstado_dePendienteAEnProceso_actualizaEstadoYAgregaHistorial() {
+    void marcarEnProceso_actualizaEstadoYAgregaHistorial() {
         Notificacion notif = crearNotificacionPendiente();
 
-        notif.registrarCambioEstado(EstadoDeNotificacion.EN_PROCESO, "Inicio de envío");
+        notif.marcarEnProceso();
 
         assertEquals(EstadoDeNotificacion.EN_PROCESO, notif.getEstado());
         assertEquals(1, notif.getHistorialEstados().size());
@@ -58,51 +62,50 @@ public class NotificacionesTests {
         CambioDeEstado cambio = notif.getHistorialEstados().get(0);
         assertEquals(EstadoDeNotificacion.PENDIENTE, cambio.getEstadoAnterior());
         assertEquals(EstadoDeNotificacion.EN_PROCESO, cambio.getEstadoNuevo());
-        assertEquals("Inicio de envío", cambio.getMotivo());
         assertNotNull(cambio.getFechaCambio());
     }
 
     @Test
-    void registrarCambioEstado_multiples_conservaTodoElHistorial() {
+    void marcarEnviada_multiples_conservaTodoElHistorial() {
         Notificacion notif = crearNotificacionPendiente();
 
-        notif.registrarCambioEstado(EstadoDeNotificacion.EN_PROCESO, "Procesando");
-        notif.registrarCambioEstado(EstadoDeNotificacion.ENVIADA, "Envío exitoso");
+        notif.marcarEnProceso();
+        notif.marcarEnviada();
 
         assertEquals(EstadoDeNotificacion.ENVIADA, notif.getEstado());
         assertEquals(2, notif.getHistorialEstados().size());
     }
 
     @Test
-    void registrarCambioEstado_aReintentando_incrementaIntentos() {
+    void marcarReintentando_incrementaIntentos() {
         Notificacion notif = crearNotificacionPendiente();
-        notif.registrarCambioEstado(EstadoDeNotificacion.EN_PROCESO, "Procesando");
-        notif.registrarCambioEstado(EstadoDeNotificacion.REINTENTANDO, "Falló conexión");
+
+        notif.marcarEnProceso();
+        notif.marcarReintentando("Falló conexión");
 
         assertEquals(1, notif.getIntentosRealizados());
     }
 
     @Test
-    void registrarCambioEstado_transicionInvalida_lanzaExcepcion() {
+    void marcarEnviada_desdeEstadoFinal_lanzaExcepcion() {
         Notificacion notif = crearNotificacionPendiente();
-        notif.registrarCambioEstado(EstadoDeNotificacion.EN_PROCESO, "Procesando");
-        notif.registrarCambioEstado(EstadoDeNotificacion.ENVIADA, "OK");
 
-        assertThrows(TransicionInvalidaException.class, () ->
-            notif.registrarCambioEstado(EstadoDeNotificacion.PENDIENTE, "Volver atrás")
-        );
+        notif.marcarEnProceso();
+        notif.marcarEnviada();
+
+        assertThrows(TransicionInvalidaException.class, notif::marcarEnProceso);
     }
 
     @Test
     void deberiaReintentar_agotadosTodosLosIntentos_retornaFalse() {
         Notificacion notif = crearNotificacionPendiente();
 
-        notif.registrarCambioEstado(EstadoDeNotificacion.EN_PROCESO, "Intento 1");
-        notif.registrarCambioEstado(EstadoDeNotificacion.REINTENTANDO, "Fallo 1");
-        notif.registrarCambioEstado(EstadoDeNotificacion.EN_PROCESO, "Intento 2");
-        notif.registrarCambioEstado(EstadoDeNotificacion.REINTENTANDO, "Fallo 2");
-        notif.registrarCambioEstado(EstadoDeNotificacion.EN_PROCESO, "Intento 3");
-        notif.registrarCambioEstado(EstadoDeNotificacion.REINTENTANDO, "Fallo 3");
+        notif.marcarEnProceso();
+        notif.marcarReintentando("Fallo 1");
+        notif.marcarEnProceso();
+        notif.marcarReintentando("Fallo 2");
+        notif.marcarEnProceso();
+        notif.marcarReintentando("Fallo 3");
 
         assertFalse(notif.deberiaReintentar());
     }
@@ -110,8 +113,9 @@ public class NotificacionesTests {
     @Test
     void deberiaReintentar_yaEnviada_retornaFalse() {
         Notificacion notif = crearNotificacionPendiente();
-        notif.registrarCambioEstado(EstadoDeNotificacion.EN_PROCESO, "Procesando");
-        notif.registrarCambioEstado(EstadoDeNotificacion.ENVIADA, "OK");
+
+        notif.marcarEnProceso();
+        notif.marcarEnviada();
 
         assertFalse(notif.deberiaReintentar());
     }

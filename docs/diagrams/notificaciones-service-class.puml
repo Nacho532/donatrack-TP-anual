@@ -6,18 +6,26 @@ hide empty members
 
 class Notificacion {
     - id : String
-    - destinatarioId : String
-    - contacto : MedioContacto
+    - destinatario : Destinatario
     - mensaje : Mensaje
     - estado : EstadoNotificacion
     - intentosRealizados : int
     - politicaReintento : PoliticaReintento
     - fechaCreacion : LocalDateTime
     - historialEstados : List<CambioDeEstado>
-    + registrarCambioEstado(nuevoEstado: EstadoNotificacion, motivo: String) : void
-    - registrarReintento() : void
+    + marcarEnProceso() : void
+    + marcarEnviada() : void
+    + registrarFallo(motivo: String) : void
+    + marcarReintentando(motivo: String) : void
     + deberiaReintentar() : boolean
+    - registrarCambioEstado(nuevoEstado: EstadoNotificacion, motivo: String) : void
 }
+
+class Destinatario {
+      - id: Long
+      - medioContacto: MedioContacto
+  }
+
 
 class NotificadorSMS implements Notificador {
     + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
@@ -76,9 +84,11 @@ interface Notificador {
 ' --- Relaciones domain ---
 Notificacion --> "1" EstadoNotificacion
 Notificacion --> "1" Mensaje
-Notificacion --> "1" MedioContacto
 Notificacion --> "1" PoliticaReintento
 Notificacion --> "*" CambioDeEstado : historialEstados
+Notificacion --> "1" Destinatario : destinatario
+
+Destinatario --> "1" MedioContacto : medioContacto
 
 CambioDeEstado --> "1" EstadoNotificacion : estadoAnterior
 CambioDeEstado --> "1" EstadoNotificacion : estadoNuevo

@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.services;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Bien;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacionesIndependientes.DonacionesIndependientes;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.EstadoDonacion;
@@ -12,8 +13,11 @@ import java.time.LocalDateTime;
 
 public class SegmentadorDonacionesService {
 
-    public List<Donacion> segmentar(List<Bien> bienes) {
+    public List<Donacion> segmentar(DonacionesIndependientes
+                                            donacionesIndependientes) {
+        List<Bien> bienes = donacionesIndependientes.getBienes();
         validarBienes(bienes);
+
         Map<String, List<Bien>> bienesAgrupados = agruparBienesPorSegmentacion(bienes);
 
         List<Donacion> donaciones = new ArrayList<>();
@@ -22,6 +26,7 @@ public class SegmentadorDonacionesService {
         }
         return donaciones;
     }
+
 
     private Map<String, List<Bien>> agruparBienesPorSegmentacion(List<Bien> bienes) {
         return bienes.stream()
@@ -33,7 +38,7 @@ public class SegmentadorDonacionesService {
     private String generarClaveSegmentacion(Bien bien) {
         StringBuilder clave = new StringBuilder();
         clave.append("SUB_").append(bien.getSubcategoria().getNombre());
-        if (bien.isEsPerecedero() && bien.getFechaVencimiento() != null) {
+        if (bien.esPerecedero() && bien.getFechaVencimiento() != null) {
             clave.append("_").append(bien.getFechaVencimiento());
         }
         if (bien.getEstado() != null) {
@@ -52,7 +57,7 @@ public class SegmentadorDonacionesService {
         donacion.setEstado(EstadoDonacion.REGISTRADA);
         donacion.setFechaRegistro(LocalDateTime.now());
 
-        if (bienRef.isEsPerecedero()) {
+        if (bienRef.esPerecedero()) {
             donacion.setFechaVencimiento(bienRef.getFechaVencimiento());
         }
 
@@ -76,8 +81,8 @@ public class SegmentadorDonacionesService {
     public Map<String, Integer> obtenerEstadisticas(List<Bien> bienes) {
         Map<String, Integer> stats = new LinkedHashMap<>();
         stats.put("Total bienes", bienes.size());
-        stats.put("Perecederos", (int) bienes.stream().filter(Bien::isEsPerecedero).count());
-        stats.put("No perecederos", (int) bienes.stream().filter(b -> !b.isEsPerecedero()).count());
+        stats.put("Perecederos", (int) bienes.stream().filter(Bien::esPerecedero).count());
+        stats.put("No perecederos", (int) bienes.stream().filter(b -> !b.esPerecedero()).count());
         return stats;
     }
 

@@ -15,33 +15,41 @@ public class Bien {
     private String descripcion;
     private Cantidad cantidad;
     private Subcategoria subcategoria;
+    private Categoria categoria;
     private EstadoBien estado;
     private LocalDate fechaVencimiento;
-    private boolean esPerecedero;
     private List<Foto> fotos;
 
-    public Bien(String descripcion, Cantidad cantidad, Subcategoria subcategoria, boolean esPerecedero, LocalDate fechaVencimiento, EstadoBien estado) {
+    public Bien(String descripcion, Cantidad cantidad, Subcategoria subcategoria,
+                Categoria categoria, LocalDate fechaVencimiento, EstadoBien estado) {
+        if (categoria.isEsPerecedero() && fechaVencimiento == null) {
+            throw new IllegalArgumentException("Los bienes perecederos requieren fecha de vencimiento.");
+        }
+
         this.descripcion = descripcion;
         this.cantidad = cantidad;
         this.subcategoria = subcategoria;
+        this.categoria = categoria;
         this.fechaVencimiento = fechaVencimiento;
-        this.esPerecedero = esPerecedero;
         this.estado = estado;
-        this.fotos = new ArrayList<Foto>();
+        this.fotos = new ArrayList<>();
     }
 
     public void agregarFoto(Foto foto) {
         this.fotos.add(foto);
     }
 
-    public void agregarCantidad(Cantidad cantidad) {}
-
     public boolean estaVencido() {
-        return this.fechaVencimiento != null && this.fechaVencimiento.isBefore(LocalDate.now());
+        return this.fechaVencimiento != null &&
+                this.fechaVencimiento.isBefore(LocalDate.now());
+    }
+
+    public boolean esPerecedero() {
+        return this.categoria.isEsPerecedero();
     }
 
     public boolean requiereEstado() {
-        //TODO
-        return true;
+        return this.categoria.isRequiereEstado();
     }
 }
+

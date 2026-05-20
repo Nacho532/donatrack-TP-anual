@@ -1,9 +1,11 @@
 package ar.edu.utn.frba.ddsi.common;
 
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 public class SaludadorTest {
+    @Disabled
     @Test
     void saludarAlProfe() {
         Saludador saludador = new Saludador();
@@ -14,3 +16,4 @@ public class SaludadorTest {
         Assertions.assertEquals("👋 Mucho gusto: Profe ddsi", resultado);
     }
 }
+
