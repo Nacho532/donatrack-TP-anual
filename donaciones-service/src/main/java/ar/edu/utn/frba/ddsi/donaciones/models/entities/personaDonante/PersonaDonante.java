@@ -8,7 +8,6 @@ import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
 
 import java.util.stream.Collectors;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -18,7 +17,6 @@ import java.util.List;
 
 @Getter
 @Setter
-@Builder
 public class PersonaDonante implements Contactable {
     private long id;
     private String nombre;
