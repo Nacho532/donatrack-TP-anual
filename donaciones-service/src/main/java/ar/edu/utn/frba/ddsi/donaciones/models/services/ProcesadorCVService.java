@@ -2,9 +2,9 @@ package ar.edu.utn.frba.ddsi.donaciones.models.services;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
+import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
+import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
 
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.MedioDeContacto;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.TipoMedioDeContacto;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;

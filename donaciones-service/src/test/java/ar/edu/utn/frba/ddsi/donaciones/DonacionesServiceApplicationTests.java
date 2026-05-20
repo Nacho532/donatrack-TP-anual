@@ -1,7 +1,5 @@
 package ar.edu.utn.frba.ddsi.donaciones;
 
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.MedioDeContacto;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.TipoMedioDeContacto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Bien;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Categoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.EstadoBien;
@@ -19,6 +17,8 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
 import ar.edu.utn.frba.ddsi.donaciones.models.services.SegmentadorDonacionesService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
+import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
 
 import java.io.InputStream;
 import java.math.BigDecimal;
