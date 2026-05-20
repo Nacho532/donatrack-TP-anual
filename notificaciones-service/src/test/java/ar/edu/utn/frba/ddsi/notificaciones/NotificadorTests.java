@@ -2,14 +2,14 @@ package ar.edu.utn.frba.ddsi.notificaciones;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.MedioDeContacto.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.mensaje.Mensaje;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.notificadores.NotificadorEmail;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.notificadores.NotificadorSMS;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.notificadores.NotificadorWhatsapp;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils.TipoMedioDeContacto;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
+import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
 
 @SpringBootTest
 public class NotificadorTests {

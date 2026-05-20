@@ -1,6 +1,5 @@
 package ar.edu.utn.frba.ddsi.notificaciones.models.entities.notificadores;
-
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.MedioDeContacto.MedioDeContacto;
+import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.mensaje.Mensaje;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils.Notificador;
 

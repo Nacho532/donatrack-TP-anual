@@ -2,10 +2,12 @@ package ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
 import java.util.stream.Collectors;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Contactable;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.MedioDeContacto;
+
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.TipoMedioDeContacto;
+import ar.edu.utn.frba.ddsi.common.contacto.Contactable;
+import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
+import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
+
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
