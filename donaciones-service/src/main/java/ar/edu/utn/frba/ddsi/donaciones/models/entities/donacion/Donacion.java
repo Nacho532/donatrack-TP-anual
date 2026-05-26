@@ -22,6 +22,7 @@ public class Donacion {
     private LocalDateTime fechaRegistro;
     private LocalDate fechaVencimiento;
     private List<CambioEstado> historiaEstados;
+    private String descripcion;
 
     public Donacion() {
         this.historiaEstados = new ArrayList<>();
