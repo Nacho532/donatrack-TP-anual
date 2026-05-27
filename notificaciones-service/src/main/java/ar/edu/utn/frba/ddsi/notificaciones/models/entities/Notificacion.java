@@ -1,11 +1,7 @@
-package ar.edu.utn.frba.ddsi.notificaciones.models.entities.Notificacion;
+package ar.edu.utn.frba.ddsi.notificaciones.models.entities;
 
-import ar.edu.utn.frba.ddsi.notificaciones.exceptions.datoInvalidoException.DatoInvalidoException;
-import ar.edu.utn.frba.ddsi.notificaciones.exceptions.transicionInvalida.TransicionInvalidaException;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.CambioDeEstado.CambioDeEstado;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.Destinatario.Destinatario;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.PoliticaDeReintento.PoliticaReintento;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.mensaje.Mensaje;
+import ar.edu.utn.frba.ddsi.notificaciones.exceptions.DatoInvalidoException;
+import ar.edu.utn.frba.ddsi.notificaciones.exceptions.TransicionInvalidaException;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils.EstadoDeNotificacion;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -79,5 +75,12 @@ public class Notificacion {
     }
     this.historialEstados.add(new CambioDeEstado(this.estado, nuevoEstado, motivo));
     this.estado = nuevoEstado;
+  }
+
+  public String getUltimoMotivo() {
+    if (historialEstados.isEmpty()) {
+      return null;
+    }
+    return historialEstados.get(historialEstados.size() - 1).getMotivo();
   }
 }

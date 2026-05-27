@@ -1,19 +1,32 @@
 package ar.edu.utn.frba.ddsi.notificaciones.models.entities.notificadores;
-import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.mensaje.Mensaje;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils.Notificador;
 
+import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
+import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
+import ar.edu.utn.frba.ddsi.notificaciones.infrastructure.EmailClient;
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.Mensaje;
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils.Notificador;
+import org.springframework.stereotype.Component;
+
+@Component
 public class NotificadorEmail implements Notificador {
+
+  private final EmailClient emailClient;
+
+  public NotificadorEmail(EmailClient emailClient) {
+    this.emailClient = emailClient;
+  }
+
+  @Override
+  public TipoMedioDeContacto getTipo() {
+    return TipoMedioDeContacto.EMAIL;
+  }
 
   @Override
   public void enviar(Mensaje mensaje, MedioDeContacto contacto) {
-    System.out.println("═══════════════════════════════════════════");
-    System.out.println("  [EMAIL - SIMULADO]");
-    System.out.println("  Para: " + contacto.getContacto());
-    System.out.println("  Asunto: " + mensaje.getAsunto());
-    System.out.println("  Cuerpo: " + mensaje.getTexto());
-    System.out.println("  Estado: ENVIADO (simulado)");
-    System.out.println("═══════════════════════════════════════════");
+    emailClient.enviarEmail(
+        contacto.getContacto(),
+        mensaje.getAsunto(),
+        mensaje.getTexto()
+    );
   }
-
 }

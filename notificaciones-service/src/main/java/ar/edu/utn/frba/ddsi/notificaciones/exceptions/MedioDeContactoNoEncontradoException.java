@@ -1,5 +1,4 @@
-package ar.edu.utn.frba.ddsi.notificaciones.exceptions.medioDeContactoNoEncontradoException;
-import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
+package ar.edu.utn.frba.ddsi.notificaciones.exceptions;
 
 public class MedioDeContactoNoEncontradoException extends RuntimeException {
   public MedioDeContactoNoEncontradoException(String mensaje) {

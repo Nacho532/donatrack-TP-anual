@@ -3,7 +3,7 @@ package ar.edu.utn.frba.ddsi.notificaciones;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.PoliticaDeReintento.PoliticaReintento;
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.PoliticaReintento;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

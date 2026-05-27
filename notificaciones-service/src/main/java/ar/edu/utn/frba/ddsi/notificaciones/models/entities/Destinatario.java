@@ -1,4 +1,4 @@
-package ar.edu.utn.frba.ddsi.notificaciones.models.entities.Destinatario;
+package ar.edu.utn.frba.ddsi.notificaciones.models.entities;
 import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
 import lombok.Getter;
 
