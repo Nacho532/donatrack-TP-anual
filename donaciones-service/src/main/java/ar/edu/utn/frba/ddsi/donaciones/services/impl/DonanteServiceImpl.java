@@ -3,6 +3,7 @@ package ar.edu.utn.frba.ddsi.donaciones.services.impl;
 import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosDonante;
 import ar.edu.utn.frba.ddsi.donaciones.dto.DonanteResponse;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
+import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donanteFactory.DonanteFactory;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
@@ -29,8 +30,10 @@ public class DonanteServiceImpl implements DonanteService {
     }
 
     @Override
-    public DonanteResponse getById(Long id) {
-        return null;
+    public DonanteResponse getById(Long donanteId) {
+        PersonaDonante donanteObtenido = donanteRepository.findById(donanteId)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró donante con id " + donanteId));
+        return mapToResponse(donanteObtenido);
     }
 
     private DonanteResponse mapToResponse(PersonaDonante donante) {
