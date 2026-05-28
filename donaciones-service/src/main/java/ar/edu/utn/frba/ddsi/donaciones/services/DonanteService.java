@@ -11,4 +11,5 @@ public interface DonanteService {
 
     void deleteById(Long id);
 
+    public DonanteResponse update(Long donanteId, DatosRecibidosDonante donanteDto);
 }

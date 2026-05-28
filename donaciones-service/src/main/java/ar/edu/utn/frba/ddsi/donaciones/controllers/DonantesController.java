@@ -30,6 +30,10 @@ public class DonantesController {
         return donantesService.create(donante);
     }
 
+    @PutMapping("/{id}")
+    public DonanteResponse actualizarDonante(@PathVariable Long id, @RequestBody DatosRecibidosDonante donanteDto) {
+        return this.donantesService.update(id, donanteDto);
+    }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

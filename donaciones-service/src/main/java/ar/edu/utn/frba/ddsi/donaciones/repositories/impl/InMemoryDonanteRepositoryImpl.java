@@ -27,6 +27,8 @@ public class InMemoryDonanteRepositoryImpl implements DonanteRepository {
             dbPersonasDonantes.add(personaDonante);
             return personaDonante;
         }
+        // Si ya existe la personaDonante, la actualizo eliminando la anterior y agregando la nueva
+        delete(personaDonante);
         dbPersonasDonantes.add(personaDonante);
         return personaDonante;
     }

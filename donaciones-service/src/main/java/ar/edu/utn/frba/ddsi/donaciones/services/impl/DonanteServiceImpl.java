@@ -22,11 +22,6 @@ public class DonanteServiceImpl implements DonanteService {
 
     private void validateCreateRequest(DatosRecibidosDonante donante) {
         if (donante == null) throw new BusinessException("El body del registrante es obligatorio");
-        /*
-        if (request.comercioId() == null) throw new BusinessException("El comercioId es obligatorio");
-        if (request.tipoProductoId() == null) throw new BusinessException("El tipoProductoId es obligatorio");
-        validateCommonFields(request.precioBase(), request.descripcion());
-        */
     }
 
     @Override
@@ -68,5 +63,15 @@ public class DonanteServiceImpl implements DonanteService {
         PersonaDonante nuevoDonante = DonanteFactory.crearNuevoDonante(donanteDto);
         PersonaDonante donanteGuardado = donanteRepository.save(nuevoDonante);
         return mapToResponse(donanteGuardado);
+    }
+
+    @Override
+    public DonanteResponse update(Long donanteId, DatosRecibidosDonante donanteDto) {
+        getDonanteOrThrow(donanteId);
+        validateCreateRequest(donanteDto);
+        PersonaDonante donanteActualizado = DonanteFactory.crearNuevoDonante(donanteDto);
+        donanteActualizado.setId(donanteId);
+        PersonaDonante guardado = donanteRepository.save(donanteActualizado);
+        return mapToResponse(guardado);
     }
 }
