@@ -32,7 +32,7 @@ public class PersonaDonante implements Contactable {
     private MedioDeContacto medioPredeterminado;
     private List<Representante> representantes;
 
-    public PersonaDonante(long id, String nombre, LocalDate fechaDeNacimiento,
+    public PersonaDonante(Long id, String nombre, LocalDate fechaDeNacimiento,
       String documento, String direccion, Genero genero, String razonSocial,
       TipoPersona tipoPersona, TipoEntidad tipoEntidad, String rubro,
       MedioDeContacto medioPredeterminado) {

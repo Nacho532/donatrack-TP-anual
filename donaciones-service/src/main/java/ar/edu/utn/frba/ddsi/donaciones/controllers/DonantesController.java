@@ -1,12 +1,9 @@
 package ar.edu.utn.frba.ddsi.donaciones.controllers;
 
-import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecidosDonante;
+import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosDonante;
 import ar.edu.utn.frba.ddsi.donaciones.dto.DonanteResponse;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonanteService;
-import lombok.Getter;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/donaciones-service/donantes")
@@ -27,8 +24,8 @@ public class DonantesController {
     }
 
     @PostMapping
-    public DonanteResponse registrarDonante(@RequestBody DatosRecidosDonante donante){
-        return null;
+    public DonanteResponse registrarDonante(@RequestBody DatosRecibidosDonante donante){
+        return donantesService.create(donante);
     }
 
 }

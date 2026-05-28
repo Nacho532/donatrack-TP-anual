@@ -41,7 +41,7 @@ public class ProcesadorCVService {
                 MedioDeContacto medioPredeterminado = new MedioDeContacto(TipoMedioDeContacto.EMAIL, email);
 
                 PersonaDonante donante = new PersonaDonante(
-                    0,
+                    0L,
                     tipoPersona == TipoPersona.HUMANA ? nombre : null,
                     null,
                     documento,
