@@ -31,9 +31,13 @@ public class DonanteServiceImpl implements DonanteService {
 
     @Override
     public DonanteResponse getById(Long donanteId) {
-        PersonaDonante donanteObtenido = donanteRepository.findById(donanteId)
-                .orElseThrow(() -> new ResourceNotFoundException("No se encontró donante con id " + donanteId));
+        PersonaDonante donanteObtenido = getDonanteOrThrow(donanteId);
         return mapToResponse(donanteObtenido);
+    }
+
+    private PersonaDonante getDonanteOrThrow(Long donanteId) {
+        return donanteRepository.findById(donanteId)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró donante con id " + donanteId));
     }
 
     private DonanteResponse mapToResponse(PersonaDonante donante) {
@@ -50,6 +54,12 @@ public class DonanteServiceImpl implements DonanteService {
                 donante.getDireccion(),
                 donante.getTipoPersona()
         );
+    }
+
+    @Override
+    public void deleteById(Long donanteId) {
+        PersonaDonante donante = getDonanteOrThrow(donanteId);
+        donanteRepository.delete(donante);
     }
 
     @Override

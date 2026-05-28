@@ -9,4 +9,6 @@ public interface DonanteService {
 
     DonanteResponse create(DatosRecibidosDonante donante);
 
+    void deleteById(Long id);
+
 }
