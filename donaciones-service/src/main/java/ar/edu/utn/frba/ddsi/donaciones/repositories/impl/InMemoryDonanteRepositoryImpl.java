@@ -1,0 +1,42 @@
+package ar.edu.utn.frba.ddsi.donaciones.repositories.impl;
+
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
+import ar.edu.utn.frba.ddsi.donaciones.utils.GeneradorIdSecuencial;
+import org.springframework.stereotype.Repository;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public class InMemoryDonanteRepositoryImpl implements DonanteRepository {
+
+    private final List<PersonaDonante> dbPersonasDonantes = new ArrayList<>();
+    private final GeneradorIdSecuencial generadorId = new GeneradorIdSecuencial();
+
+    @Override
+    public Optional<PersonaDonante> findById(Long id) {
+        return dbPersonasDonantes.stream().filter(p -> p.getId().equals(id)).findFirst();
+    }
+
+    @Override
+    public PersonaDonante save(PersonaDonante personaDonante) {
+        if (personaDonante.getId() == null) {
+            personaDonante.setId(generadorId.siguiente());
+            dbPersonasDonantes.add(personaDonante);
+            return personaDonante;
+        }
+        dbPersonasDonantes.add(personaDonante);
+        return personaDonante;
+    }
+
+    @Override
+    public void delete(PersonaDonante personaDonante) {
+        if (personaDonante.getId() == null) {
+            return;
+        }
+        dbPersonasDonantes.removeIf(p -> p.getId().equals(personaDonante.getId()));
+    }
+
+}

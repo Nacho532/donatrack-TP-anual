@@ -18,7 +18,7 @@ import java.util.List;
 @Getter
 @Setter
 public class PersonaDonante implements Contactable {
-    private long id;
+    private Long id;
     private String nombre;
     private LocalDate fechaDeNacimiento;
     private String documento;
