@@ -61,7 +61,7 @@ public class DonacionServiceImpl implements DonacionService {
                         d.getSubcategoria().getNombre(),
                         d.getFechaVencimiento(),
                         d.getEsNuevo(),
-                        d.getEstado(),
+                        d.getEstado().toString(),
                         d.getBienesAsociados().stream()
                                 .map(b -> new BienResumidoDTO(b.getDescripcion(), b.getCantidad(), b.getUnidad()))
                                 .toList()

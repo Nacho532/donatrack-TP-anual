@@ -1,18 +1,15 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Bien;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.CambioEstado;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.UnidadMedida;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,14 +23,14 @@ public class Donacion {
     private Subcategoria subcategoria;
     private LocalDate fechaVencimiento;
     private Boolean esNuevo;
-    private String estado;
+    private EstadoDonacion estado;
     private List<Bien> bienesAsociados = new ArrayList<>();
 
     // AGREGA ESTA LÍNEA QUE FALTABA:
     private PersonaDonante donante;
 
     public Donacion() {
-        this.estado = "En depósito";
+        this.estado = EstadoDonacion.EN_DEPOSITO;
         this.cantidadTotal = 0.0;
     }
 
