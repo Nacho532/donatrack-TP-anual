@@ -12,4 +12,6 @@ public interface DonanteRepository {
 
     void delete(PersonaDonante personaDonante);
 
+    Optional<PersonaDonante> findByEmail(String email);
+
 }

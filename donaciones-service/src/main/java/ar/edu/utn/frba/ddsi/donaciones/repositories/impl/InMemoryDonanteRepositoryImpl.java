@@ -34,6 +34,14 @@ public class InMemoryDonanteRepositoryImpl implements DonanteRepository {
     }
 
     @Override
+    public Optional<PersonaDonante> findByEmail(String email) {
+        return dbPersonasDonantes.stream()
+                .filter(p -> p.getMedioPredeterminado() != null &&
+                        email.equalsIgnoreCase(p.getMedioPredeterminado().getContacto()))
+                .findFirst();
+    }
+
+    @Override
     public void delete(PersonaDonante personaDonante) {
         if (personaDonante.getId() == null) {
             return;

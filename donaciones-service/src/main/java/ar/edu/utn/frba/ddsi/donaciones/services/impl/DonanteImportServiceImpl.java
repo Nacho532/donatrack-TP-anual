@@ -1,0 +1,130 @@
+package ar.edu.utn.frba.ddsi.donaciones.services.impl;
+
+
+import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
+import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
+import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosDonante;
+import ar.edu.utn.frba.ddsi.donaciones.dto.ImportacionDonantesResponse;
+import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donanteFactory.DonanteFactory;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
+import ar.edu.utn.frba.ddsi.donaciones.services.DonanteImportService;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class DonanteImportServiceImpl implements DonanteImportService {
+
+    private final DonanteRepository donanteRepository;
+
+    public DonanteImportServiceImpl(DonanteRepository donanteRepository) {
+        this.donanteRepository = donanteRepository;
+    }
+
+    @Override
+    public ImportacionDonantesResponse importarDonantes(MultipartFile file) {
+        long startTime = System.currentTimeMillis();
+        long creados = 0;
+        long actualizados = 0;
+        long omitidas = 0;
+
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            boolean esCabecera = true;
+
+            while ((line = reader.readLine()) != null) {
+                if (esCabecera) {
+                    esCabecera = false;
+                    continue;
+                }
+
+                if (line.trim().isEmpty()) {
+                    omitidas++;
+                    continue;
+                }
+
+                String[] campos = line.split(",");
+                if (campos.length < 6) {
+                    omitidas++;
+                    continue;
+                }
+                try {
+                    String tipoPersonaStr = campos[0].trim();
+                    String tipoDoc = campos[1].trim();
+                    String documento = campos[2].trim();
+                    String nombreOrRazonSocial = campos[3].trim();
+                    String email = campos[4].trim();
+                    String telefono = campos[5].trim();
+
+                    TipoPersona tipoPersona = TipoPersona.valueOf(tipoPersonaStr);
+
+                    Optional<PersonaDonante> donanteExistente = donanteRepository.findByEmail(email);
+
+                    if (donanteExistente.isPresent()) {
+                        PersonaDonante donante = donanteExistente.get();
+                        donante.setDocumento(documento);
+
+                        if (tipoPersona == TipoPersona.HUMANA) {
+                            donante.setNombre(nombreOrRazonSocial);
+                        } else {
+                            donante.setRazonSocial(nombreOrRazonSocial);
+                        }
+
+                        if (!telefono.isEmpty()) {
+                            donante.agregarMedio(new MedioDeContacto(TipoMedioDeContacto.TELEFONO, telefono));
+                        }
+
+                        donanteRepository.save(donante);
+                        actualizados++;
+                    } else {
+                        MedioDeContacto medioPredeterminado = new MedioDeContacto(TipoMedioDeContacto.EMAIL, email);
+                        List<MedioDeContacto> mediosDeContacto = new ArrayList<>();
+                        mediosDeContacto.add(medioPredeterminado);
+
+                        if (!telefono.isEmpty()) {
+                            mediosDeContacto.add(new MedioDeContacto(TipoMedioDeContacto.TELEFONO, telefono));
+                        }
+
+                        DatosRecibidosDonante dto = new DatosRecibidosDonante(
+                                tipoPersona == TipoPersona.HUMANA ? nombreOrRazonSocial : null,
+                                null,
+                                documento,
+                                null,
+                                null,
+                                tipoPersona == TipoPersona.JURIDICA ? nombreOrRazonSocial : null,
+                                tipoPersona,
+                                null,
+                                mediosDeContacto,
+                                medioPredeterminado,
+                                null,
+                                null
+                        );
+
+                        PersonaDonante nuevoDonante = DonanteFactory.crearNuevoDonante(dto);
+                        donanteRepository.save(nuevoDonante);
+                        creados++;
+                    }
+                } catch (Exception e) {
+                    // Si falla una línea puntual, la contamos como omitida y seguimos procesando el resto
+                    omitidas++;
+                }
+            }
+        } catch (Exception e) {
+            throw new BusinessException("Error crítico al procesar el archivo CSV: " + e.getMessage());
+        }
+
+        long endTime = System.currentTimeMillis();
+        long tiempoProcesamiento = endTime - startTime;
+
+        return new ImportacionDonantesResponse(creados, actualizados, omitidas, tiempoProcesamiento);
+    }
+}
