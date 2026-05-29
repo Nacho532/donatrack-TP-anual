@@ -16,6 +16,7 @@ public class DonanteFactory {
                     null,
                     dto.nombre(),
                     dto.fechaDeNacimiento(),
+                    dto.tipoDocumento(),
                     dto.documento(),
                     dto.direccion(),
                     dto.genero(),
@@ -30,6 +31,7 @@ public class DonanteFactory {
                     null,
                     null,
                     null,
+                    dto.tipoDocumento(),
                     dto.documento(),
                     dto.direccion(),
                     null,
@@ -49,7 +51,6 @@ public class DonanteFactory {
 
         if (dto.mediosDeContacto() != null) {
             for (MedioDeContacto medio : dto.mediosDeContacto()) {
-                // Evitamos duplicar el predeterminado que ya agregamos en el constructor
                 if (!medio.equals(dto.medioPredeterminado())) {
                     donante.agregarMedio(medio);
                 }

@@ -7,6 +7,7 @@ import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosDonante;
 import ar.edu.utn.frba.ddsi.donaciones.dto.ImportacionDonantesResponse;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donanteFactory.DonanteFactory;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoDocumento;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
@@ -59,15 +60,16 @@ public class DonanteImportServiceImpl implements DonanteImportService {
                 }
                 try {
                     String tipoPersonaStr = campos[0].trim();
-                    String tipoDoc = campos[1].trim();
+                    String tipoDocStr = campos[1].trim();
                     String documento = campos[2].trim();
                     String nombreOrRazonSocial = campos[3].trim();
                     String email = campos[4].trim();
                     String telefono = campos[5].trim();
 
                     TipoPersona tipoPersona = TipoPersona.valueOf(tipoPersonaStr);
+                    TipoDocumento tipoDoc = TipoDocumento.valueOf(tipoDocStr);
 
-                    Optional<PersonaDonante> donanteExistente = donanteRepository.findByEmail(email);
+                    Optional<PersonaDonante> donanteExistente = donanteRepository.findByIdentificacion(tipoPersona, tipoDoc, documento);
 
                     if (donanteExistente.isPresent()) {
                         PersonaDonante donante = donanteExistente.get();
@@ -99,6 +101,7 @@ public class DonanteImportServiceImpl implements DonanteImportService {
                                 null,
                                 documento,
                                 null,
+                                tipoDoc,
                                 null,
                                 tipoPersona == TipoPersona.JURIDICA ? nombreOrRazonSocial : null,
                                 tipoPersona,

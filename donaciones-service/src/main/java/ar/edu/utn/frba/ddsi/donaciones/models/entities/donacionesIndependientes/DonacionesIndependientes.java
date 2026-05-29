@@ -46,7 +46,8 @@ public class DonacionesIndependientes {
         if (donaciones.isEmpty()) {
             return null;
         }
-        return donaciones.getFirst().getCantidad();
+        return null;
+        //return donaciones.getFirst().getCantidad();
     }
 
     public int obtenerConteo() {

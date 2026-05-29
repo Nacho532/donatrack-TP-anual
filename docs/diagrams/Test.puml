@@ -1,0 +1,90 @@
+@startuml
+package "ar.edu.utn.frba.ddsi.donaciones" {
+
+    class PersonaDonante {
+        - Long id
+        - String nombre
+        - LocalDate fechaDeNacimiento
+        - String documento
+        - String direccion
+        - Genero genero
+        - String razonSocial
+        - TipoPersona tipoPersona
+        - TipoEntidad tipoEntidad
+        - String rubro
+        - List<MedioDeContacto> mediosDeContacto
+        - MedioDeContacto medioPredeterminado
+        - List<Representante> representantes
+        + agregarMedio(MedioDeContacto)
+        + agregarRepresentante(Representante)
+     }
+
+         class CargaDonacion {
+             - Long id
+             - Long donanteId
+             - LocalDate fechaRegistro
+             - List<Bien> bienes
+             + registrarCarga()
+         }
+
+         class Bien {
+             - String descripcion
+             - String categoria
+             - String subcategoria
+             - double cantidad
+             - UnidadMedida unidad
+             - LocalDate fechaVencimiento
+             - Boolean esNuevo
+         }
+
+         class DonacionIndependiente {
+             - Long id
+             - Long donanteId
+             - Long cargaOrigenId
+             - String descripcion
+             - String categoria
+             - String subcategoria
+             - double cantidad
+             - UnidadMedida unidad
+             - EstadoDonacion estado
+             - LocalDate fechaVencimiento
+             - Boolean esNuevo
+             - List<HistorialEstado> historialEstados
+             + cambiarEstado(EstadoDonacion, String)
+         }
+
+         class HistorialEstado {
+             - EstadoDonacion estadoAnterior
+             - EstadoDonacion estadoNuevo
+             - LocalDateTime fechaHora
+             - String justificacion
+         }
+
+         enum EstadoDonacion {
+             EN_DEPOSITO
+             ASIGNACION_REALIZADA
+             LISTA_PARA_ENTREGAR
+             EN_TRASLADO
+             ENTREGADA
+             ENTREGA_FALLIDA
+             VENCIDA
+         }
+
+         enum UnidadMedida {
+             KILOGRAMOS
+             UNIDADES
+             LITROS
+         }
+
+         PersonaDonante "1" --> "0..*" CargaDonacion : "registra"
+         CargaDonacion "1" *--> "1..*" Bien : "contiene"
+
+         ' El sistema procesa la Carga y genera Donaciones independientes
+         CargaDonacion ..> DonacionIndependiente : "se segmenta en"
+
+         DonacionIndependiente "1" *--> "1..*" HistorialEstado : "compone su historial con"
+         DonacionIndependiente --> EstadoDonacion : "posee un"
+         DonacionIndependiente --> UnidadMedida : "se mide en"
+         Bien --> UnidadMedida : "se mide en"
+     }
+     @enduml

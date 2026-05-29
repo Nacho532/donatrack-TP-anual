@@ -1,8 +1,12 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.bien;
 
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.categorias.Categoria;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.UnidadMedida;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -10,46 +14,16 @@ import java.util.List;
 
 @Getter
 @Setter
+@ToString
 public class Bien {
     private Long id;
     private String descripcion;
-    private Cantidad cantidad;
-    private Subcategoria subcategoria;
-    private Categoria categoria;
-    private EstadoBien estado;
-    private LocalDate fechaVencimiento;
-    private List<Foto> fotos;
+    private double cantidad;
+    private UnidadMedida unidad;
 
-    public Bien(String descripcion, Cantidad cantidad, Subcategoria subcategoria,
-                Categoria categoria, LocalDate fechaVencimiento, EstadoBien estado) {
-        if (categoria.isEsPerecedero() && fechaVencimiento == null) {
-            throw new IllegalArgumentException("Los bienes perecederos requieren fecha de vencimiento.");
-        }
-
+    public Bien(String descripcion, double cantidad, UnidadMedida unidad) {
         this.descripcion = descripcion;
         this.cantidad = cantidad;
-        this.subcategoria = subcategoria;
-        this.categoria = categoria;
-        this.fechaVencimiento = fechaVencimiento;
-        this.estado = estado;
-        this.fotos = new ArrayList<>();
-    }
-
-    public void agregarFoto(Foto foto) {
-        this.fotos.add(foto);
-    }
-
-    public boolean estaVencido() {
-        return this.fechaVencimiento != null &&
-                this.fechaVencimiento.isBefore(LocalDate.now());
-    }
-
-    public boolean esPerecedero() {
-        return this.categoria.isEsPerecedero();
-    }
-
-    public boolean requiereEstado() {
-        return this.categoria.isRequiereEstado();
+        this.unidad = unidad;
     }
 }
-

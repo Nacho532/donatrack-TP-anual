@@ -1,5 +1,7 @@
 package ar.edu.utn.frba.ddsi.donaciones.repositories.impl;
 
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoDocumento;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
 import ar.edu.utn.frba.ddsi.donaciones.utils.GeneradorIdSecuencial;
@@ -49,4 +51,12 @@ public class InMemoryDonanteRepositoryImpl implements DonanteRepository {
         dbPersonasDonantes.removeIf(p -> p.getId().equals(personaDonante.getId()));
     }
 
+    @Override
+    public Optional<PersonaDonante> findByIdentificacion(TipoPersona tipoPersona, TipoDocumento tipoDocumento, String documento) {
+        return dbPersonasDonantes.stream()
+                .filter(p -> p.getTipoPersona() == tipoPersona &&
+                        p.getTipoDocumento() == tipoDocumento && // <-- Comparación directa y segura con ==
+                        documento.equals(p.getDocumento()))
+                .findFirst();
+    }
 }

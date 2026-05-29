@@ -1,5 +1,7 @@
 package ar.edu.utn.frba.ddsi.donaciones.repositories;
 
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoDocumento;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 
 import java.util.Optional;
@@ -14,4 +16,5 @@ public interface DonanteRepository {
 
     Optional<PersonaDonante> findByEmail(String email);
 
+    Optional<PersonaDonante> findByIdentificacion(TipoPersona tipoPersona, TipoDocumento tipoDocumento, String documento);
 }

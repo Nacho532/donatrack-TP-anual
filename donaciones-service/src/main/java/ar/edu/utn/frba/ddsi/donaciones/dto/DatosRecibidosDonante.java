@@ -2,6 +2,7 @@ package ar.edu.utn.frba.ddsi.donaciones.dto;
 
 import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Genero;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoDocumento;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoEntidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
@@ -14,6 +15,7 @@ public record DatosRecibidosDonante(
         LocalDate fechaDeNacimiento,
         String documento,
         String direccion,
+        TipoDocumento tipoDocumento,
         Genero genero,
         String razonSocial,
         TipoPersona tipoPersona,
