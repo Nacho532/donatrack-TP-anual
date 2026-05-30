@@ -129,18 +129,7 @@ class Representante {
 ' DOMAIN SERVICES
 ' ============================================
 
-class SegmentadorDonacionesService {
-    + segmentar(bienes: List<Bien>) : List<Donacion>
-    + obtenerEstadisticas(bienes: List<Bien>) : Map<String, Integer>
-    + obtenerClave(bien: Bien) : String
-    + obtenerResumen(bienes: List<Bien>, donaciones: List<Donacion>) : String
-    --
-    - validarBienes(bienes: List<Bien>) : void
-    - agruparBienesPorSegmentacion(bienes: List<Bien>) : Map<String, List<Bien>>
-    - generarClaveSegmentacion(bien: Bien) : String
-    - crearDonacionDesdeGrupo(grupo: List<Bien>) : Donacion
-    - sumarCantidadesDelGrupo(grupo: List<Bien>) : Cantidad
-}
+
 
 class ImportadorCSVService {
     + importar(archivoStream: InputStream) : List<PersonaDonante>
@@ -264,8 +253,8 @@ DonacionIndependiente "1" *-- "1..*" Bien : contiene
 ' RELACIONES - CATEGORÍAS
 ' ============================================
 
-Subcategoria "*" o-- "1" Categoria : pertenece
-DonacionIndependiente "1" --> "1" Subcategoria : subcategoria
+Subcategoria "*" *-- "1" Categoria : pertenece
+DonacionIndependiente "1" --> "1" Subcategoria : pertenece a
 
 ' ============================================
 ' RELACIONES - BENEFICIARIOS
@@ -275,16 +264,13 @@ EntidadBeneficiaria "1" *-- "0..*" Necesidad : define
 EntidadBeneficiaria ..> MedioDeContacto : <<crea>>
 EntidadBeneficiaria "1" *-- "0..*" Representante : contiene
 
-Necesidad "1" o-- "1" Subcategoria : requiere
+Necesidad "1" --> "1" Subcategoria : pertenece a
 ' Necesidad "1" --> "1" EstadoNecesidad : estado
 ' Necesidad "1" --> "1" TipoNecesidad : tipo
 
 ' ============================================
 ' DOMAIN SERVICES (RELACIONES)
 ' ============================================
-
-SegmentadorDonacionesService ..> DonacionIndependiente : <<crea>>
-SegmentadorDonacionesService ..> Bien : <<usa>>
 
 ImportadorCSVService ..> PersonaDonante : <<crea>>
 
