@@ -257,8 +257,8 @@ Bien "0..*" *-- "0..*" Foto : contiene
 ' ============================================
 
 ' DonacionIndependiente "1" --> "1" EstadoDonacion : estado
-DonacionIndependiente "1" *-- "0..*" HistorialDonacion : registra
-DonacionIndependiente "1" *-- "0..*" Bien : registra
+DonacionIndependiente "1" *-- "1..*" HistorialDonacion : registra
+DonacionIndependiente "1" *-- "1..*" Bien : contiene
 
 ' ============================================
 ' RELACIONES - CATEGORÍAS
