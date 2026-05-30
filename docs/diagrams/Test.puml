@@ -1,90 +1,283 @@
-@startuml
-package "ar.edu.utn.frba.ddsi.donaciones" {
+@startuml DominioServicioDonaciones
 
-    class PersonaDonante {
-        - Long id
-        - String nombre
-        - LocalDate fechaDeNacimiento
-        - String documento
-        - String direccion
-        - Genero genero
-        - String razonSocial
-        - TipoPersona tipoPersona
-        - TipoEntidad tipoEntidad
-        - String rubro
-        - List<MedioDeContacto> mediosDeContacto
-        - MedioDeContacto medioPredeterminado
-        - List<Representante> representantes
-        + agregarMedio(MedioDeContacto)
-        + agregarRepresentante(Representante)
-     }
+' ============================================
+' ENUMS
+' ============================================
 
-         class CargaDonacion {
-             - Long id
-             - Long donanteId
-             - LocalDate fechaRegistro
-             - List<Bien> bienes
-             + registrarCarga()
-         }
+enum TipoPersona {
+    JURIDICA
+    HUMANA
+}
 
-         class Bien {
-             - String descripcion
-             - String categoria
-             - String subcategoria
-             - double cantidad
-             - UnidadMedida unidad
-             - LocalDate fechaVencimiento
-             - Boolean esNuevo
-         }
+enum TipoDocumento {
+    DNI
+    CUIT
+}
 
-         class DonacionIndependiente {
-             - Long id
-             - Long donanteId
-             - Long cargaOrigenId
-             - String descripcion
-             - String categoria
-             - String subcategoria
-             - double cantidad
-             - UnidadMedida unidad
-             - EstadoDonacion estado
-             - LocalDate fechaVencimiento
-             - Boolean esNuevo
-             - List<HistorialEstado> historialEstados
-             + cambiarEstado(EstadoDonacion, String)
-         }
+enum Genero {
+    MASCULINO
+    FEMENINO
+    INDEFINIDO
+}
 
-         class HistorialEstado {
-             - EstadoDonacion estadoAnterior
-             - EstadoDonacion estadoNuevo
-             - LocalDateTime fechaHora
-             - String justificacion
-         }
+enum TipoEntidad {
+    GUBERNAMENTAL
+    ONG
+    EMPRESA
+    INSTITUCION
+}
 
-         enum EstadoDonacion {
-             EN_DEPOSITO
-             ASIGNACION_REALIZADA
-             LISTA_PARA_ENTREGAR
-             EN_TRASLADO
-             ENTREGADA
-             ENTREGA_FALLIDA
-             VENCIDA
-         }
+enum TipoMedioDeContacto {
+    EMAIL
+    TELEFONO
+    WHATSAPP
+}
 
-         enum UnidadMedida {
-             KILOGRAMOS
-             UNIDADES
-             LITROS
-         }
+enum EstadoDonacion {
+    EN_DEPOSITO
+    ASIGNADA
+    EN_ENTREGA
+    ENTREGADA
+    RECHAZADA
+}
 
-         PersonaDonante "1" --> "0..*" CargaDonacion : "registra"
-         CargaDonacion "1" *--> "1..*" Bien : "contiene"
+enum EstadoBien {
+    NUEVO
+    USADO
+}
 
-         ' El sistema procesa la Carga y genera Donaciones independientes
-         CargaDonacion ..> DonacionIndependiente : "se segmenta en"
+enum UnidadMedida {
+    KILOGRAMOS
+    UNIDADES
+    LITROS
+    METROS
+}
 
-         DonacionIndependiente "1" *--> "1..*" HistorialEstado : "compone su historial con"
-         DonacionIndependiente --> EstadoDonacion : "posee un"
-         DonacionIndependiente --> UnidadMedida : "se mide en"
-         Bien --> UnidadMedida : "se mide en"
-     }
-     @enduml
+enum EstadoNecesidad {
+    ABIERTA
+    PARCIALMENTE_SATISFECHA
+    SATISFECHA
+    CERRADA
+}
+
+enum TipoNecesidad {
+    EXTRAORDINARIA
+    RECURRENTE
+}
+
+' ============================================
+' INTERFACES
+' ============================================
+
+interface Contactable {
+    + obtenerMediosContacto() : List<MedioDeContacto>
+    + obtenerTodosMedioPorTipo(tipo: TipoMedioDeContacto) : List<MedioDeContacto>
+}
+
+' ============================================
+' VALUE OBJECTS
+' ============================================
+
+class MedioDeContacto {
+    - medio : TipoMedioDeContacto
+    - contacto : String
+}
+
+class Cantidad {
+    - valor : BigDecimal
+    - unidad : UnidadMedida
+}
+
+class Foto {
+    - rutaArchivo : String
+    - nombre : String
+}
+
+class Representante {
+    - nombre : String
+    - correoElectronico : String
+}
+
+class CambioEstado {
+    - id : Long
+    - estadoAnterior : EstadoDonacion
+    - estadoNuevo : EstadoDonacion
+    - fecha : LocalDateTime
+    - motivo : String
+    - usuarioResponsable : String
+}
+
+' ============================================
+' DONANTES
+' ============================================
+
+class PersonaDonante {
+    - id : Long
+    - nombre : String
+    - fechaDeNacimiento : LocalDate
+    - tipoDocumento : TipoDocumento
+    - documento : String
+    - direccion : String
+    - genero : Genero
+    - razonSocial : String
+    - tipoPersona : TipoPersona
+    - tipoEntidad : TipoEntidad
+    - rubro : String
+    - mediosDeContacto : List<MedioDeContacto>
+    - medioPredeterminado : MedioDeContacto
+    - representantes : List<Representante>
+    + agregarMedio(medio : MedioDeContacto) : void
+    + agregarRepresentante(rep : Representante) : void
+    + obtenerMediosContacto() : List<MedioDeContacto>
+    + obtenerTodosMedioPorTipo(tipo : TipoMedioDeContacto) : List<MedioDeContacto>
+}
+
+' ============================================
+' CATEGORÍAS
+' ============================================
+
+class Categoria {
+    - id : Long
+    - nombre : String
+    - descripcion : String
+    - requiereEstado : boolean
+    - esPerecedero : boolean
+}
+
+class Subcategoria {
+    - id : Long
+    - categoria : Categoria
+    - nombre : String
+    - descripcion : String
+}
+
+' ============================================
+' BIENES
+' ============================================
+
+class Bien {
+    - id : Long
+    - descripcion : String
+    - cantidad : double
+    - unidad : UnidadMedida
+}
+
+' ============================================
+' DONACIONES
+' ============================================
+
+class Donacion {
+    - id : Long
+    - cantidadTotal : double
+    - unidad : UnidadMedida
+    - subcategoria : Subcategoria
+    - fechaVencimiento : LocalDate
+    - esNuevo : Boolean
+    - estado : EstadoDonacion
+    - bienesAsociados : List<Bien>
+    - donante : PersonaDonante
+    + agregarBien(bien : Bien) : void
+}
+
+class CargaDonacion {
+    - id : Long
+    - fechaRegistro : LocalDate
+    - donante : PersonaDonante
+    - donacionesSegmentadas : List<Donacion>
+}
+
+class DonacionesIndependientes {
+    - id : Long
+    - personaDonante : PersonaDonante
+    - descripcionGeneral : String
+    - fechaRegistro : LocalDateTime
+    - bienes : List<Bien>
+    - donaciones : List<Donacion>
+    + agregarDonacion(donacion : Donacion) : void
+    + agregarBien(bien : Bien) : void
+    + obtenerConteo() : int
+}
+
+class DonacionIndependiente {
+    - id : Long
+    - subcategoria : Subcategoria
+    - cantidad : Cantidad
+    - estado : EstadoDonacion
+    - fechaRegistro : LocalDateTime
+    - fechaVencimiento : LocalDate
+    - historiaEstados : List<CambioEstado>
+}
+
+' ============================================
+' BENEFICIARIOS / NECESIDADES
+' ============================================
+
+class EntidadBeneficiaria {
+    - id : Long
+    - razonSocial : String
+    - direccion : String
+    - telefono : String
+    - representantes : List<Representante>
+    - necesidades : List<Necesidad>
+    - necesidadesRecurrentes : List<Necesidad>
+    + agregarNecesidad(necesidad : Necesidad) : void
+    + agregarRepresentante(rep : Representante) : void
+    + agregarNecesidadRecurrente(necesidad : Necesidad) : void
+    + obtenerMediosContacto() : List<MedioDeContacto>
+    + obtenerTodosMedioPorTipo(tipo : TipoMedioDeContacto) : List<MedioDeContacto>
+}
+
+class Necesidad {
+    - id : Long
+    - entidad : EntidadBeneficiaria
+    - subcategoria : Subcategoria
+    - descripcion : String
+    - cantidadRequerida : Cantidad
+    - cantidadRecibida : Cantidad
+    - tipo : TipoNecesidad
+    - fechaCreacion : LocalDateTime
+    - fechaVencimiento : LocalDateTime
+    - estado : EstadoNecesidad
+    + Satisfacer(cantidad : Cantidad) : void
+}
+
+' ============================================
+' RELACIONES
+' ============================================
+
+Contactable <|.. PersonaDonante : implementa
+Contactable <|.. EntidadBeneficiaria : implementa
+
+PersonaDonante "1" *-- "1..*" MedioDeContacto : mediosDeContacto
+PersonaDonante "1" --> "1" MedioDeContacto : medioPredeterminado
+PersonaDonante "1" *-- "0..*" Representante : representantes
+
+Subcategoria "0..*" --> "1" Categoria : pertenece a
+
+Donacion "1" --> "1" Subcategoria : subcategoria
+Donacion "1" *-- "1..*" Bien : bienesAsociados
+Donacion "1" --> "1" PersonaDonante : donante
+
+CargaDonacion "1" --> "1" PersonaDonante : donante
+CargaDonacion "1" *-- "1..*" Donacion : donacionesSegmentadas
+
+DonacionesIndependientes "1" --> "1" PersonaDonante : personaDonante
+DonacionesIndependientes "1" *-- "0..*" Bien : bienes
+DonacionesIndependientes "1" *-- "0..*" Donacion : donaciones
+
+DonacionIndependiente "1" --> "1" Subcategoria : subcategoria
+DonacionIndependiente "1" --> "1" Cantidad : cantidad
+DonacionIndependiente "1" *-- "0..*" CambioEstado : historiaEstados
+
+Cantidad "1" --> "1" UnidadMedida : unidad
+
+EntidadBeneficiaria "1" *-- "0..*" Representante : representantes
+EntidadBeneficiaria "1" *-- "0..*" Necesidad : necesidades
+EntidadBeneficiaria "1" *-- "0..*" Necesidad : necesidadesRecurrentes
+
+Necesidad "1" --> "1" EntidadBeneficiaria : entidad
+Necesidad "1" --> "1" Subcategoria : subcategoria
+Necesidad "1" --> "1" Cantidad : cantidadRequerida
+Necesidad "1" --> "1" Cantidad : cantidadRecibida
+
+@enduml

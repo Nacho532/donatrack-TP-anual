@@ -1,6 +1,8 @@
 package ar.edu.utn.frba.ddsi.donaciones.services.impl;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.BienInputDTO;
+import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
+import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Bien;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.categorias.Categoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
@@ -15,7 +17,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
 @Service
 public class SegmentadorDonacionesServiceImpl implements SegmentadorDonacionesService {
 
@@ -31,18 +32,34 @@ public class SegmentadorDonacionesServiceImpl implements SegmentadorDonacionesSe
             throw new IllegalArgumentException("La carga no contiene ningún bien.");
         }
 
+        // 1. FASE DE PRE-VALIDACIÓN (Fail-Fast)
+        // Verificamos la validez de toda la carga antes de realizar cualquier operación de negocio
+        for (BienInputDTO dto : bienesInput) {
+            Subcategoria sub = subcategoriaRepository.findById(dto.subcategoriaId())
+                    .orElseThrow(() -> new ResourceNotFoundException("La subcategoría con ID " + dto.subcategoriaId() + " no existe."));
+
+            Categoria cat = sub.getCategoria();
+
+            // Validación de fecha de vencimiento para perecederos
+            if (cat.isEsPerecedero() && dto.fechaVencimiento() == null) {
+                throw new BusinessException("El bien '" + dto.descripcion() + "' bajo la categoría '" + cat.getNombre() + "' es perecedero y requiere una fecha de vencimiento.");
+            }
+
+            // Validación de estado de uso para categorías que lo requieren
+            if (cat.isRequiereEstado() && dto.esNuevo() == null) {
+                throw new BusinessException("El bien '" + dto.descripcion() + "' bajo la categoría '" + cat.getNombre() + "' requiere que se defina si es nuevo o usado.");
+            }
+        }
+
+        // 2. FASE DE SEGMENTACIÓN Y AGRUPACIÓN
+        // Ya que la carga es 100% consistente, realizamos el procesamiento
         Map<ClaveSegmentacion, Donacion> mapaSegmentado = new HashMap<>();
 
         for (BienInputDTO dto : bienesInput) {
-            Subcategoria subcategoria = subcategoriaRepository.findById(dto.subcategoriaId())
-                    .orElseThrow(() -> new IllegalArgumentException("La subcategoría con ID " + dto.subcategoriaId() + " no existe."));
-
+            // Los opcionales se obtienen de forma segura porque fueron validados en el paso anterior
+            Subcategoria subcategoria = subcategoriaRepository.findById(dto.subcategoriaId()).get();
             Categoria categoria = subcategoria.getCategoria();
 
-            // Validar requerimientos de negocio de la categoría
-            validarAtributosCategoria(dto, categoria);
-
-            // Crear el objeto físico de dominio 'Bien'
             Bien nuevoBien = new Bien(dto.descripcion(), dto.cantidad(), dto.unidad());
 
             LocalDate fechaVencimientoClave = categoria.isEsPerecedero() ? dto.fechaVencimiento() : null;
@@ -51,10 +68,8 @@ public class SegmentadorDonacionesServiceImpl implements SegmentadorDonacionesSe
             ClaveSegmentacion clave = new ClaveSegmentacion(subcategoria.getId(), fechaVencimientoClave, esNuevoClave);
 
             if (mapaSegmentado.containsKey(clave)) {
-                // Si ya existe la agrupación lógica, agregamos el bien físico (esto suma la cantidad automáticamente)
                 mapaSegmentado.get(clave).agregarBien(nuevoBien);
             } else {
-                // Si no existe, creamos el contenedor 'Donacion' y le asociamos el primer bien
                 Donacion nuevaDonacion = new Donacion();
                 nuevaDonacion.setUnidad(dto.unidad());
                 nuevaDonacion.setSubcategoria(subcategoria);
@@ -69,15 +84,6 @@ public class SegmentadorDonacionesServiceImpl implements SegmentadorDonacionesSe
         }
 
         return new ArrayList<>(mapaSegmentado.values());
-    }
-
-    private void validarAtributosCategoria(BienInputDTO bien, Categoria categoria) {
-        if (categoria.isEsPerecedero() && bien.fechaVencimiento() == null) {
-            throw new IllegalArgumentException("El bien '" + bien.descripcion() + "' requiere fecha de vencimiento.");
-        }
-        if (categoria.isRequiereEstado() && bien.esNuevo() == null) {
-            throw new IllegalArgumentException("El bien '" + bien.descripcion() + "' requiere definir si es nuevo o usado.");
-        }
     }
 
     private record ClaveSegmentacion(
