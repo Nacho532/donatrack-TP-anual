@@ -2,8 +2,7 @@ package ar.edu.utn.frba.ddsi.donaciones.services.impl;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.*;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Bien;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
@@ -42,17 +41,17 @@ public class DonacionServiceImpl implements DonacionService {
         // 1. Verificar si existe el donante (si no existe, lanza 404 de forma automática)
         PersonaDonante personaDonante = getDonanteOrThrow(request.donanteId());
 
-        List<Donacion> donacionesSegmentadas = segmentadorService.segmentar(request.bienes(), personaDonante);
+        List<DonacionIndependiente> donacionesSegmentadas = segmentadorService.segmentar(request.bienes(), personaDonante);
 
-        for (Donacion donacion : donacionesSegmentadas) {
-            donacionRepository.save(donacion);
+        for (DonacionIndependiente donacionIndependiente : donacionesSegmentadas) {
+            donacionRepository.save(donacionIndependiente);
         }
 
         // 4. El director construye y retorna la respuesta final
         return construirRespuesta(donacionesSegmentadas);
     }
 
-    private DonacionesResponse construirRespuesta(List<Donacion> donaciones) {
+    private DonacionesResponse construirRespuesta(List<DonacionIndependiente> donaciones) {
         List<DonacionResumidaDTO> detalles = donaciones.stream()
                 .map(d -> new DonacionResumidaDTO(
                         d.getId(),

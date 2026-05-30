@@ -1,7 +1,7 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.donacionesIndependientes;
 
 
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Bien;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
@@ -21,7 +21,7 @@ public class DonacionesIndependientes {
     private String descripcionGeneral;
     private LocalDateTime fechaRegistro;
     private List<Bien> bienes;
-    private List<Donacion> donaciones;
+    private List<DonacionIndependiente> donaciones;
 
     public DonacionesIndependientes() {
         this.bienes = new ArrayList<>();
@@ -29,9 +29,9 @@ public class DonacionesIndependientes {
     }
 
 
-    public void agregarDonacion(Donacion donacion) {
-        if (donacion != null) {
-            this.donaciones.add(donacion);
+    public void agregarDonacion(DonacionIndependiente donacionIndependiente) {
+        if (donacionIndependiente != null) {
+            this.donaciones.add(donacionIndependiente);
         }
     }
 

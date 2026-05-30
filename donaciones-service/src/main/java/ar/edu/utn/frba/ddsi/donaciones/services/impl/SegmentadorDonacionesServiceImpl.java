@@ -5,8 +5,7 @@ import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Bien;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.categorias.Categoria;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.SubcategoriaRepository;
 import ar.edu.utn.frba.ddsi.donaciones.services.SegmentadorDonacionesService;
@@ -27,7 +26,7 @@ public class SegmentadorDonacionesServiceImpl implements SegmentadorDonacionesSe
     }
 
     @Override
-    public List<Donacion> segmentar(List<BienInputDTO> bienesInput, ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante donante) {
+    public List<DonacionIndependiente> segmentar(List<BienInputDTO> bienesInput, ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante donante) {
         if (bienesInput == null || bienesInput.isEmpty()) {
             throw new IllegalArgumentException("La carga no contiene ningún bien.");
         }
@@ -53,7 +52,7 @@ public class SegmentadorDonacionesServiceImpl implements SegmentadorDonacionesSe
 
         // 2. FASE DE SEGMENTACIÓN Y AGRUPACIÓN
         // Ya que la carga es 100% consistente, realizamos el procesamiento
-        Map<ClaveSegmentacion, Donacion> mapaSegmentado = new HashMap<>();
+        Map<ClaveSegmentacion, DonacionIndependiente> mapaSegmentado = new HashMap<>();
 
         for (BienInputDTO dto : bienesInput) {
             // Los opcionales se obtienen de forma segura porque fueron validados en el paso anterior
@@ -70,16 +69,16 @@ public class SegmentadorDonacionesServiceImpl implements SegmentadorDonacionesSe
             if (mapaSegmentado.containsKey(clave)) {
                 mapaSegmentado.get(clave).agregarBien(nuevoBien);
             } else {
-                Donacion nuevaDonacion = new Donacion();
-                nuevaDonacion.setUnidad(dto.unidad());
-                nuevaDonacion.setSubcategoria(subcategoria);
-                nuevaDonacion.setFechaVencimiento(fechaVencimientoClave);
-                nuevaDonacion.setEsNuevo(esNuevoClave);
-                nuevaDonacion.setDonante(donante);
+                DonacionIndependiente nuevaDonacionIndependiente = new DonacionIndependiente();
+                nuevaDonacionIndependiente.setUnidad(dto.unidad());
+                nuevaDonacionIndependiente.setSubcategoria(subcategoria);
+                nuevaDonacionIndependiente.setFechaVencimiento(fechaVencimientoClave);
+                nuevaDonacionIndependiente.setEsNuevo(esNuevoClave);
+                nuevaDonacionIndependiente.setDonante(donante);
 
-                nuevaDonacion.agregarBien(nuevoBien);
+                nuevaDonacionIndependiente.agregarBien(nuevoBien);
 
-                mapaSegmentado.put(clave, nuevaDonacion);
+                mapaSegmentado.put(clave, nuevaDonacionIndependiente);
             }
         }
 

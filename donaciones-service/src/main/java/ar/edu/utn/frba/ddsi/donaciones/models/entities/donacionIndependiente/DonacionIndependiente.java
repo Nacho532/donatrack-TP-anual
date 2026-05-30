@@ -1,8 +1,7 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.donacionIndependiente;
 
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacionIndependiente.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.CambioEstado;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.estadoDonacion.HistorialDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
 import lombok.Getter;
 import lombok.Setter;
@@ -18,17 +17,17 @@ public class DonacionIndependiente {
     private Long id;
     private Subcategoria subcategoria;
     private Cantidad cantidad;
-    private EstadoDonacion estado;
+    private ar.edu.utn.frba.ddsi.donaciones.models.entities.donacionIndependiente.enums.EstadoDonacion estado;
     private LocalDateTime fechaRegistro;
     private LocalDate fechaVencimiento;
-    private List<CambioEstado> historiaEstados;
+    private List<HistorialDonacion> historiaEstados;
 
 
     public DonacionIndependiente(Long id, Subcategoria subcategoria, Cantidad cantidad, LocalDate fechaVencimiento) {
         this.id = id;
         this.subcategoria = subcategoria;
         this.cantidad = cantidad;
-        this.estado = EstadoDonacion.EN_DEPOSITO;
+        this.estado = ar.edu.utn.frba.ddsi.donaciones.models.entities.donacionIndependiente.enums.EstadoDonacion.EN_DEPOSITO;
         this.fechaRegistro = LocalDateTime.now();
         this.fechaVencimiento = fechaVencimiento;
         this.historiaEstados = new ArrayList<>();

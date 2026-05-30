@@ -1,6 +1,6 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.cargarDonacion;
 
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,7 +19,7 @@ public class CargaDonacion {
     private PersonaDonante donante;
 
     // Una carga física contiene múltiples donaciones lógicas e independientes
-    private List<Donacion> donacionesSegmentadas = new ArrayList<>();
+    private List<DonacionIndependiente> donacionesSegmentadas = new ArrayList<>();
 
     public CargaDonacion() {
         this.fechaRegistro = LocalDate.now();

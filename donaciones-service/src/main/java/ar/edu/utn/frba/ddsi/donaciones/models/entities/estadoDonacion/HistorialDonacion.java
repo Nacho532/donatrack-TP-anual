@@ -1,4 +1,4 @@
-package ar.edu.utn.frba.ddsi.donaciones.models.entities.utils;
+package ar.edu.utn.frba.ddsi.donaciones.models.entities.estadoDonacion;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 import lombok.Getter;
@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 
 @Getter
 @Setter
-public class CambioEstado {
+public class HistorialDonacion {
     private Long id;
     private EstadoDonacion estadoAnterior;
     private EstadoDonacion estadoNuevo;
@@ -16,7 +16,7 @@ public class CambioEstado {
     private String motivo;
     private String usuarioResponsable;
 
-    public CambioEstado(EstadoDonacion estadoAnterior, EstadoDonacion estadoNuevo, String motivo, String usuarioResponsable) {
+    public HistorialDonacion(EstadoDonacion estadoAnterior, EstadoDonacion estadoNuevo, String motivo, String usuarioResponsable) {
         this.estadoAnterior = estadoAnterior;
         this.estadoNuevo = estadoNuevo;
         this.fecha = LocalDateTime.now();
