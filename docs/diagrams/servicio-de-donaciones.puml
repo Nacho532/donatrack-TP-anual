@@ -1,65 +1,11 @@
 @startuml DominioServicioDonaciones
 
-' ============================================
-' ENUMS
-' ============================================
+' Forzar líneas rectas ortogonales (giros a 90 grados)
+skinparam linetype ortho
 
-enum TipoMedioDeContacto {
-    EMAIL
-    TELEFONO
-    WHATSAPP
-}
-
-enum TipoEntidad {
-    GUBERNAMENTAL
-    ONG
-    EMPRESA
-    INSTITUCION
-}
-
-enum EstadoDonacion {
-    REGISTRADA
-    EN_DEPOSITO
-    ASIGNADA
-    EN_ENTREGA
-    ENTREGADA
-    CANCELADA
-}
-
-enum TipoNecesidad {
-    EXTRAORDINARIA
-    RECURRENTE
-}
-
-enum Genero {
-    MASCULINO
-    FEMENINO
-    INDEFINIDO
-}
-
-enum EstadoBien {
-    NUEVO
-    USADO
-}
-
-enum UnidadMedida {
-    KILOGRAMOS
-    UNIDADES
-    LITROS
-    METROS
-}
-
-enum TipoPersona {
-    JURIDICA
-    HUMANA
-}
-
-enum EstadoNecesidad {
-    ABIERTA
-    PARCIALMENTE_SATISFECHA
-    SATISFECHA
-    CERRADA
-}
+' Incremento del espaciado para evitar amontonamientos
+skinparam nodesep 140
+skinparam ranksep 120
 
 ' ============================================
 ' VALUE OBJECTS
@@ -90,10 +36,36 @@ interface Contactable {
 }
 
 ' ============================================
-' ENTIDADES DE DONANTES
+' REFERENCIAS DE AGRUPACIÓN (together)
+' Al declararlas de forma simple aquí, evitamos errores de llaves anidadas
 ' ============================================
 
-class PersonaDonante implements Contactable {
+together {
+    class PersonaDonante
+    class Representante
+}
+
+together {
+    class Categoria
+    class Subcategoria
+}
+
+together {
+    class DonacionIndependiente
+    class Bien
+    class HistorialDonacion
+}
+
+together {
+    class EntidadBeneficiaria
+    class Necesidad
+}
+
+' ============================================
+' CUERPOS DE CLASES (Definiciones independientes)
+' ============================================
+
+class PersonaDonante {
     - id: Long
     - tipoPersona: TipoPersona
     --
@@ -125,23 +97,6 @@ class Representante {
     - correoElectronico: String
 }
 
-' ============================================
-' DOMAIN SERVICES
-' ============================================
-
-
-
-class ImportadorCSVService {
-    + importar(archivoStream: InputStream) : List<PersonaDonante>
-    --
-    - procesarLinea(linea: String) : PersonaDonante
-    - validarDatos(datos: Map<String, String>) : boolean
-}
-
-' ============================================
-' ENTIDADES DE CATEGORÍAS
-' ============================================
-
 class Categoria {
     - id: Long
     - nombre: String
@@ -157,20 +112,12 @@ class Subcategoria {
     - descripcion: String
 }
 
-' ============================================
-' ENTIDAD DE BIENES
-' ============================================
-
 class Bien {
     - Long id
     - String descripcion
     - double cantidad
     - UnidadMedida unidad
 }
-
-' ============================================
-' ENTIDADES DE DONACIONES (AGREGADOS)
-' ============================================
 
 class DonacionIndependiente {
     - Long id
@@ -196,11 +143,7 @@ class HistorialDonacion {
     - String usuarioResponsable
 }
 
-' ============================================
-' ENTIDADES BENEFICIARIAS
-' ============================================
-
-class EntidadBeneficiaria implements Contactable {
+class EntidadBeneficiaria {
     - id: Long
     - razonSocial: String
     - direccion: String
@@ -226,26 +169,35 @@ class Necesidad {
 }
 
 ' ============================================
-' RELACIONES - VALUE OBJECTS
+' DOMAIN SERVICES
 ' ============================================
+
+class SegmentadorDonacionesService <<Domain Service>> {
+    + segmentar(bienes: List<Bien>, donante: PersonaDonante) : List<DonacionIndependiente>
+}
+
+class ImportadorCSVService {
+    + importar(archivoStream: InputStream) : List<PersonaDonante>
+    --
+    - procesarLinea(linea: String) : PersonaDonante
+    - validarDatos(datos: Map<String, String>) : boolean
+}
+
+' ============================================
+' RELACIONES ESTRUCTURALES - VALUE OBJECTS
+' ============================================
+
+Contactable <|.. PersonaDonante : implementa
+Contactable <|.. EntidadBeneficiaria : implementa
 
 PersonaDonante "1" *-- "0..*" MedioDeContacto : contiene
 PersonaDonante "1" *-- "0..*" Representante : contiene
-' PersonaDonante "1" --> "1" Genero : es
-
-
-' MedioDeContacto "1" --> "1" TipoMedioDeContacto : tipo
 Bien "0..*" *-- "0..*" Foto : contiene
-' Bien "1" *-- "1" Cantidad : tiene
-' Cantidad "1" --> "1" UnidadMedida : usa
-' Bien "1" --> "0..1" EstadoBien : estado
-' Bien "1" --> "1" UnidadMedida : unidad
 
 ' ============================================
-' RELACIONES - DONACIONES (AGREGADO)
+' RELACIONES - DONACIONES (AGREGADOS FUERTES)
 ' ============================================
 
-' DonacionIndependiente "1" --> "1" EstadoDonacion : estado
 DonacionIndependiente "1" *-- "1..*" HistorialDonacion : registra
 DonacionIndependiente "1" *-- "1..*" Bien : contiene
 
@@ -265,16 +217,16 @@ EntidadBeneficiaria ..> MedioDeContacto : <<crea>>
 EntidadBeneficiaria "1" *-- "0..*" Representante : contiene
 
 Necesidad "1" --> "1" Subcategoria : pertenece a
-' Necesidad "1" --> "1" EstadoNecesidad : estado
-' Necesidad "1" --> "1" TipoNecesidad : tipo
+Necesidad "1" --> "1" Cantidad : tiene
 
 ' ============================================
-' DOMAIN SERVICES (RELACIONES)
+' DOMAIN SERVICES (RELACIONES DE DEPENDENCIA)
 ' ============================================
 
 ImportadorCSVService ..> PersonaDonante : <<crea>>
 
-' PersonaDonante "1" --> "1" TipoPersona : tipo
-' PersonaDonante "1" --> "0..1" TipoEntidad : tipo
-Necesidad "1" --> "1" Cantidad : tiene
+SegmentadorDonacionesService ..> PersonaDonante : usa
+SegmentadorDonacionesService ..> Bien : procesa
+SegmentadorDonacionesService ..> DonacionIndependiente : <<create>>
+
 @enduml
