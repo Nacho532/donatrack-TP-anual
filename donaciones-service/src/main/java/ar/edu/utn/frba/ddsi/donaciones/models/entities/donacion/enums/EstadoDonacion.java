@@ -6,5 +6,5 @@ public enum EstadoDonacion {
     ASIGNADA,
     EN_ENTREGA,
     ENTREGADA,
-    RECHAZADA
+    CANCELADA
 }

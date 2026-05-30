@@ -1,8 +1,17 @@
 package ar.edu.utn.frba.ddsi.donaciones.services;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosDonaciones;
+import ar.edu.utn.frba.ddsi.donaciones.dto.DonacionResumidaDTO;
 import ar.edu.utn.frba.ddsi.donaciones.dto.DonacionesResponse;
+import ar.edu.utn.frba.ddsi.donaciones.dto.PatchDonacionDTO;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
+
+import java.util.List;
 
 public interface DonacionService {
     public DonacionesResponse registrarDonacion(DatosRecibidosDonaciones request);
+    public List<DonacionResumidaDTO> obtenerTodas();
+    public DonacionResumidaDTO obtenerPorId(Long id);
+    public DonacionResumidaDTO actualizar(Long id, DonacionIndependiente actualizacion);
+    public DonacionResumidaDTO actualizarParcial(Long id, PatchDonacionDTO patchData);
 }

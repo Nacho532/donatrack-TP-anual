@@ -1,8 +1,10 @@
 package ar.edu.utn.frba.ddsi.donaciones.services.impl;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.*;
+import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
@@ -37,6 +39,64 @@ public class DonacionServiceImpl implements DonacionService {
     }
 
     @Override
+    public DonacionResumidaDTO actualizarParcial(Long id, PatchDonacionDTO patchData) {
+        DonacionIndependiente d = donacionRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + id + " no existe."));
+
+        // 1. VALIDACIÓN Y TRANSICIÓN DE ESTADO (Auditoría)
+        if (patchData.estado() != null) {
+            // El usuario responsable siempre es obligatorio para cualquier transición de estado
+            if (patchData.usuarioResponsable() == null || patchData.usuarioResponsable().isBlank()) {
+                throw new BusinessException("Debe proporcionar el 'usuarioResponsable' para registrar la auditoría del cambio de estado.");
+            }
+
+            // REGLA: Si el nuevo estado es CANCELADA, el motivo es estrictamente obligatorio
+            if (patchData.estado() == EstadoDonacion.CANCELADA && (patchData.motivo() == null || patchData.motivo().isBlank())) {
+                throw new BusinessException("Para cancelar una donación es estrictamente obligatorio proporcionar un 'motivo' de cancelación.");
+            }
+
+            // Ejecutamos la lógica encapsulada en tu entidad (esto actualiza el estado y añade al historial)
+            d.cambiarEstado(patchData.estado(), patchData.motivo(), patchData.usuarioResponsable());
+        }
+
+        // 2. ACTUALIZACIÓN DE OTROS CAMPOS MUTABLES (si vienen en el JSON)
+        if (patchData.cantidadTotal() != null && patchData.cantidadTotal() > 0.0) {
+            d.setCantidadTotal(patchData.cantidadTotal());
+        }
+        if (patchData.unidad() != null) {
+            d.setUnidad(patchData.unidad());
+        }
+        if (patchData.fechaVencimiento() != null) {
+            d.setFechaVencimiento(patchData.fechaVencimiento());
+        }
+        if (patchData.esNuevo() != null) {
+            d.setEsNuevo(patchData.esNuevo());
+        }
+
+        DonacionIndependiente guardada = donacionRepository.save(d);
+        return this.mapToResumidaDTO(guardada);
+    }
+
+    @Override
+    public List<DonacionResumidaDTO> obtenerTodas() {
+        List<DonacionIndependiente> donaciones = donacionRepository.findAll();
+
+        // Mapeamos la lista usando la expresión Lambda clásica
+        return donaciones.stream()
+                .map(this::mapToResumidaDTO) //funcion lambda
+                .toList();
+    }
+
+    @Override
+    public DonacionResumidaDTO obtenerPorId(Long id) {
+        // Si no existe la donación, lanzamos tu excepción para que el Handler devuelva un 404
+        DonacionIndependiente d = donacionRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + id + " no existe."));
+
+        return mapToResumidaDTO(d);
+    }
+
+    @Override
     public DonacionesResponse registrarDonacion(DatosRecibidosDonaciones request) {
         // 1. Verificar si existe el donante (si no existe, lanza 404 de forma automática)
         PersonaDonante personaDonante = getDonanteOrThrow(request.donanteId());
@@ -51,24 +111,58 @@ public class DonacionServiceImpl implements DonacionService {
         return construirRespuesta(donacionesSegmentadas);
     }
 
+    @Override
+    public DonacionResumidaDTO actualizar(Long id, DonacionIndependiente actualizacion) {
+        // Buscamos la donación (lanza 404 si no existe)
+        DonacionIndependiente d = donacionRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + id + " no existe."));
+
+        // Actualizamos los atributos mutables principales
+        d.setCantidadTotal(actualizacion.getCantidadTotal());
+        d.setUnidad(actualizacion.getUnidad());
+        d.setFechaVencimiento(actualizacion.getFechaVencimiento());
+        d.setEsNuevo(actualizacion.getEsNuevo());
+
+        // Guardamos los cambios
+        DonacionIndependiente guardada = donacionRepository.save(d);
+
+        // Mapeamos a DTO con nuestra lambda clásica
+        return this.mapToResumidaDTO(guardada);
+    }
+
+    private DonacionResumidaDTO mapToResumidaDTO(DonacionIndependiente d) {
+        return new DonacionResumidaDTO(
+                d.getId(),
+                d.getCantidadTotal(),
+                d.getUnidad(),
+                d.getSubcategoria().getNombre(),
+                d.getFechaVencimiento(),
+                d.getEsNuevo(),
+                d.getEstado(),
+                // Mapeo de la lista de bienes físicos asociados
+                d.getBienesAsociados().stream()
+                        .map(b -> new BienResumidoDTO(b.getDescripcion(), b.getCantidad(), b.getUnidad()))
+                        .toList(),
+                // Mapeo del historial de transiciones de estado
+                d.getHistorial().stream()
+                        .map(h -> new HistorialDonacionResumidoDTO(
+                                h.getFecha(),
+                                h.getEstadoAnterior(),
+                                h.getEstadoNuevo(),
+                                h.getMotivo(),
+                                h.getUsuarioResponsable()
+                        ))
+                        .toList()
+        );
+    }
+
     private DonacionesResponse construirRespuesta(List<DonacionIndependiente> donaciones) {
         List<DonacionResumidaDTO> detalles = donaciones.stream()
-                .map(d -> new DonacionResumidaDTO(
-                        d.getId(),
-                        d.getCantidadTotal(),
-                        d.getUnidad(),
-                        d.getSubcategoria().getNombre(),
-                        d.getFechaVencimiento(),
-                        d.getEsNuevo(),
-                        d.getEstado().toString(),
-                        d.getBienesAsociados().stream()
-                                .map(b -> new BienResumidoDTO(b.getDescripcion(), b.getCantidad(), b.getUnidad()))
-                                .toList()
-                ))
+                .map(this::mapToResumidaDTO) //funcion lambda
                 .toList();
 
         String mensaje = String.format("Se registraron exitosamente %d donaciones de forma independiente.", donaciones.size());
-
         return new DonacionesResponse(mensaje, detalles);
     }
+
 }
