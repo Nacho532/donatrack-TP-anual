@@ -12,7 +12,6 @@
     <artifactId>notificaciones-service</artifactId>
     <packaging>jar</packaging>
 
-
     <build>
         <plugins>
             <plugin>

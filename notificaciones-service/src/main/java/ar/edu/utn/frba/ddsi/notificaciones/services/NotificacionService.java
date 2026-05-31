@@ -6,6 +6,4 @@ import java.time.Duration;
 
 public interface NotificacionService {
   NotificacionResponse procesarNotificacion(NotificacionRequest request);
-
-  private void esperar(Duration espera) {};
 }
