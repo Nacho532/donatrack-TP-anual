@@ -16,5 +16,5 @@ public class Donacion {
     private Long donanteId;
     private int cantidadBienes;
     private String categoria;
-    private LocalDate feecha;
+    private LocalDate fecha;
 }
