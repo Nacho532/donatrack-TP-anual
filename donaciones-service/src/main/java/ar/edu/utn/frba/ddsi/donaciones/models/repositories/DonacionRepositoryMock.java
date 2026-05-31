@@ -1,9 +1,13 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.repositories;
 
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Subcategoria;
+
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.EstadoDonacion;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
@@ -16,6 +20,7 @@ import java.util.Optional;
 import static ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.UnidadMedida.UNIDADES;
 
 @Repository
+@Primary
 public class DonacionRepositoryMock implements DonacionRepository {
 
     private final Map<Long, Donacion> tablaDonaciones = new HashMap<>();
@@ -44,12 +49,29 @@ public class DonacionRepositoryMock implements DonacionRepository {
     }
 
     @Override
-    public List<Donacion> findByEstado(EstadoDonacion estado) {
+    public List<DonacionIndependiente> findByEstado(EstadoDonacion estado) {
         return List.of();
     }
 
+
+
     @Override
-    public Optional<Donacion> findById(Long id) {
-        return Optional.ofNullable(tablaDonaciones.get(id));
+    public Optional<DonacionIndependiente> findById(Long id) {
+        return Optional.empty();
+    }
+
+    @Override
+    public DonacionIndependiente save(DonacionIndependiente donacionIndependiente) {
+        return null;
+    }
+
+    @Override
+    public void delete(DonacionIndependiente donacionIndependiente) {
+
+    }
+
+    @Override
+    public List<DonacionIndependiente> findAll() {
+        return List.of();
     }
 }

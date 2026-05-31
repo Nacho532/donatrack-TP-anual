@@ -1,10 +1,11 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.repositories;
 
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Subcategoria;
+
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.EstadoNecesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.TipoNecesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
 import org.springframework.stereotype.Repository;
 
@@ -78,6 +79,9 @@ public class NecesidadRepositoryMock implements NecesidadRepository {
 
     @Override
     public List<Necesidad> findBySubcategoriaNombre(String nombreSubcategoria) {
-        return List.of();
+        return this.tablaNecesidades.stream()
+                .filter(n -> n.getSubcategoria().getNombre().equalsIgnoreCase(nombreSubcategoria))
+                .toList();
     }
+
 }

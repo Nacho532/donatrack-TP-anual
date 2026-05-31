@@ -1,17 +1,20 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.services.asignacion;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAsignacion;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Subcategoria;
+
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.TipoNecesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.EstadoDonacion;
-import ar.edu.utn.frba.ddsi.donaciones.models.repositories.DonacionRepository;
+
 import ar.edu.utn.frba.ddsi.donaciones.models.repositories.DonacionRepositoryMock;
 import ar.edu.utn.frba.ddsi.donaciones.models.repositories.NecesidadRepositoryMock;
 import ar.edu.utn.frba.ddsi.donaciones.models.repositories.PropuestaAsignacionRepositoryMock;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -53,11 +56,12 @@ class AsignacionServiceTest {
 
     @Test
     void ejecutarAsignacion_conSubcategoriaCoincidente_deberiaGenerarInterseccion() {
-        Donacion donacion = new Donacion();
+        DonacionIndependiente donacion = new DonacionIndependiente();
         donacion.setId(1L);
-        donacion.setDescripcion("Paquete de Fideos Matarazzo");
         donacion.setSubcategoria(new Subcategoria("Fideos", "Paquete de fideos de tipo Tallarin"));
-        donacion.setCantidad(new Cantidad(new BigDecimal("50.0"), UNIDADES));
+        donacion.setCantidadTotal(50.0);
+        donacion.setUnidad(UNIDADES);
+        donacion.setEstado(EstadoDonacion.EN_DEPOSITO);
 
         ResultadoAsignacion resultado = asignacionService.ejecutar(donacion);
 
@@ -69,11 +73,12 @@ class AsignacionServiceTest {
 
     @Test
     void ejecutarAsignacion_conSubcategoriaInexistente_noDeberiaGenerarInterseccion() {
-        Donacion donacion = new Donacion();
+        DonacionIndependiente donacion = new DonacionIndependiente();
         donacion.setId(2L);
-        donacion.setDescripcion("Remera");
         donacion.setSubcategoria(new Subcategoria("Ropa", "Remera talle L"));
-        donacion.setCantidad(new Cantidad(new BigDecimal("1.0"), UNIDADES));
+        donacion.setCantidadTotal(1.0);
+        donacion.setUnidad(UNIDADES);
+        donacion.setEstado(EstadoDonacion.EN_DEPOSITO);
 
 
         ResultadoAsignacion resultado = asignacionService.ejecutar(donacion);
@@ -104,12 +109,12 @@ class AsignacionServiceTest {
                 new PropuestaAsignacionRepositoryMock()
         );
 
-        Donacion donacionFideos = new Donacion();
+        DonacionIndependiente donacionFideos = new DonacionIndependiente();
         donacionFideos.setId(100L);
-        donacionFideos.setDescripcion("Cargamento de Fideos");
-        donacionFideos.setSubcategoria(fideos);
-        donacionFideos.setCantidad(new Cantidad(new BigDecimal("500.0"), UNIDADES));
-
+        donacionFideos.setSubcategoria(new Subcategoria("Fideos", "Cargamento de Fideos"));
+        donacionFideos.setCantidadTotal(500.0);
+        donacionFideos.setUnidad(UNIDADES);
+        donacionFideos.setEstado(EstadoDonacion.EN_DEPOSITO);
 
         ResultadoAsignacion resultado = asignacionService1.ejecutar(donacionFideos);
 
@@ -139,8 +144,32 @@ class AsignacionServiceTest {
             public Map<Long, Long> countDonacionesEntregadasPorEntidadDesde(LocalDateTime desde) {
                 return Map.of(99L, 500L);
             }
-            @Override public List<Donacion> findByEstado(EstadoDonacion estado) { return List.of(); }
-            @Override public Optional<Donacion> findById(Long id) { return Optional.empty(); }
+
+            @Override
+            public List<DonacionIndependiente> findByEstado(ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.EstadoDonacion estado) {
+                return List.of();
+            }
+
+
+            @Override
+            public Optional<DonacionIndependiente> findById(Long id) {
+                return Optional.empty();
+            }
+
+            @Override
+            public DonacionIndependiente save(DonacionIndependiente donacionIndependiente) {
+                return null;
+            }
+
+            @Override
+            public void delete(DonacionIndependiente donacionIndependiente) {
+
+            }
+
+            @Override
+            public List<DonacionIndependiente> findAll() {
+                return List.of();
+            }
         };
 
         PrioridadSubAtendidos subAtendidos = new PrioridadSubAtendidos(mock);
@@ -154,11 +183,14 @@ class AsignacionServiceTest {
                 new PropuestaAsignacionRepositoryMock()
         );
 
-        Donacion donacion = new Donacion();
+        DonacionIndependiente donacion = new DonacionIndependiente();
         donacion.setId(100L);
-        donacion.setDescripcion("Fideos Tallarines");
-        donacion.setSubcategoria(fideos);
-        donacion.setCantidad(new Cantidad(new BigDecimal("50.0"), UNIDADES));
+        donacion.setSubcategoria(new Subcategoria("Fideos", "Fideos Tallarines"));
+        donacion.setCantidadTotal(50.0);
+        donacion.setUnidad(UNIDADES);
+        donacion.setEstado(EstadoDonacion.EN_DEPOSITO);
+
+
 
         ResultadoAsignacion resultado = servicioPrueba.ejecutar(donacion);
 

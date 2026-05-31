@@ -2,9 +2,13 @@ package ar.edu.utn.frba.ddsi.donaciones.models.services.asignacion;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAsignacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.repositories.NecesidadRepository;
 import ar.edu.utn.frba.ddsi.donaciones.models.repositories.PropuestaAsignacionRepository;
+import ar.edu.utn.frba.ddsi.donaciones.services.DonacionService;
+import ar.edu.utn.frba.ddsi.donaciones.services.SubcategoriaService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,16 +21,18 @@ public class AsignacionService {
     private final List<AlgoritmoAsignacion> algoritmos;
     private final PropuestaAsignacionRepository propuestaRepo;
 
+
     public AsignacionService(NecesidadRepository necesidadRepo, List<AlgoritmoAsignacion> algoritmos, PropuestaAsignacionRepository propuestaRepo) {
         this.necesidadRepo = necesidadRepo;
         this.algoritmos = algoritmos;
         this.propuestaRepo = propuestaRepo;
+
     }
-    public ResultadoAsignacion ejecutar(Donacion donacion){
+    public ResultadoAsignacion ejecutar(DonacionIndependiente donacion){
 
-        List<Necesidad> todasLasNecesidades = necesidadRepo.findAll();
+        String sub = donacion.getSubcategoria().getNombre();
 
-        List<Necesidad> necesidadesFiltradas = necesidadRepo.findBySubcategoriaNombre(donacion.getSubcategoria().getNombre());
+        List<Necesidad> necesidadesFiltradas = necesidadRepo.findBySubcategoriaNombre(sub);
 
         List<List<Necesidad>> rankingsPorAlgoritmo = algoritmos.stream()
                 .map(algoritmo -> {

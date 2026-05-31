@@ -1,8 +1,12 @@
 package ar.edu.utn.frba.ddsi.donaciones.repositories;
 
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.EstadoDonacion;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface DonacionRepository {
@@ -10,4 +14,7 @@ public interface DonacionRepository {
     DonacionIndependiente save(DonacionIndependiente donacionIndependiente);
     void delete(DonacionIndependiente donacionIndependiente);
     List<DonacionIndependiente> findAll();
+
+    Map<Long, Long> countDonacionesEntregadasPorEntidadDesde(LocalDateTime desde);
+    List<DonacionIndependiente> findByEstado(EstadoDonacion estado);
 }

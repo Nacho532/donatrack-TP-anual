@@ -1,9 +1,10 @@
 package ar.edu.utn.frba.ddsi.donaciones.controllers;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
-import ar.edu.utn.frba.ddsi.donaciones.models.repositories.DonacionRepository;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.services.asignacion.AsignacionService;
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAsignacion;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,8 +20,9 @@ public class AsignacionController {
     }
 
     @PostMapping("/ejecutar/{donacionId}")
-    public ResponseEntity<ResultadoAsignacion> ejecutar(@PathVariable Long donacionId){
-        Donacion donacion = donacionRepo.findById(donacionId)
+    public ResponseEntity<ResultadoAsignacion> ejecutar(
+            @PathVariable Long donacionId){
+        DonacionIndependiente donacion = donacionRepo.findById(donacionId)
                 .orElseThrow(() -> new RuntimeException("Donacion no encontrada"));
         return ResponseEntity.ok(asignacionService.ejecutar(donacion));
     }

@@ -1,12 +1,16 @@
 package ar.edu.utn.frba.ddsi.donaciones.repositories.impl;
 
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import ar.edu.utn.frba.ddsi.donaciones.utils.GeneradorIdSecuencial;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -47,5 +51,15 @@ public class InMemoryDonacionRepositoryImpl implements DonacionRepository {
     @Override
     public List<DonacionIndependiente> findAll() {
         return new ArrayList<>(dbDonaciones);
+    }
+
+    @Override
+    public Map<Long, Long> countDonacionesEntregadasPorEntidadDesde(LocalDateTime desde) {
+        return Map.of();
+    }
+
+    @Override
+    public List<DonacionIndependiente> findByEstado(EstadoDonacion estado) {
+        return List.of();
     }
 }

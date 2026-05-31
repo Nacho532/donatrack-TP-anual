@@ -1,7 +1,7 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion;
 
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Subcategoria;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.CambioEstado;
+
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.EstadoDonacion;
 import lombok.Getter;
@@ -21,12 +21,9 @@ public class Donacion {
     private EstadoDonacion estado;
     private LocalDateTime fechaRegistro;
     private LocalDate fechaVencimiento;
-    private List<CambioEstado> historiaEstados;
     private String descripcion;
 
-    public Donacion() {
-        this.historiaEstados = new ArrayList<>();
-    }
+
 
     public void cambiarEstado(EstadoDonacion nuevoEstado, String motivo) {
         // Implementar cambio de estado

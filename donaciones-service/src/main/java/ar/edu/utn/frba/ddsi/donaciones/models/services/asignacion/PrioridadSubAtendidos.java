@@ -1,8 +1,9 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.services.asignacion;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
-import ar.edu.utn.frba.ddsi.donaciones.models.repositories.DonacionRepository;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -25,7 +26,7 @@ public class PrioridadSubAtendidos implements AlgoritmoAsignacion{
 
 
     @Override
-    public Map<Necesidad, Double> puntuar(Donacion donacion, List<Necesidad> necesidades) {
+    public Map<Necesidad, Double> puntuar(DonacionIndependiente donacion, List<Necesidad> necesidades) {
         Map<Necesidad, Double> puntajes = new HashMap<>();
 
         LocalDateTime haceUnTrimestre = LocalDateTime.now().minusMonths(3);
