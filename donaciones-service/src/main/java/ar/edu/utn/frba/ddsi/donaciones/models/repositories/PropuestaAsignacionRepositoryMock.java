@@ -6,7 +6,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-
+@Repository
 public class PropuestaAsignacionRepositoryMock implements PropuestaAsignacionRepository{
     private Map<Long, ResultadoAsignacion> tablaPropuestas = new ConcurrentHashMap<>();
     @Override

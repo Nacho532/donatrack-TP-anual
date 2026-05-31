@@ -15,7 +15,7 @@ import java.util.Optional;
 
 import static ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.UnidadMedida.UNIDADES;
 
-
+@Repository
 public class DonacionRepositoryMock implements DonacionRepository {
 
     private final Map<Long, Donacion> tablaDonaciones = new HashMap<>();

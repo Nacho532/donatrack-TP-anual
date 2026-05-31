@@ -6,7 +6,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
-@Repository
+
 public interface NecesidadRepository {
         List<Necesidad> findAll();
         Optional<Necesidad> findById(Long id);
