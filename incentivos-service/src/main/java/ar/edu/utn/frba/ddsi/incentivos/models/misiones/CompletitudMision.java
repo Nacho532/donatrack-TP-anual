@@ -1,23 +1,40 @@
 package ar.edu.utn.frba.ddsi.incentivos.models.misiones;
 
 import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.ContextoDonacion;
+import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.Donacion;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.List;
+
 @Getter
-@Setter
 @AllArgsConstructor
 public class CompletitudMision implements CondicionMision{
-    private int categoriasDistintas;
+    private int categoriasRequeridas;
 
     @Override
     public void actualizarProgreso(ProgresoMision progreso, ContextoDonacion contexto) {
-
+        if(!categoriaYaEsta(contexto)){
+            progreso.sumarProgreso();
+        }
     }
 
     @Override
     public Boolean seCumplio(ProgresoMision progreso) {
-        return null;
+        return progreso.getAcumulado() >= categoriasRequeridas;
+    }
+
+    private Boolean categoriaYaEsta(ContextoDonacion contexto){
+        return getCategoriasRequeridas(contexto).
+                contains(contexto.getDonacionActual().getCategoria());
+    }
+
+    private List<String> getCategoriasRequeridas(ContextoDonacion contexto){
+        return contexto.getHistorialDonante()
+                .stream()
+                .map(Donacion::getCategoria)
+                .distinct()
+                .toList();
     }
 }
