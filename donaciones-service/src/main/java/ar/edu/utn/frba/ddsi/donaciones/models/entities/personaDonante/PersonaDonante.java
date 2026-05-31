@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Genero;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoDocumento;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoEntidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
@@ -18,9 +19,10 @@ import java.util.List;
 @Getter
 @Setter
 public class PersonaDonante implements Contactable {
-    private long id;
+    private Long id;
     private String nombre;
     private LocalDate fechaDeNacimiento;
+    private TipoDocumento tipoDocumento;
     private String documento;
     private String direccion;
     private Genero genero;
@@ -32,13 +34,14 @@ public class PersonaDonante implements Contactable {
     private MedioDeContacto medioPredeterminado;
     private List<Representante> representantes;
 
-    public PersonaDonante(long id, String nombre, LocalDate fechaDeNacimiento,
-      String documento, String direccion, Genero genero, String razonSocial,
+    public PersonaDonante(Long id, String nombre, LocalDate fechaDeNacimiento,
+      TipoDocumento tipoDocumento, String documento, String direccion, Genero genero, String razonSocial,
       TipoPersona tipoPersona, TipoEntidad tipoEntidad, String rubro,
       MedioDeContacto medioPredeterminado) {
         this.id = id;
         this.nombre = nombre;
         this.fechaDeNacimiento = fechaDeNacimiento;
+        this.tipoDocumento = tipoDocumento;
         this.documento = documento;
         this.direccion = direccion;
         this.genero = genero;

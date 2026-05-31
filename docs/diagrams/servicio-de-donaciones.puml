@@ -19,10 +19,11 @@ enum TipoEntidad {
 
 enum EstadoDonacion {
     REGISTRADA
+    EN_DEPOSITO
     ASIGNADA
     EN_ENTREGA
     ENTREGADA
-    RECHAZADA
+    CANCELADA
 }
 
 enum TipoNecesidad {
@@ -128,18 +129,7 @@ class Representante {
 ' DOMAIN SERVICES
 ' ============================================
 
-class SegmentadorDonacionesService {
-    + segmentar(bienes: List<Bien>) : List<Donacion>
-    + obtenerEstadisticas(bienes: List<Bien>) : Map<String, Integer>
-    + obtenerClave(bien: Bien) : String
-    + obtenerResumen(bienes: List<Bien>, donaciones: List<Donacion>) : String
-    --
-    - validarBienes(bienes: List<Bien>) : void
-    - agruparBienesPorSegmentacion(bienes: List<Bien>) : Map<String, List<Bien>>
-    - generarClaveSegmentacion(bien: Bien) : String
-    - crearDonacionDesdeGrupo(grupo: List<Bien>) : Donacion
-    - sumarCantidadesDelGrupo(grupo: List<Bien>) : Cantidad
-}
+
 
 class ImportadorCSVService {
     + importar(archivoStream: InputStream) : List<PersonaDonante>
@@ -158,12 +148,11 @@ class Categoria {
     - descripcion: String
     - requiereEstado: boolean
     - esPerecedero: boolean
-    - subcategorias: List<Subcategoria>
-    --
-    + agregarSubcategoria(sub: Subcategoria) : void
 }
 
 class Subcategoria {
+    - id: Long
+    - categoria: Categoria
     - nombre: String
     - descripcion: String
 }
@@ -173,56 +162,45 @@ class Subcategoria {
 ' ============================================
 
 class Bien {
-      - id: Long
-      - descripcion: String
-      - cantidad: Cantidad
-      - categoria: Categoria
-      - subcategoria: Subcategoria
-      - estado: EstadoBien
-      - fechaVencimiento: LocalDate
-      - fotos: List<Foto>
-      + agregarFoto(foto: Foto) : void
-      + estaVencido() : boolean
-      + esPerecedero() : boolean
-      + requiereEstado() : boolean
- }
+    - Long id
+    - String descripcion
+    - double cantidad
+    - UnidadMedida unidad
+}
 
 ' ============================================
 ' ENTIDADES DE DONACIONES (AGREGADOS)
 ' ============================================
 
-class DonacionesIndependientes {
-    - id: Long
-    - personaDonante: PersonaDonante
-    - descripcionGeneral: String
-    - fechaRegistro: LocalDateTime
-    - donaciones: List<Donacion>
-    --
-    + agregarDonacion(donacion: Donacion) : void
-    + obtenerTotal() : Cantidad
-    + obtenerConteo() : int
+class DonacionIndependiente {
+    - Long id
+    - double cantidadTotal
+    - UnidadMedida unidad
+    - Subcategoria subcategoria
+    - LocalDate fechaVencimiento
+    - Boolean esNuevo
+    - EstadoDonacion estado
+    - List<HistorialDonacion> historial
+    - List<Bien> bienesAsociados
+    - PersonaDonante donante
+    + agregarBien(Bien bien) void
+    + cambiarEstado(EstadoDonacion nuevoEstado, String motivo, String usuarioResponsable) void
 }
 
-class Donacion {
-    - id: Long
-    - subcategoria: Subcategoria
-    - cantidad: Cantidad
-    - estado: EstadoDonacion
-    - fechaRegistro: LocalDateTime
-    - fechaVencimiento: LocalDate
-    - historiaEstados: List<CambioEstado>
-    --
-    + cambiarEstado(nuevoEstado: EstadoDonacion, motivo: String) : void
-    + estaVencida() : boolean
+class HistorialDonacion {
+    - Long id
+    - EstadoDonacion estadoAnterior
+    - EstadoDonacion estadoNuevo
+    - LocalDateTime fecha
+    - String motivo
+    - String usuarioResponsable
 }
 
-class CambioEstado {
-    - id: Long
-    - estadoAnterior: EstadoDonacion
-    - estadoNuevo: EstadoDonacion
-    - fecha: LocalDateTime
-    - motivo: String
-    - usuarioResponsable: String
+class CargaDonacion {
+    - Long id
+    - LocalDate fechaRegistro
+    - PersonaDonante donante
+    - List<DonacionIndependiente> donacionesSegmentadas
 }
 
 ' ============================================
@@ -260,32 +238,33 @@ class Necesidad {
 
 PersonaDonante "1" *-- "0..*" MedioDeContacto : contiene
 PersonaDonante "1" *-- "0..*" Representante : contiene
-PersonaDonante "1" --> "1" Genero : es
+' PersonaDonante "1" --> "1" Genero : es
 
 
-MedioDeContacto "1" --> "1" TipoMedioDeContacto : tipo
+'MedioDeContacto "1" --> "1" TipoMedioDeContacto : tipo
 Bien "0..*" *-- "0..*" Foto : contiene
-Bien "1" *-- "1" Cantidad : tiene
-Cantidad "1" --> "1" UnidadMedida : usa
-Bien "1" --> "0..1" EstadoBien : estado
+'Cantidad ..> UnidadMedida : "<use>"
+'Bien ..> UnidadMedida : "use"
 
 ' ============================================
 ' RELACIONES - DONACIONES (AGREGADO)
 ' ============================================
 
-DonacionesIndependientes "1" o-- "1" PersonaDonante : realizada_por
-DonacionesIndependientes "1" *-- "1..*" Donacion : contiene
-
-Donacion "1" --> "1" Subcategoria : requiere
-Donacion "1" --> "1" EstadoDonacion : estado
-Donacion "1" *-- "0..*" CambioEstado : registra
+' DonacionIndependiente "1" --> "1" EstadoDonacion : estado
+DonacionIndependiente "1" *-- "1..*" HistorialDonacion : registra
+DonacionIndependiente "1" *-- "1..*" Bien : contiene
+'DonacionIndependiente ..> EstadoDonacion : "use"
+'DonacionIndependiente ..> UnidadMedida : "use"
+CargaDonacion "1" --> "1" PersonaDonante
+CargaDonacion "1" --> "*" DonacionIndependiente
+'HistorialDonacion ..> EstadoDonacion : "use"
 
 ' ============================================
 ' RELACIONES - CATEGORÍAS
 ' ============================================
 
-Subcategoria "*" o-- "1" Categoria : pertenece
-Bien "1" --> "1" Categoria : categoria
+Subcategoria "*" *-- "1" Categoria : pertenece
+DonacionIndependiente "1" --> "1" Subcategoria : pertenece a
 
 ' ============================================
 ' RELACIONES - BENEFICIARIOS
@@ -295,20 +274,21 @@ EntidadBeneficiaria "1" *-- "0..*" Necesidad : define
 EntidadBeneficiaria ..> MedioDeContacto : <<crea>>
 EntidadBeneficiaria "1" *-- "0..*" Representante : contiene
 
-Necesidad "1" o-- "1" Subcategoria : requiere
-Necesidad "1" --> "1" EstadoNecesidad : estado
-Necesidad "1" --> "1" TipoNecesidad : tipo
+Necesidad "1" --> "1" Subcategoria : pertenece a
+'Necesidad --> EstadoNecesidad : <use>
+'Necesidad --> TipoNecesidad : <use>
 
 ' ============================================
 ' DOMAIN SERVICES (RELACIONES)
 ' ============================================
 
-SegmentadorDonacionesService ..> Donacion : <<crea>>
-SegmentadorDonacionesService ..> Bien : <<usa>>
-
 ImportadorCSVService ..> PersonaDonante : <<crea>>
 
-PersonaDonante "1" --> "1" TipoPersona : tipo
-PersonaDonante "1" --> "0..1" TipoEntidad : tipo
+'PersonaDonante ..>  TipoPersona : <use>
+'PersonaDonante ..> TipoEntidad : <use>
 Necesidad "1" --> "1" Cantidad : tiene
+
+'MedioDeContacto "1" --> "1" TipoMedioDeContacto : tipo
+'Contactable ..> TipoMedioDeContacto : <use>
+
 @enduml

@@ -1,10 +1,10 @@
-package ar.edu.utn.frba.ddsi.donaciones.models.entities.bien;
-import lombok.Getter;
+package ar.edu.utn.frba.ddsi.donaciones.models.entities.categorias;
 
-import java.util.ArrayList;
-import java.util.List;
+import lombok.Getter;
+import lombok.Setter;
 
 @Getter
+@Setter
 public class Categoria {
 
     private Long id;
@@ -12,21 +12,11 @@ public class Categoria {
     private String descripcion;
     private boolean requiereEstado;
     private boolean esPerecedero;
-    private List<Subcategoria> subcategorias;
-
-    public Categoria() {
-        this.subcategorias = new ArrayList<>();
-    }
 
     public Categoria(String nombre, String descripcion, boolean requiereEstado, boolean esPerecedero) {
         this.nombre = nombre;
         this.descripcion = descripcion;
         this.requiereEstado = requiereEstado;
-        this.subcategorias = new ArrayList<>();
         this.esPerecedero = esPerecedero;
-    }
-
-    public void agregarSubcategoria(Subcategoria subcategoria) {
-        this.subcategorias.add(subcategoria);
     }
 }
