@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.UnidadMedida.UNIDADES;
-
+/*
 @Repository
 public class NecesidadRepositoryMock implements NecesidadRepository {
     private final List<Necesidad> tablaNecesidades = new ArrayList<>();
@@ -86,3 +86,4 @@ public class NecesidadRepositoryMock implements NecesidadRepository {
     }
 
 }
+*/

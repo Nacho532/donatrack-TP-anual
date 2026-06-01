@@ -7,9 +7,17 @@ import java.util.Optional;
 
 
 public interface NecesidadRepository {
-        List<Necesidad> findAll();
-        Optional<Necesidad> findById(Long id);
-        void guardar(Necesidad necesidad);
-        List<Necesidad> findBySubcategoriaNombre(String nombreSubcategoria);
-    }
+
+    Optional<Necesidad> findById(Long id);
+
+    Necesidad save(Necesidad necesidad);
+
+    void delete(Necesidad necesidad);
+
+    List<Necesidad> findAll();
+
+    List<Necesidad> findByEntidadId(Long entidadId);
+
+    List<Necesidad> findBySubcategoriaNombre(String nombreSubcategoria);
+}
 

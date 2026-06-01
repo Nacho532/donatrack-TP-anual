@@ -1,0 +1,144 @@
+package ar.edu.utn.frba.ddsi.donaciones.services.impl;
+
+import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosNecesidad;
+import ar.edu.utn.frba.ddsi.donaciones.dto.NecesidadResponse;
+import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
+import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.EstadoNecesidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.EntidadBeneficiariaRepository;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.NecesidadRepository;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.SubcategoriaRepository;
+import ar.edu.utn.frba.ddsi.donaciones.services.NecesidadService;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+public class NecesidadServiceImpl implements NecesidadService {
+
+    private final NecesidadRepository necesidadRepository;
+    private final EntidadBeneficiariaRepository entidadRepository;
+    private final SubcategoriaRepository subcategoriaRepository;
+
+    public NecesidadServiceImpl(NecesidadRepository necesidadRepository,
+                                EntidadBeneficiariaRepository entidadRepository,
+                                SubcategoriaRepository subcategoriaRepository) {
+        this.necesidadRepository = necesidadRepository;
+        this.entidadRepository = entidadRepository;
+        this.subcategoriaRepository = subcategoriaRepository;
+    }
+
+    @Override
+    public NecesidadResponse getById(Long entidadId, Long necesidadId) {
+        Necesidad necesidad = getNecesidadYValidarPertenencia(entidadId, necesidadId);
+        return mapToResponse(necesidad);
+    }
+
+    @Override
+    public List<NecesidadResponse> getByEntidadId(Long entidadId) {
+        validarExisteEntidad(entidadId);
+        return necesidadRepository.findByEntidadId(entidadId).stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Override
+    public NecesidadResponse create(Long entidadId, DatosRecibidosNecesidad datos) {
+        EntidadBeneficiaria entidad = validarExisteEntidad(entidadId);
+        validarDatos(datos);
+        Subcategoria subcategoria = subcategoriaRepository.findById(datos.subcategoriaId())
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró subcategoría con id " + datos.subcategoriaId()));
+
+        Cantidad cantidadRequerida = new Cantidad(BigDecimal.valueOf(datos.cantidad()), datos.unidad());
+        Cantidad cantidadRecibida = new Cantidad(BigDecimal.ZERO, datos.unidad());
+
+        Necesidad nueva = new Necesidad(
+                null,
+                entidad,
+                subcategoria,
+                datos.descripcion(),
+                cantidadRequerida,
+                new Cantidad(BigDecimal.ZERO, datos.unidad()),
+                datos.tipo(),
+                LocalDateTime.now(),
+                datos.fechaVencimiento(),
+                EstadoNecesidad.ABIERTA
+        );
+
+        Necesidad guardada = necesidadRepository.save(nueva);
+        return mapToResponse(guardada);
+    }
+
+    @Override
+    public NecesidadResponse update(Long entidadId, Long necesidadId, DatosRecibidosNecesidad datos) {
+        Necesidad existente = getNecesidadYValidarPertenencia(entidadId, necesidadId);
+        validarDatos(datos);
+        Subcategoria subcategoria = subcategoriaRepository.findById(datos.subcategoriaId())
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró subcategoría con id " + datos.subcategoriaId()));
+
+        existente.setSubcategoria(subcategoria);
+        existente.setDescripcion(datos.descripcion());
+        existente.setCantidadRequerida(new Cantidad(BigDecimal.valueOf(datos.cantidad()), datos.unidad()));
+        existente.setTipo(datos.tipo());
+        existente.setFechaVencimiento(datos.fechaVencimiento());
+
+        Necesidad guardada = necesidadRepository.save(existente);
+        return mapToResponse(guardada);
+    }
+
+    @Override
+    public void deleteById(Long entidadId, Long necesidadId) {
+        Necesidad necesidad = getNecesidadYValidarPertenencia(entidadId, necesidadId);
+        necesidadRepository.delete(necesidad);
+    }
+
+    private Necesidad getNecesidadYValidarPertenencia(Long entidadId, Long necesidadId) {
+        validarExisteEntidad(entidadId);
+        Necesidad necesidad = necesidadRepository.findById(necesidadId)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró necesidad con id " + necesidadId));
+
+        if (!necesidad.getEntidad().getId().equals(entidadId)) {
+            throw new BusinessException("La necesidad con id " + necesidadId + " no pertenece a la entidad beneficiaria con id " + entidadId);
+        }
+        return necesidad;
+    }
+
+    private EntidadBeneficiaria validarExisteEntidad(Long entidadId) {
+        return entidadRepository.findById(entidadId)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró entidad beneficiaria con id " + entidadId));
+    }
+
+    private void validarDatos(DatosRecibidosNecesidad datos) {
+        if (datos == null) throw new BusinessException("Los datos de la necesidad son obligatorios");
+        if (datos.subcategoriaId() == null) throw new BusinessException("La subcategoría es obligatoria");
+        if (datos.descripcion() == null || datos.descripcion().isBlank())
+            throw new BusinessException("La descripción es obligatoria");
+        if (datos.cantidad() <= 0) throw new BusinessException("La cantidad debe ser mayor a cero");
+        if (datos.unidad() == null) throw new BusinessException("La unidad de medida es obligatoria");
+        if (datos.tipo() == null) throw new BusinessException("El tipo de necesidad es obligatorio");
+    }
+
+    private NecesidadResponse mapToResponse(Necesidad necesidad) {
+        return new NecesidadResponse(
+                necesidad.getId(),
+                necesidad.getEntidad().getId(),
+                necesidad.getEntidad().getRazonSocial(),
+                necesidad.getSubcategoria().getId(),
+                necesidad.getSubcategoria().getNombre(),
+                necesidad.getDescripcion(),
+                necesidad.getCantidadRequerida().getValor().doubleValue(),
+                necesidad.getCantidadRecibida().getValor().doubleValue(),
+                necesidad.getCantidadRequerida().getUnidad(),
+                necesidad.getTipo(),
+                necesidad.getFechaCreacion(),
+                necesidad.getFechaVencimiento(),
+                necesidad.getEstado()
+        );
+    }
+}
