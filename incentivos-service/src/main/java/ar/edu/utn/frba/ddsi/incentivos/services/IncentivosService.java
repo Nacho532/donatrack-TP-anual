@@ -5,6 +5,7 @@ import ar.edu.utn.frba.ddsi.incentivos.models.categorias.Categoria;
 import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.ContextoDonacion;
 import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.Donacion;
 import ar.edu.utn.frba.ddsi.incentivos.models.donantes.Donante;
+import ar.edu.utn.frba.ddsi.incentivos.models.donantes.Insignia;
 import ar.edu.utn.frba.ddsi.incentivos.models.misiones.Mision;
 import ar.edu.utn.frba.ddsi.incentivos.models.observers.Impl.ObservadorN8n;
 import ar.edu.utn.frba.ddsi.incentivos.models.observers.ObservadorInsignia;
@@ -14,6 +15,7 @@ import ar.edu.utn.frba.ddsi.incentivos.repositories.DonanteRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -47,6 +49,11 @@ public class IncentivosService {
         donanteRepository.guardar(donanteEncontrado);
     }
 
+    public List<Insignia> buscarInsignias(Long idDonante){
+        Optional<Donante> donante = donanteRepository.buscarPorId(idDonante);
+        return donante.get().getInsignias();
+    }
+
     private Donante crearNuevoDonante(CrearDonacionRequest dto) {
         Categoria primerCategoria = categoriaRepository.buscarPorOrden(1);
         return Donante.nuevo(dto.donanteId(),dto.nombre(),primerCategoria);
@@ -72,4 +79,5 @@ public class IncentivosService {
 
         }
     }
+
 }
