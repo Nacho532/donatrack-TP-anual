@@ -20,20 +20,20 @@ public class RachaMision implements CondicionMision{
             progreso.sumarProgreso();
         }
         else {
-            progreso.setAcumulado(0);
+            progreso.setAcumulado(1);
         }
     }
 
     @Override
-    public Boolean seCumplio(ProgresoMision progreso) {
+    public boolean seCumplio(ProgresoMision progreso) {
         return progreso.getAcumulado() >= mesesRachaNecesarios;
     }
 
-    private Boolean existeDonacionMesPasado(ContextoDonacion contexto){
+    private boolean existeDonacionMesPasado(ContextoDonacion contexto){
         LocalDate mesPasado = contexto.getDonacionActual().getFecha().minusMonths(1);
         return fechasDonacionesPasadas(contexto)
                 .stream()
-                .anyMatch(f -> f.getMonth() == mesPasado.getMonth()
+                .anyMatch(f -> f.getMonth().equals(mesPasado.getMonth())
                     && f.getYear() == mesPasado.getYear());
     }
 

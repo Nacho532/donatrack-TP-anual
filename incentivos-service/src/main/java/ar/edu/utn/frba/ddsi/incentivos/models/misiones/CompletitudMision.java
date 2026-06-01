@@ -25,11 +25,11 @@ public class CompletitudMision implements CondicionMision{
     }
 
     @Override
-    public Boolean seCumplio(ProgresoMision progreso) {
-        return progreso.getAcumulado() >= categoriasRequeridas;
+    public boolean seCumplio(ProgresoMision progreso) {
+        return progreso.getAcumulado()>= categoriasRequeridas;
     }
 
-    private Boolean categoriaYaEsta(ContextoDonacion contexto){
+    private boolean categoriaYaEsta(ContextoDonacion contexto){
         return getCategoriasRequeridas(contexto).
                 contains(contexto.getDonacionActual().getCategoria());
     }
@@ -37,7 +37,7 @@ public class CompletitudMision implements CondicionMision{
     private List<String> getCategoriasRequeridas(ContextoDonacion contexto){
         return contexto.getHistorialDonante()
                 .stream()
-                .filter(d->d.getId().equals(contexto.getDonacionActual().getId()))
+                .filter(d->!d.getId().equals(contexto.getDonacionActual().getId()))
                 .map(Donacion::getCategoria)
                 .distinct()
                 .toList();

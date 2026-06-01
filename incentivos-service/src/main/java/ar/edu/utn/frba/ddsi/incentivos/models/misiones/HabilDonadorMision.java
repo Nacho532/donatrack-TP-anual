@@ -16,7 +16,7 @@ public class HabilDonadorMision implements CondicionMision{
     }
 
     @Override
-    public Boolean seCumplio(ProgresoMision progreso) {
+    public boolean seCumplio(ProgresoMision progreso) {
         return progreso.getAcumulado() >= cantidadBienesRequeridos;
     }
 }

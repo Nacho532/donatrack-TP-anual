@@ -6,6 +6,8 @@ import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.ContextoDonacion;
 import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.Donacion;
 import ar.edu.utn.frba.ddsi.incentivos.models.donantes.Donante;
 import ar.edu.utn.frba.ddsi.incentivos.models.misiones.Mision;
+import ar.edu.utn.frba.ddsi.incentivos.models.observers.Impl.ObservadorN8n;
+import ar.edu.utn.frba.ddsi.incentivos.models.observers.ObservadorInsignia;
 import ar.edu.utn.frba.ddsi.incentivos.repositories.CategoriaRepository;
 import ar.edu.utn.frba.ddsi.incentivos.repositories.DonacionRepository;
 import ar.edu.utn.frba.ddsi.incentivos.repositories.DonanteRepository;
@@ -21,11 +23,14 @@ public class IncentivosService {
     private DonanteRepository donanteRepository;
     private DonacionRepository donacionRepository;
 
+    private ObservadorN8n observadorN8n;
 
     public void agregarDonacion(CrearDonacionRequest dto){
         Donante donanteEncontrado = donanteRepository
                 .buscarPorId(dto.donanteId())
                 .orElseGet(() -> crearNuevoDonante(dto));
+
+        donanteEncontrado.agregarObservador(observadorN8n);
 
         Donacion nuevaDonacion =
                 new Donacion(dto.idDonacion(),
@@ -43,7 +48,8 @@ public class IncentivosService {
     }
 
     private Donante crearNuevoDonante(CrearDonacionRequest dto) {
-        Categoria primerCategoria = categoriaRepository.buscarPorOrden(1);        return Donante.nuevo(dto.donanteId(),dto.nombre(),primerCategoria);
+        Categoria primerCategoria = categoriaRepository.buscarPorOrden(1);
+        return Donante.nuevo(dto.donanteId(),dto.nombre(),primerCategoria);
     }
 
     private ContextoDonacion crearContextoActual(long id,Donacion donacionActual){
@@ -63,6 +69,7 @@ public class IncentivosService {
         if (donante.completoTodasLasMisiones()){
             categoriaRepository.getSiguiente(donante.getCategoriaActual())
                     .ifPresent(donante::subirCategoria);
+
         }
     }
 }

@@ -30,4 +30,5 @@ public class IncentivosController {
         return donanteRepository.buscarPorId(id)
                 .orElseThrow(() -> new RuntimeException("Donante no encontrado"));
     }
+
 }
