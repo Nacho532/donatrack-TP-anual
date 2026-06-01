@@ -2,10 +2,14 @@ package ar.edu.utn.frba.ddsi.incentivos.models.misiones;
 
 import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.ContextoDonacion;
 import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.Donacion;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 
 import java.time.LocalDate;
 import java.util.List;
 
+@AllArgsConstructor
+@Getter
 public class RachaMision implements CondicionMision{
 
     private int mesesRachaNecesarios;

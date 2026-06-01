@@ -6,7 +6,7 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public class Mision {
-    private int id;
+    private long id;
     private String nombre;
     private CondicionMision condicionMision;
 }

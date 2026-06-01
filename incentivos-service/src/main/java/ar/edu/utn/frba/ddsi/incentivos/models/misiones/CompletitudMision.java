@@ -33,6 +33,7 @@ public class CompletitudMision implements CondicionMision{
     private List<String> getCategoriasRequeridas(ContextoDonacion contexto){
         return contexto.getHistorialDonante()
                 .stream()
+                .filter(d->d.getId().equals(contexto.getDonacionActual().getId()))
                 .map(Donacion::getCategoria)
                 .distinct()
                 .toList();

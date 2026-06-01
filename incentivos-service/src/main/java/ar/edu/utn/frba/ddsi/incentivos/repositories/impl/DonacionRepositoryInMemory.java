@@ -23,7 +23,7 @@ public class DonacionRepositoryInMemory implements DonacionRepository {
     public List<Donacion> obtenerDonacionesDonante(long idDonante) {
         return donaciones.values()
                 .stream()
-                .filter(d-> d.getDonanteId() == idDonante)
+                .filter(d-> d.getDonanteId().equals(idDonante))
                 .toList();
     }
 
