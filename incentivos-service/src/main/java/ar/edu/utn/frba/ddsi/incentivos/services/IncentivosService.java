@@ -1,12 +1,68 @@
 package ar.edu.utn.frba.ddsi.incentivos.services;
 
 import ar.edu.utn.frba.ddsi.incentivos.dtos.CrearDonacionRequest;
+import ar.edu.utn.frba.ddsi.incentivos.models.categorias.Categoria;
+import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.ContextoDonacion;
+import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.Donacion;
+import ar.edu.utn.frba.ddsi.incentivos.models.donantes.Donante;
+import ar.edu.utn.frba.ddsi.incentivos.models.misiones.Mision;
+import ar.edu.utn.frba.ddsi.incentivos.repositories.CategoriaRepository;
+import ar.edu.utn.frba.ddsi.incentivos.repositories.DonacionRepository;
+import ar.edu.utn.frba.ddsi.incentivos.repositories.DonanteRepository;
+import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 @Service
+@AllArgsConstructor
 public class IncentivosService {
+    private CategoriaRepository categoriaRepository;
+    private DonanteRepository donanteRepository;
+    private DonacionRepository donacionRepository;
+
 
     public void agregarDonacion(CrearDonacionRequest dto){
+        Donante donanteEncontrado = donanteRepository
+                .buscarPorId(dto.donanteId())
+                .orElseGet(() -> crearNuevoDonante(dto));
 
+        Donacion nuevaDonacion =
+                new Donacion(dto.idDonacion(),
+                        dto.donanteId(),dto.cantidadBienes()
+                        ,dto.categoria(),dto.fecha());
+
+        donacionRepository.guardar(nuevaDonacion);
+
+        ContextoDonacion contextoActual =
+                crearContextoActual(donanteEncontrado.getIdDonante(), nuevaDonacion);
+
+        actualizarMisionDonante(donanteEncontrado,contextoActual);
+
+        donanteRepository.guardar(donanteEncontrado);
+    }
+
+    private Donante crearNuevoDonante(CrearDonacionRequest dto) {
+        Categoria primerCategoria = categoriaRepository.buscarPorOrden(1);        return Donante.nuevo(dto.donanteId(),dto.nombre(),primerCategoria);
+    }
+
+    private ContextoDonacion crearContextoActual(long id,Donacion donacionActual){
+        return new ContextoDonacion(donacionActual
+        ,donacionRepository.obtenerDonacionesDonante(id));
+    }
+
+    private void actualizarMisionDonante(Donante donante, ContextoDonacion contexto){
+        Mision mision = donante.getMisionActual();
+        mision.getCondicionMision()
+                .actualizarProgreso(donante.getProgresoActual(),contexto);
+
+        if (mision.getCondicionMision().seCumplio(donante.getProgresoActual())){
+            donante.completarMisionActual();
+        }
+
+        if (donante.completoTodasLasMisiones()){
+            categoriaRepository.getSiguiente(donante.getCategoriaActual())
+                    .ifPresent(donante::subirCategoria);
+        }
     }
 }
