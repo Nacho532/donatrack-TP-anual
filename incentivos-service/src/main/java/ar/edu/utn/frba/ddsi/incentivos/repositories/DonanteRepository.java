@@ -7,6 +7,5 @@ import java.util.Optional;
 
 public interface DonanteRepository {
     public Optional<Donante> buscarPorId(long id);
-
     public void guardar(Donante donante);
 }

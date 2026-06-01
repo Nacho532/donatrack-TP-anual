@@ -11,7 +11,7 @@ import java.util.List;
 @Setter
 @AllArgsConstructor
 public class Categoria {
-    private int id;
+    private long id;
     private int orden;
     private String nombre;
     private List<Mision> misiones;
