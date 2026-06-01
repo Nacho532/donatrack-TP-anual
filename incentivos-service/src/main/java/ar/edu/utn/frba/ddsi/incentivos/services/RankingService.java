@@ -3,6 +3,7 @@ package ar.edu.utn.frba.ddsi.incentivos.services;
 import ar.edu.utn.frba.ddsi.incentivos.models.misiones.MisionCompletada;
 import ar.edu.utn.frba.ddsi.incentivos.models.rankings.RankingPersona;
 import ar.edu.utn.frba.ddsi.incentivos.repositories.MisionCompletadaRepository;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -20,6 +21,8 @@ public class RankingService {
         this.misionCompletadaRepository = misionCompletadaRepository;
     }
 
+
+    @Scheduled(cron = "0 0 1 1 * *")
     public List<RankingPersona> generarRanking(int year, int month) {
         LocalDate start = LocalDate.of(year, month, 1);
         LocalDate end = start.withDayOfMonth(start.lengthOfMonth());
