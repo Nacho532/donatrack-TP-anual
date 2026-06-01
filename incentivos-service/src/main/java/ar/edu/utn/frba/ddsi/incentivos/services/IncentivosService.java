@@ -7,14 +7,17 @@ import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.Donacion;
 import ar.edu.utn.frba.ddsi.incentivos.models.donantes.Donante;
 import ar.edu.utn.frba.ddsi.incentivos.models.donantes.Insignia;
 import ar.edu.utn.frba.ddsi.incentivos.models.misiones.Mision;
+import ar.edu.utn.frba.ddsi.incentivos.models.misiones.MisionCompletada;
 import ar.edu.utn.frba.ddsi.incentivos.models.observers.Impl.ObservadorN8n;
 import ar.edu.utn.frba.ddsi.incentivos.models.observers.ObservadorInsignia;
 import ar.edu.utn.frba.ddsi.incentivos.repositories.CategoriaRepository;
 import ar.edu.utn.frba.ddsi.incentivos.repositories.DonacionRepository;
 import ar.edu.utn.frba.ddsi.incentivos.repositories.DonanteRepository;
+import ar.edu.utn.frba.ddsi.incentivos.repositories.MisionCompletadaRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,6 +27,7 @@ public class IncentivosService {
     private CategoriaRepository categoriaRepository;
     private DonanteRepository donanteRepository;
     private DonacionRepository donacionRepository;
+    private MisionCompletadaRepository misionCompletadaRepository;
 
     private ObservadorN8n observadorN8n;
 
@@ -70,6 +74,15 @@ public class IncentivosService {
                 .actualizarProgreso(donante.getProgresoActual(),contexto);
 
         if (mision.getCondicionMision().seCumplio(donante.getProgresoActual())){
+
+            MisionCompletada completada = new MisionCompletada(
+                    donante.getNombreDonante(),
+                    donante.getIdDonante()
+                    ,mision.getId()
+                    , LocalDate.now());
+
+            misionCompletadaRepository.guardar(completada);
+
             donante.completarMisionActual();
         }
 

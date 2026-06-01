@@ -33,8 +33,6 @@ public class IncentivosController {
         return incentivosService.buscarInsignias(id);
     }
 
-
-    
     //Solo para testear es este
     @GetMapping("incentives-service/donantes/{id}")
     public Donante getDonante(@PathVariable Long id) {
