@@ -231,6 +231,46 @@ class Necesidad {
     - fechaVencimiento: LocalDate
     - estado: EstadoNecesidad
 }
+class ResultadoAsignacion {
+    - interseccio: List<Necesidad>
+    - resultadosPorAlgoritmo: List<List<Necesidad>>
+    - huboInterseccion: boolean
+}
+
+interface AlgoritmoAsignacion <<Strategy>> {
+    + puntuar(donacion: DonacionIndependiente, necesidades: List<Necesidad>) : Map<Necesidad, Double>
+}
+class CompatibilidadSemantica implements AlgoritmoAsignacion {
+    - pesoTextual: double
+    - pesoVolumen: double
+    - pesoTipo: double
+    + puntuar(donacion: DonacionIndependiente, necesidades: List<Necesidad>) : Map<Necesidad, Double>
+    - calcularSimilitudTextual(desc1: String, desc2: String): double
+    - LevenshteinDistance(s1: String, s2: String): int
+    - calcularCoberturaVolumen(cantDonada: double, cantRequerida: double): double
+}
+
+class PrioridadSubAtendidos implements AlgoritmoAsignacion {
+    - factorSuavizado: double
+    + puntuar(donacion: DonacionIndependiente, necesidades: List<Necesidad>) : Map<Necesidad, Double>
+}
+
+class AsignacionService {
+    + ejecutar(donacion: DonacionIndependiente) : ResultadoAsignacion
+    + obtenerRankingGuardado(donacionId: Long) : ResultadoAsignacion
+}
+
+class AsignacionController <<RestController>> {
+    + ejecutar(donacionId: Long) : ResponseEntity<ResultadoAsignacion>
+    + ranking(donacionId: Long) : ResponseEntity<ResultadoAsignacion>
+}
+
+class AsignacionScheduler <<Scheduler>> {
+    + ejecutarMatchmaking() : void
+}
+
+
+
 
 ' ============================================
 ' RELACIONES - VALUE OBJECTS
@@ -290,5 +330,14 @@ Necesidad "1" --> "1" Cantidad : tiene
 
 'MedioDeContacto "1" --> "1" TipoMedioDeContacto : tipo
 'Contactable ..> TipoMedioDeContacto : <use>
+AsignacionService *-- "1..*" AlgoritmoAsignacion : usa
 
+AsignacionService ..> ResultadoAsignacion : genera
+
+AsignacionController --> AsignacionService : delega
+
+AsignacionScheduler --> AsignacionService : delega
+
+
+ResultadoAsignacion --> "*" Necesidad : contiene
 @enduml
