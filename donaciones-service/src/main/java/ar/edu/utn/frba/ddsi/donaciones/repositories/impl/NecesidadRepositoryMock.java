@@ -1,4 +1,4 @@
-package ar.edu.utn.frba.ddsi.donaciones.models.repositories;
+package ar.edu.utn.frba.ddsi.donaciones.repositories.impl;
 
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
@@ -7,6 +7,7 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.TipoNeces
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.NecesidadRepository;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;

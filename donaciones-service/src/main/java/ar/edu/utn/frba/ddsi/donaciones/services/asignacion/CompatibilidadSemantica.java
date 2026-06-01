@@ -1,6 +1,5 @@
-package ar.edu.utn.frba.ddsi.donaciones.models.services.asignacion;
+package ar.edu.utn.frba.ddsi.donaciones.services.asignacion;
 
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.TipoNecesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;

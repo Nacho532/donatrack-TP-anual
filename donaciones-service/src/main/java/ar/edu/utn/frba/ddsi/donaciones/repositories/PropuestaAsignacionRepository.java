@@ -1,7 +1,6 @@
-package ar.edu.utn.frba.ddsi.donaciones.models.repositories;
+package ar.edu.utn.frba.ddsi.donaciones.repositories;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAsignacion;
-import org.springframework.stereotype.Repository;
 
 
 public interface PropuestaAsignacionRepository {

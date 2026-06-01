@@ -1,14 +1,10 @@
-package ar.edu.utn.frba.ddsi.donaciones.models.services.asignacion;
+package ar.edu.utn.frba.ddsi.donaciones.services.asignacion;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAsignacion;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
-import ar.edu.utn.frba.ddsi.donaciones.models.repositories.NecesidadRepository;
-import ar.edu.utn.frba.ddsi.donaciones.models.repositories.PropuestaAsignacionRepository;
-import ar.edu.utn.frba.ddsi.donaciones.services.DonacionService;
-import ar.edu.utn.frba.ddsi.donaciones.services.SubcategoriaService;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.NecesidadRepository;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.PropuestaAsignacionRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

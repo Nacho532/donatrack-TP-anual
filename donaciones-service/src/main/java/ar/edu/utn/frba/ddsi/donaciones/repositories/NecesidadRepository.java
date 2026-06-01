@@ -1,7 +1,6 @@
-package ar.edu.utn.frba.ddsi.donaciones.models.repositories;
+package ar.edu.utn.frba.ddsi.donaciones.repositories;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;

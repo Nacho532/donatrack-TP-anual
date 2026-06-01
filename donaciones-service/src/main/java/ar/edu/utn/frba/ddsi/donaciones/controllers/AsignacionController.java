@@ -1,8 +1,7 @@
 package ar.edu.utn.frba.ddsi.donaciones.controllers;
 
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
-import ar.edu.utn.frba.ddsi.donaciones.models.services.asignacion.AsignacionService;
+import ar.edu.utn.frba.ddsi.donaciones.services.asignacion.AsignacionService;
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAsignacion;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import org.springframework.http.ResponseEntity;

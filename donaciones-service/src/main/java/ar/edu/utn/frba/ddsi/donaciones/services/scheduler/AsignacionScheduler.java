@@ -1,8 +1,8 @@
-package ar.edu.utn.frba.ddsi.donaciones.models.services.scheduler;
+package ar.edu.utn.frba.ddsi.donaciones.services.scheduler;
 
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.EstadoDonacion;
-import ar.edu.utn.frba.ddsi.donaciones.models.services.asignacion.AsignacionService;
+import ar.edu.utn.frba.ddsi.donaciones.services.asignacion.AsignacionService;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;

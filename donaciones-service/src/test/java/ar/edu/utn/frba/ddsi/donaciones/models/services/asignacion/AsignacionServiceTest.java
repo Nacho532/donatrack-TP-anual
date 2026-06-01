@@ -2,7 +2,6 @@ package ar.edu.utn.frba.ddsi.donaciones.models.services.asignacion;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAsignacion;
 
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
@@ -12,9 +11,13 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategori
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.repositories.DonacionRepositoryMock;
-import ar.edu.utn.frba.ddsi.donaciones.models.repositories.NecesidadRepositoryMock;
-import ar.edu.utn.frba.ddsi.donaciones.models.repositories.PropuestaAsignacionRepositoryMock;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.impl.NecesidadRepositoryMock;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.impl.PropuestaAsignacionRepositoryMock;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
+import ar.edu.utn.frba.ddsi.donaciones.services.asignacion.AlgoritmoAsignacion;
+import ar.edu.utn.frba.ddsi.donaciones.services.asignacion.AsignacionService;
+import ar.edu.utn.frba.ddsi.donaciones.services.asignacion.CompatibilidadSemantica;
+import ar.edu.utn.frba.ddsi.donaciones.services.asignacion.PrioridadSubAtendidos;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
