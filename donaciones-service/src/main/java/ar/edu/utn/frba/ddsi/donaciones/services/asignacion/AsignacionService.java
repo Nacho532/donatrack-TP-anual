@@ -1,14 +1,20 @@
 package ar.edu.utn.frba.ddsi.donaciones.services.asignacion;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAsignacion;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.EstadoDonacion;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.NecesidadRepository;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.PropuestaAsignacionRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class AsignacionService {
@@ -16,13 +22,14 @@ public class AsignacionService {
     private final NecesidadRepository necesidadRepo;
     private final List<AlgoritmoAsignacion> algoritmos;
     private final PropuestaAsignacionRepository propuestaRepo;
+    private final DonacionRepository donacionRepo;
 
 
-    public AsignacionService(NecesidadRepository necesidadRepo, List<AlgoritmoAsignacion> algoritmos, PropuestaAsignacionRepository propuestaRepo) {
+    public AsignacionService(NecesidadRepository necesidadRepo, List<AlgoritmoAsignacion> algoritmos, PropuestaAsignacionRepository propuestaRepo, DonacionRepository donacionRepo) {
         this.necesidadRepo = necesidadRepo;
         this.algoritmos = algoritmos;
         this.propuestaRepo = propuestaRepo;
-
+        this.donacionRepo = donacionRepo;
     }
     public ResultadoAsignacion ejecutar(DonacionIndependiente donacion){
 
@@ -55,5 +62,18 @@ public class AsignacionService {
 
     public ResultadoAsignacion obtenerRankingGuardado(Long donacionId) {
         return propuestaRepo.buscarPorDonacionId(donacionId);
+    }
+    public void confirmarAsignacion(Long donacionId, long necesidadId){
+        Optional<DonacionIndependiente> donacionAChequear = donacionRepo.findById(donacionId);
+        Optional<Necesidad> necesidadAChequear = necesidadRepo.findById(necesidadId);
+        if (donacionAChequear.isEmpty() || necesidadAChequear.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la donación o la necesidad especificada.");
+        }
+        DonacionIndependiente donacionFinal = donacionAChequear.get();
+        Necesidad necesidadFinal = necesidadAChequear.get();
+
+        donacionRepo.save(donacionFinal);
+
+        //TODO NOTIFICAR
     }
 }
