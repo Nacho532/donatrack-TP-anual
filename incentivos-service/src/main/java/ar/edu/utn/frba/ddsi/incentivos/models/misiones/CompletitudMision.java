@@ -15,6 +15,10 @@ public class CompletitudMision implements CondicionMision{
 
     @Override
     public void actualizarProgreso(ProgresoMision progreso, ContextoDonacion contexto) {
+        System.out.println("Historial size: " + contexto.getHistorialDonante().size());
+        System.out.println("Categorias distintas: " + getCategoriasRequeridas(contexto));
+        System.out.println("Categoria actual: " + contexto.getDonacionActual().getCategoria());
+        System.out.println("Ya esta: " + categoriaYaEsta(contexto));
         if(!categoriaYaEsta(contexto)){
             progreso.sumarProgreso();
         }

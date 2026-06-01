@@ -1,0 +1,98 @@
+@startuml
+
+interface CondicionMision {
+    +actualizarProgreso(ProgresoMision, ContextoDonacion): void
+    +seCumplio(ProgresoMision): Boolean
+}
+
+class HabilDonadorMision {
+    -cantidadBienesRequeridos: int
+    +actualizarProgreso(ProgresoMision, ContextoDonacion): void
+    +seCumplio(ProgresoMision): Boolean
+}
+
+class CompletitudMision {
+    -categoriasRequeridas: int
+    +actualizarProgreso(ProgresoMision, ContextoDonacion): void
+    +seCumplio(ProgresoMision): Boolean
+    -categoriaYaEsta(ContextoDonacion): Boolean
+    -getCategoriasRequeridas(ContextoDonacion): List<String>
+}
+
+class RachaMision {
+    -mesesRachaNecesarios: int
+    +actualizarProgreso(ProgresoMision, ContextoDonacion): void
+    +seCumplio(ProgresoMision): Boolean
+    -existeDonacionMesPasado(ContextoDonacion): Boolean
+    -fechasDonacionesPasadas(ContextoDonacion): List<LocalDate>
+}
+
+class ProgresoMision {
+    -acumulado: int
+    +sumarProgreso(): void
+    +getAcumulado(): int
+}
+
+class Mision {
+    -id: Long
+    -nombre: String
+    -condicionMision: CondicionMision
+}
+
+class Categoria {
+    -id: Long
+    -nombre: String
+    -orden: int
+    -misiones: List<Mision>
+}
+
+class Donante {
+    -idDonante: Long
+    -nombreDonante: String
+    -categoriaActual: Categoria
+    -misionesCompletadasEnCategoria: int
+    -progresoActual: ProgresoMision
+    -insignias: List<Insignia>
+    +getMisionActual(): Mision
+    +completarMisionActual(): void
+    +subirCategoria(Categoria): void
+    +completoTodasLasMisiones(): Boolean
+    +{static} nuevo(Long, String, Categoria): Donante
+}
+
+class Insignia {
+    -mision: Mision
+    -visible: boolean
+}
+
+class Donacion {
+    -id: Long
+    -donanteId: Long
+    -cantidadBienes: int
+    -categoria: String
+    -fecha: LocalDate
+}
+
+class ContextoDonacion {
+    -donacionActual: Donacion
+    -historialDonante: List<Donacion>
+}
+
+CondicionMision <|.. HabilDonadorMision
+CondicionMision <|.. CompletitudMision
+CondicionMision <|.. RachaMision
+
+Mision --> CondicionMision
+Categoria "1" *-- "1..*" Mision
+
+Donante --> Categoria
+Donante *-- ProgresoMision
+Donante "1" *-- "0..*" Insignia
+
+Insignia --> Mision
+
+ContextoDonacion --> Donacion
+CondicionMision ..> ProgresoMision
+CondicionMision ..> ContextoDonacion
+
+@enduml
