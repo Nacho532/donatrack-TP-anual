@@ -11,8 +11,10 @@ import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
+import lombok.Setter;
 
 @Getter
+@Setter
 public class EntidadBeneficiaria implements Contactable {
     private Long id;
     private String razonSocial;
