@@ -1,11 +1,18 @@
 package ar.edu.utn.frba.ddsi.donaciones.controllers;
 
+import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoResponse;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.services.asignacion.AsignacionService;
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAsignacion;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/asignaciones")
@@ -19,11 +26,13 @@ public class AsignacionController {
     }
 
     @PostMapping("/ejecutar/{donacionId}")
-    public ResponseEntity<ResultadoAsignacion> ejecutar(
+    public ResponseEntity<?> ejecutar(
             @PathVariable Long donacionId){
         DonacionIndependiente donacion = donacionRepo.findById(donacionId)
-                .orElseThrow(() -> new RuntimeException("Donacion no encontrada"));
-        return ResponseEntity.ok(asignacionService.ejecutar(donacion));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La donación no existe"));
+
+        ResultadoAsignacion resultadoOriginal = asignacionService.ejecutar(donacion);
+        return ResponseEntity.ok(mapearRespuesta(resultadoOriginal));
     }
     @GetMapping("/ranking/{donacionId}")
     public  ResponseEntity<ResultadoAsignacion> ranking(@PathVariable Long donacionId) {
@@ -33,5 +42,35 @@ public class AsignacionController {
             return  ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(resultado);
+    }
+    private Map<String, Object> mapearRespuesta(ResultadoAsignacion resultadoAsignacion) {
+        Map<String, Object> respuesta = new HashMap<>();
+        respuesta.put("huboInterseccion",resultadoAsignacion.isHuboInterseccion());
+        List<ResultadoResponse> interseccion = resultadoAsignacion.getInterseccion().stream()
+                .map(n -> new ResultadoResponse(
+                        n.getId(),
+                        n.getEntidad().getId(),
+                        n.getEntidad().getRazonSocial(),
+                        n.getDescripcion(),
+                        n.getCantidadRequerida().getValor(),
+                        n.getTipo().name()
+                ))
+                .toList();
+        respuesta.put("interseccion", interseccion);
+        if(!resultadoAsignacion.isHuboInterseccion()){
+            List<List<ResultadoResponse>> algoritmos = resultadoAsignacion.getResultadosPorAlgoritmo().stream()
+                    .map(listaAlgoritmo -> listaAlgoritmo.stream()
+                                    .map( n -> new ResultadoResponse(
+                                    n.getId(),
+                                    n.getEntidad().getId(),
+                                    n.getEntidad().getRazonSocial(),
+                                    n.getDescripcion(),
+                                    n.getCantidadRequerida().getValor(),
+                                    n.getTipo().name()
+                            )).toList()
+                            ).toList();
+            respuesta.put("resultadosPorAlgoritmo", algoritmos);
+        }
+        return respuesta;
     }
 }
