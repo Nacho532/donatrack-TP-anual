@@ -1,6 +1,33 @@
 package ar.edu.utn.frba.ddsi.donaciones;
 
-/*
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Bien;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Categoria;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.EstadoBien;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Subcategoria;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacionesIndependientes.DonacionesIndependientes;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Genero;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoEntidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.UnidadMedida;
+import ar.edu.utn.frba.ddsi.donaciones.models.services.ProcesadorCVService;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
+import ar.edu.utn.frba.ddsi.donaciones.models.services.SegmentadorDonacionesService;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
+import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
+
+import java.io.InputStream;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
 @SpringBootTest
 public class DonacionesServiceApplicationTests {
 
@@ -273,5 +300,3 @@ public class DonacionesServiceApplicationTests {
         assertEquals(8, donaciones.size());
     }
 }
-
- */

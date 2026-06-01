@@ -1,6 +1,6 @@
-package ar.edu.utn.frba.ddsi.notificaciones.models.entities.PoliticaDeReintento;
+package ar.edu.utn.frba.ddsi.notificaciones.models.entities;
 
-import ar.edu.utn.frba.ddsi.notificaciones.exceptions.datoInvalidoException.DatoInvalidoException;
+import ar.edu.utn.frba.ddsi.notificaciones.exceptions.DatoInvalidoException;
 import java.time.Duration;
 
 public class PoliticaReintento {

@@ -6,12 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.Destinatario.Destinatario;
-import ar.edu.utn.frba.ddsi.notificaciones.exceptions.transicionInvalida.TransicionInvalidaException;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.CambioDeEstado.CambioDeEstado;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.Notificacion.Notificacion;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.PoliticaDeReintento.PoliticaReintento;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.mensaje.Mensaje;
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.Destinatario;
+import ar.edu.utn.frba.ddsi.notificaciones.exceptions.TransicionInvalidaException;
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.CambioDeEstado;
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.Notificacion;
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.PoliticaReintento;
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.Mensaje;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils.EstadoDeNotificacion;
 import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;

@@ -1,7 +1,7 @@
-package ar.edu.utn.frba.ddsi.notificaciones.models.entities.CambioDeEstado;
+package ar.edu.utn.frba.ddsi.notificaciones.models.entities;
 
-import ar.edu.utn.frba.ddsi.notificaciones.exceptions.datoInvalidoException.DatoInvalidoException;
-import ar.edu.utn.frba.ddsi.notificaciones.exceptions.transicionInvalida.TransicionInvalidaException;
+import ar.edu.utn.frba.ddsi.notificaciones.exceptions.DatoInvalidoException;
+import ar.edu.utn.frba.ddsi.notificaciones.exceptions.TransicionInvalidaException;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils.EstadoDeNotificacion;
 import java.time.LocalDateTime;
 import lombok.Getter;

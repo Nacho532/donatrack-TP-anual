@@ -8,8 +8,8 @@ class Notificacion {
     - id : String
     - destinatario : Destinatario
     - mensaje : Mensaje
-    - estado : EstadoNotificacion
-    - intentosRealizados : int
+    - estado : EstadoDeNotificacion
+    - intentosRealizados : Integer
     - politicaReintento : PoliticaReintento
     - fechaCreacion : LocalDateTime
     - historialEstados : List<CambioDeEstado>
@@ -18,28 +18,31 @@ class Notificacion {
     + registrarFallo(motivo: String) : void
     + marcarReintentando(motivo: String) : void
     + deberiaReintentar() : boolean
-    - registrarCambioEstado(nuevoEstado: EstadoNotificacion, motivo: String) : void
+    + getUltimoMotivo() : String
+    - registrarCambioEstado(nuevoEstado: EstadoDeNotificacion, motivo: String) : void
 }
 
 class Destinatario {
-      - id: Long
-      - medioContacto: MedioContacto
-  }
-
+    - id : Long
+    - medioDeContacto : MedioDeContacto
+}
 
 class NotificadorSMS implements Notificador {
-    + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
+    + getTipo() : TipoMedioDeContacto
+    + enviar(mensaje: Mensaje, contacto: MedioDeContacto) : void
 }
 
 class NotificadorWhatsapp implements Notificador {
-    + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
+    + getTipo() : TipoMedioDeContacto
+    + enviar(mensaje: Mensaje, contacto: MedioDeContacto) : void
 }
 
 class NotificadorEmail implements Notificador {
-    + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
+    + getTipo() : TipoMedioDeContacto
+    + enviar(mensaje: Mensaje, contacto: MedioDeContacto) : void
 }
 
-enum EstadoNotificacion {
+enum EstadoDeNotificacion {
     PENDIENTE
     EN_PROCESO
     ENVIADA
@@ -49,8 +52,8 @@ enum EstadoNotificacion {
 }
 
 class CambioDeEstado {
-    - estadoAnterior : EstadoNotificacion
-    - estadoNuevo : EstadoNotificacion
+    - estadoAnterior : EstadoDeNotificacion
+    - estadoNuevo : EstadoDeNotificacion
     - fechaCambio : LocalDateTime
     - motivo : String
 }
@@ -66,35 +69,35 @@ class Mensaje {
     - texto : String
 }
 
-class MedioContacto {
-    - tipo : TipoMedio
-    - valor : String
+class MedioDeContacto {
+    - medio : TipoMedioDeContacto
+    - contacto : String
 }
 
-enum TipoMedio {
+enum TipoMedioDeContacto {
     EMAIL
     TELEFONO
     WHATSAPP
 }
 
 interface Notificador {
-    + enviar(mensaje: Mensaje, contacto: MedioContacto) : void
+    + getTipo() : TipoMedioDeContacto
+    + enviar(mensaje: Mensaje, contacto: MedioDeContacto) : void
 }
 
 ' --- Relaciones domain ---
-Notificacion --> "1" EstadoNotificacion
+Notificacion ..> EstadoDeNotificacion
 Notificacion --> "1" Mensaje
 Notificacion --> "1" PoliticaReintento
 Notificacion --> "*" CambioDeEstado : historialEstados
 Notificacion --> "1" Destinatario : destinatario
 
-Destinatario --> "1" MedioContacto : medioContacto
+Destinatario --> "1" MedioDeContacto : medioDeContacto
 
-CambioDeEstado --> "1" EstadoNotificacion : estadoAnterior
-CambioDeEstado --> "1" EstadoNotificacion : estadoNuevo
+CambioDeEstado ..> EstadoDeNotificacion
 
 Notificador ..> Mensaje : usa
-Notificador ..> MedioContacto : usa
-MedioContacto --> "1" TipoMedio
+Notificador ..> MedioDeContacto : usa
+MedioDeContacto ..> TipoMedioDeContacto
 
 @enduml
