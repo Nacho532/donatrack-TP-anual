@@ -102,7 +102,6 @@ public class DonacionServiceImpl implements DonacionService {
         PersonaDonante personaDonante = getDonanteOrThrow(request.donanteId());
 
         List<DonacionIndependiente> donacionesSegmentadas = segmentadorService.segmentar(request.bienes(), personaDonante);
-
         for (DonacionIndependiente donacionIndependiente : donacionesSegmentadas) {
             donacionRepository.save(donacionIndependiente);
         }

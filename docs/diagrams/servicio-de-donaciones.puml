@@ -95,29 +95,24 @@ interface Contactable {
 
 class PersonaDonante implements Contactable {
     - id: Long
-    - tipoPersona: TipoPersona
-    --
-    ' PERSONA HUMANA
     - nombre: String
-    - medioPredeterminado: MedioDeContacto
     - fechaDeNacimiento: LocalDate
-    - dni: String
-    - genero: Genero
+    - tipoDocumento: TipoDocumento
+    - documento: String
     - direccion: String
-    --
-    ' PERSONA JURÍDICA
+    - genero: Genero
     - razonSocial: String
-    - tipo: TipoEntidad
+    - tipoPersona: TipoPersona
+    - tipoEntidad: TipoEntidad
     - rubro: String
-    --
-    ' COMUNES
-    - mediosContacto: List<MedioDeContacto>
+    - mediosDeContacto: List<MedioDeContacto>
+    - medioPredeterminado: MedioDeContacto
     - representantes: List<Representante>
     --
-    + agregarMedio(medio: MedioDeContacto) : void
-    + agregarRepresentante(persona: Representante) : void
-    + obtenerTodosMedioPorTipo(tipo: TipoMedioDeContacto) : List<MedioDeContacto>
+    + agregarMedio(nuevoMedio: MedioDeContacto) : void
+    + agregarRepresentante(nuevoRepresentante: Representante) : void
     + obtenerMediosContacto() : List<MedioDeContacto>
+    + obtenerTodosMedioPorTipo(tipo: TipoMedioDeContacto) : List<MedioDeContacto>
 }
 
 class Representante {

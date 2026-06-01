@@ -19,6 +19,7 @@ import java.util.Optional;
 
 import static ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.UnidadMedida.UNIDADES;
 
+/*
 @Repository
 @Primary
 public class DonacionRepositoryMock implements DonacionRepository {
@@ -75,3 +76,4 @@ public class DonacionRepositoryMock implements DonacionRepository {
         return List.of();
     }
 }
+*/
