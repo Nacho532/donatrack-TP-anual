@@ -3,6 +3,7 @@ package ar.edu.utn.frba.ddsi.incentivos.services;
 import ar.edu.utn.frba.ddsi.incentivos.models.misiones.MisionCompletada;
 import ar.edu.utn.frba.ddsi.incentivos.models.rankings.RankingPersona;
 import ar.edu.utn.frba.ddsi.incentivos.repositories.MisionCompletadaRepository;
+import ar.edu.utn.frba.ddsi.incentivos.repositories.RankingRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -16,17 +17,21 @@ import java.util.stream.Collectors;
 @Service
 public class RankingService {
     private MisionCompletadaRepository misionCompletadaRepository;
+    private RankingRepository rankingRepository;
 
-    public RankingService(MisionCompletadaRepository misionCompletadaRepository) {
+    public RankingService(MisionCompletadaRepository misionCompletadaRepository, RankingRepository rankingRepository) {
         this.misionCompletadaRepository = misionCompletadaRepository;
+        this.rankingRepository = rankingRepository;
     }
-
 
     @Scheduled(cron = "0 * * * * *")
     public void generarRankingMensual() {
         System.out.println("Ejecutando ranking mensual...");
         LocalDate mesAnterior = LocalDate.now().minusMonths(1);
-        generarRanking(mesAnterior.getYear(), mesAnterior.getMonthValue());
+        int year = mesAnterior.getYear();
+        int month = mesAnterior.getMonthValue();
+        List<RankingPersona> ranking = generarRanking(year, month);
+        rankingRepository.guardar(year, month, ranking);
     }
 
     public List<RankingPersona> generarRanking(int year, int month) {
@@ -44,6 +49,10 @@ public class RankingService {
                 ))
                 .sorted(Comparator.comparingInt(RankingPersona::misionesCompletadas).reversed())
                 .collect(Collectors.toList());
+    }
+
+    public List<RankingPersona> obtenerRanking(int year, int month) {
+        return rankingRepository.obtener(year, month);
     }
 }
 
