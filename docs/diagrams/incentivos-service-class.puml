@@ -1,0 +1,92 @@
+@startuml
+'https://plantuml.com/class-diagram
+class Categoria {
+    - id : Long
+    - orden : int
+    - nombre : String
+}
+class ContextoDonacion {
+}
+class Donacion {
+    - id : Long
+    - donanteId : Long
+    - cantidadBienes : int
+    - categoria : String
+    - fecha : LocalDate
+}
+class Donante {
+    - nombreDonante : String
+    - idDonante : long
+    - misionesCompletadasEnCategoria : int
+    + {static} nuevo(id: Long, nombreDonante: String, primerCategoria: Categoria) : Donante
+    + getMisionActual() : Mision
+    + completarMisionActual() : void
+    + subirCategoria(nuevaCategoria: Categoria) : void
+    + completoTodasLasMisiones() : boolean
+    + agregarObservador(observador: ObservadorInsignia) : void
+}
+class Insignia {
+}
+interface CondicionMision {
+    + seCumplio(progreso: ProgresoMision) : boolean
+    + actualizarProgreso(progreso: ProgresoMision, contexto: ContextoDonacion) : void
+}
+class CompletitudMision implements CondicionMision {
+    - categoriasRequeridas : int
+    + actualizarProgreso(progreso: ProgresoMision, contexto: ContextoDonacion) : void
+    + seCumplio(progreso: ProgresoMision) : boolean
+    - categoriaYaEsta(contexto: ContextoDonacion) : boolean
+    - getCategoriasRequeridas(contexto: ContextoDonacion) : List<String>
+}
+class HabilDonadorMision implements CondicionMision {
+    - cantidadBienesRequeridos : int
+    + actualizarProgreso(progreso: ProgresoMision, contexto: ContextoDonacion) : void
+    + seCumplio(progreso: ProgresoMision) : boolean
+}
+class RachaMision implements CondicionMision {
+    - mesesRachaNecesarios : int
+    + actualizarProgreso(progreso: ProgresoMision, contexto: ContextoDonacion) : void
+    + seCumplio(progreso: ProgresoMision) : boolean
+    - existeDonacionMesPasado(contexto: ContextoDonacion) : boolean
+    - fechasDonacionesPasadas(contexto: ContextoDonacion) : List<LocalDate>
+}
+class Mision {
+    - id : long
+    - nombre : String
+}
+class ProgresoMision {
+    - acumulado : int
+    + sumarProgreso() : void
+}
+interface ObservadorInsignia {
+    + serNotificadoDe(nombreDonante: String, insignia: Insignia) : void
+}
+
+' --- Donante ---
+Donante "1" --> "1" Categoria : categoriaActual
+Donante "1" --> "1" ProgresoMision : progresoActual
+Donante "1" --> "*" Insignia : insignias
+Donante "1" --> "*" ObservadorInsignia : observadores
+
+' --- Categoria ---
+Categoria "1" *-- "1..*" Mision
+
+' --- Mision ---
+Mision "1" --> "1" CondicionMision : condicionMision
+
+' --- Insignia ---
+Insignia "1" --> "1" Mision : mision
+
+' --- ContextoDonacion ---
+ContextoDonacion "1" --> "1" Donacion : donacionActual
+ContextoDonacion "1" --> "*" Donacion : historialDonante
+
+' --- Dependencias transitivas (parámetros de metodo) ---
+CompletitudMision ..> ProgresoMision : usa
+CompletitudMision ..> ContextoDonacion : usa
+HabilDonadorMision ..> ProgresoMision : usa
+HabilDonadorMision ..> ContextoDonacion : usa
+RachaMision ..> ProgresoMision : usa
+RachaMision ..> ContextoDonacion : usa
+
+@enduml
