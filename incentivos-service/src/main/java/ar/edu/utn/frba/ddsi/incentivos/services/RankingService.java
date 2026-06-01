@@ -22,11 +22,16 @@ public class RankingService {
     }
 
 
-    @Scheduled(cron = "0 0 1 1 * *")
+    @Scheduled(cron = "0 * * * * *")
+    public void generarRankingMensual() {
+        System.out.println("Ejecutando ranking mensual...");
+        LocalDate mesAnterior = LocalDate.now().minusMonths(1);
+        generarRanking(mesAnterior.getYear(), mesAnterior.getMonthValue());
+    }
+
     public List<RankingPersona> generarRanking(int year, int month) {
         LocalDate start = LocalDate.of(year, month, 1);
         LocalDate end = start.withDayOfMonth(start.lengthOfMonth());
-
         return misionCompletadaRepository
                 .findByFechaBetween(start, end)
                 .stream()
@@ -41,3 +46,4 @@ public class RankingService {
                 .collect(Collectors.toList());
     }
 }
+
