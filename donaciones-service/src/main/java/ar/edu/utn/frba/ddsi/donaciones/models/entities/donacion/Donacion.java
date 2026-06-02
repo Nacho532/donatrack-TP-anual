@@ -1,9 +1,10 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion;
 
 
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.EstadoDonacion;
+
 import lombok.Getter;
 import lombok.Setter;
 

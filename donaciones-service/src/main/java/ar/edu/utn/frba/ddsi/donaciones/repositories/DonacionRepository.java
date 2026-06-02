@@ -2,7 +2,8 @@ package ar.edu.utn.frba.ddsi.donaciones.repositories;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.EstadoDonacion;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
+
 
 import java.time.LocalDateTime;
 import java.util.List;

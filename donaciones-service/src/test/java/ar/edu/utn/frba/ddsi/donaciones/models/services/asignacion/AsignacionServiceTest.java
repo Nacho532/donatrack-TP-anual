@@ -10,8 +10,7 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
 
-import ar.edu.utn.frba.ddsi.donaciones.models.repositories.DonacionRepositoryMock;
-import ar.edu.utn.frba.ddsi.donaciones.repositories.impl.NecesidadRepositoryMock;
+
 import ar.edu.utn.frba.ddsi.donaciones.repositories.impl.PropuestaAsignacionRepositoryMock;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import ar.edu.utn.frba.ddsi.donaciones.services.asignacion.AlgoritmoAsignacion;
@@ -149,7 +148,7 @@ class AsignacionServiceTest {
             }
 
             @Override
-            public List<DonacionIndependiente> findByEstado(ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.EstadoDonacion estado) {
+            public List<DonacionIndependiente> findByEstado(EstadoDonacion estado) {
                 return List.of();
             }
 
