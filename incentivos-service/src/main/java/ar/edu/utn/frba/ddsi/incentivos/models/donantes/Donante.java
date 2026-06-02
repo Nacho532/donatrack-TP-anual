@@ -4,6 +4,7 @@ package ar.edu.utn.frba.ddsi.incentivos.models.donantes;
 import ar.edu.utn.frba.ddsi.incentivos.models.categorias.Categoria;
 import ar.edu.utn.frba.ddsi.incentivos.models.misiones.Mision;
 import ar.edu.utn.frba.ddsi.incentivos.models.misiones.ProgresoMision;
+import ar.edu.utn.frba.ddsi.incentivos.models.observers.DatosObservador;
 import ar.edu.utn.frba.ddsi.incentivos.models.observers.ObservadorInsignia;
 import lombok.Getter;
 import lombok.Setter;
@@ -21,12 +22,19 @@ public class Donante {
     private Categoria categoriaActual;
     private List<Insignia> insignias;
     private int misionesCompletadasEnCategoria;
+    private String medioContacto;
+    private String contacto;
+
     private List<ObservadorInsignia> observadores;
 
-    private Donante(Long idDonante,String nombreDonante, Categoria categoriaActual,
+
+    private Donante(Long idDonante, String nombreDonante, Categoria categoriaActual,
                     int misionesCompletadasEnCategoria,
                     ProgresoMision progresoActual,
-                    List<Insignia> insignias,List<ObservadorInsignia> observadores) {
+                    List<Insignia> insignias,
+                    List<ObservadorInsignia> observadores,
+                    String contacto,
+                    String medio) {
         this.idDonante = idDonante;
         this.nombreDonante = nombreDonante;
         this.categoriaActual = categoriaActual;
@@ -34,13 +42,14 @@ public class Donante {
         this.progresoActual = progresoActual;
         this.insignias = insignias;
         this.observadores = new ArrayList<>(observadores);
+        this.contacto = contacto;
+        this.medioContacto = medio;
     }
 
-    public static Donante nuevo(Long id, String nombreDonante, Categoria primerCategoria) {
-        return new Donante(id,nombreDonante, primerCategoria, 0, new ProgresoMision(),
-                new ArrayList<>(), new ArrayList<>());
+    public static Donante nuevo(Long id, String nombreDonante, String contacto, String medio, Categoria primerCategoria) {
+        return new Donante(id, nombreDonante, primerCategoria, 0, new ProgresoMision(),
+                new ArrayList<>(), new ArrayList<>(), contacto, medio);
     }
-
     public Mision getMisionActual(){
         return categoriaActual.getMisiones().get(misionesCompletadasEnCategoria);
     }
@@ -50,7 +59,9 @@ public class Donante {
         insignias.add(nuevaInsignia);
         misionesCompletadasEnCategoria++;
         progresoActual = new ProgresoMision();
-        this.observadores.forEach(obs -> obs.serNotificadoDe(nombreDonante, idDonante,nuevaInsignia));
+
+        DatosObservador datos = new DatosObservador(idDonante, nombreDonante, nuevaInsignia, contacto, medioContacto);
+        this.observadores.forEach(obs -> obs.serNotificadoDe(datos));
     }
 
     public void subirCategoria(Categoria nuevaCategoria){

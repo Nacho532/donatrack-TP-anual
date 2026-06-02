@@ -58,7 +58,10 @@ public class IncentivosService {
 
     private Donante crearNuevoDonante(CrearDonacionRequest dto) {
         Categoria primerCategoria = categoriaRepository.buscarPorOrden(1);
-        Donante nuevo = Donante.nuevo(dto.donanteId(),dto.nombre(),primerCategoria);
+        Donante nuevo = Donante.nuevo(dto.donanteId(),dto.nombre()
+                ,dto.contacto()
+                ,dto.medio(),
+                primerCategoria);
         nuevo.agregarObservador(observadorN8n);
         return nuevo;
     }

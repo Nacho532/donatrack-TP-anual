@@ -53,6 +53,7 @@ class Donante {
     -misionesCompletadasEnCategoria: int
     -progresoActual: ProgresoMision
     -insignias: List<Insignia>
+    -observadoresInsignias: List<ObservadorInsignias>
     +getMisionActual(): Mision
     +completarMisionActual(): void
     +subirCategoria(Categoria): void
@@ -78,6 +79,9 @@ class ContextoDonacion {
     -historialDonante: List<Donacion>
 }
 
+class ObservadorInsignias{
+}
+
 CondicionMision <|.. HabilDonadorMision
 CondicionMision <|.. CompletitudMision
 CondicionMision <|.. RachaMision
@@ -87,7 +91,9 @@ Categoria "1" *-- "1..*" Mision
 
 Donante --> Categoria
 Donante *-- ProgresoMision
+Donante *-- ObservadorInsignias
 Donante "1" *-- "0..*" Insignia
+
 
 Insignia --> Mision
 

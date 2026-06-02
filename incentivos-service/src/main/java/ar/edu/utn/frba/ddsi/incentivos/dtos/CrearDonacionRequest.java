@@ -8,6 +8,8 @@ public record CrearDonacionRequest(
         Long donanteId,
         int cantidadBienes,
         String categoria,
-        LocalDate fecha
+        LocalDate fecha,
+        String contacto,
+        String medio
 ){
 }
