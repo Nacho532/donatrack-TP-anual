@@ -50,7 +50,7 @@ public class Donante {
         insignias.add(nuevaInsignia);
         misionesCompletadasEnCategoria++;
         progresoActual = new ProgresoMision();
-        this.observadores.forEach(obs -> obs.serNotificadoDe(nombreDonante, nuevaInsignia));
+        this.observadores.forEach(obs -> obs.serNotificadoDe(nombreDonante, idDonante,nuevaInsignia));
     }
 
     public void subirCategoria(Categoria nuevaCategoria){

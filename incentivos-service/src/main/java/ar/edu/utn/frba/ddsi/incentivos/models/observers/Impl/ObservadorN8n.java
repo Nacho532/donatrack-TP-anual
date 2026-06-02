@@ -16,7 +16,7 @@ public class ObservadorN8n implements ObservadorInsignia {
     private final String WEBHOOK_URL = "http://localhost:5678/webhook/nueva-insignia";
 
     @Override
-    public void serNotificadoDe(String nombre, Insignia insignia) {
+    public void serNotificadoDe(String nombre, long idDonante, Insignia insignia) {
         Map<String, Object> payload = new HashMap<>();
 
         payload.put("nombreDonante", nombre);
