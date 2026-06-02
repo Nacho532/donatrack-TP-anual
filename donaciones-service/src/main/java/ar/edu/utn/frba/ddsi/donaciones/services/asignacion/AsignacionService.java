@@ -36,9 +36,9 @@ public class AsignacionService {
     }
     public ResultadoAsignacion ejecutar(DonacionIndependiente donacion){
 
-        String sub = donacion.getSubcategoria().getNombre();
+        Long subId = donacion.getSubcategoria().getId();
 
-        List<Necesidad> necesidadesFiltradas = necesidadRepo.findBySubcategoriaNombre(sub);
+        List<Necesidad> necesidadesFiltradas = necesidadRepo.findBySubcategoriaId(subId);
 
         List<List<Necesidad>> rankingsPorAlgoritmo = algoritmos.stream()
                 .map(algoritmo -> {

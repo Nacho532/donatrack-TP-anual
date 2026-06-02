@@ -19,5 +19,6 @@ public interface NecesidadRepository {
     List<Necesidad> findByEntidadId(Long entidadId);
 
     List<Necesidad> findBySubcategoriaNombre(String nombreSubcategoria);
+    List<Necesidad> findBySubcategoriaId(Long subcategoriaId);
 }
 

@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.donaciones.repositories.impl;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.NecesidadRepository;
 import ar.edu.utn.frba.ddsi.donaciones.utils.GeneradorIdSecuencial;
 import org.springframework.stereotype.Repository;
@@ -58,4 +59,12 @@ public class InMemoryNecesidadRepositoryImpl implements NecesidadRepository {
                 .filter(n -> n.getSubcategoria().getNombre().equalsIgnoreCase(nombreSubcategoria))
                 .toList();
     }
+
+    @Override
+    public List<Necesidad> findBySubcategoriaId(Long subcategoriaId) {
+        return dbNecesidades.stream()
+                .filter(n -> n.getSubcategoria().getId().equals(subcategoriaId))
+                .toList();
+    }
+
 }

@@ -2,6 +2,7 @@ package ar.edu.utn.frba.ddsi.donaciones.controllers;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoResponse;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.services.asignacion.AsignacionService;
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAsignacion;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
@@ -15,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/donaciones-service/donaciones/{donacionId}/asignaciones")
+@RequestMapping("/donaciones-service")
 public class AsignacionController {
     private final AsignacionService asignacionService;
     private final DonacionRepository donacionRepo;
@@ -25,8 +26,8 @@ public class AsignacionController {
         this.donacionRepo = donacionRepo;
     }
 
-    @PostMapping
-    public ResponseEntity<?> generarAsignaciones(@PathVariable Long donacionId) {
+    @PostMapping("/donaciones/{donacionId}/asignaciones")
+    public ResponseEntity<?> generarAsignacionesindividuales(@PathVariable Long donacionId) {
         DonacionIndependiente donacion = donacionRepo.findById(donacionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La donación no existe"));
 
@@ -34,7 +35,7 @@ public class AsignacionController {
         return ResponseEntity.status(HttpStatus.CREATED).body(mapearRespuesta(resultadoOriginal));
     }
 
-    @GetMapping
+    @GetMapping("/donaciones/{donacionId}/asignaciones")
     public ResponseEntity<?> obtenerAsignaciones(@PathVariable Long donacionId) {
         ResultadoAsignacion resultado = asignacionService.obtenerRankingGuardado(donacionId);
 
@@ -44,7 +45,7 @@ public class AsignacionController {
         return ResponseEntity.ok(mapearRespuesta(resultado));
     }
 
-    @PutMapping("/{necesidadId}")
+    @PutMapping("/donaciones/{donacionId}/asignaciones/{necesidadId}")
     public ResponseEntity<String> confirmarAsignacion(
             @PathVariable Long donacionId,
             @PathVariable Long necesidadId) {
@@ -52,6 +53,17 @@ public class AsignacionController {
         return ResponseEntity.ok("Asignación confirmada exitosamente.");
     }
 
+    @PostMapping("/asignaciones-masivas")
+    public ResponseEntity<String> generarAsignaciones() {
+        List<DonacionIndependiente> donaciones = donacionRepo.findByEstado(EstadoDonacion.EN_DEPOSITO);
+
+        int donacionesProcesadas=0;
+        for(DonacionIndependiente donacion: donaciones){
+            asignacionService.ejecutar(donacion);
+            donacionesProcesadas++;
+        }
+        return ResponseEntity.ok("Ejecucion a demanda finalizada. Se procesaron: " + donacionesProcesadas + " donaciones." );
+    }
 
     private Map<String, Object> mapearRespuesta(ResultadoAsignacion resultadoAsignacion) {
         Map<String, Object> respuesta = new HashMap<>();
