@@ -1,104 +1,106 @@
 @startuml
 
-interface CondicionMision {
-    +actualizarProgreso(ProgresoMision, ContextoDonacion): void
-    +seCumplio(ProgresoMision): Boolean
-}
-
-class HabilDonadorMision {
-    -cantidadBienesRequeridos: int
-    +actualizarProgreso(ProgresoMision, ContextoDonacion): void
-    +seCumplio(ProgresoMision): Boolean
-}
-
-class CompletitudMision {
-    -categoriasRequeridas: int
-    +actualizarProgreso(ProgresoMision, ContextoDonacion): void
-    +seCumplio(ProgresoMision): Boolean
-    -categoriaYaEsta(ContextoDonacion): Boolean
-    -getCategoriasRequeridas(ContextoDonacion): List<String>
-}
-
-class RachaMision {
-    -mesesRachaNecesarios: int
-    +actualizarProgreso(ProgresoMision, ContextoDonacion): void
-    +seCumplio(ProgresoMision): Boolean
-    -existeDonacionMesPasado(ContextoDonacion): Boolean
-    -fechasDonacionesPasadas(ContextoDonacion): List<LocalDate>
-}
-
-class ProgresoMision {
-    -acumulado: int
-    +sumarProgreso(): void
-    +getAcumulado(): int
+class Categoria {
+    - id: long
+    - orden: int
+    - nombre: String
+    - misiones: List<Mision>
 }
 
 class Mision {
-    -id: Long
-    -nombre: String
-    -condicionMision: CondicionMision
+    - id: long
+    - nombre: String
+    - condicionMision: CondicionMision
 }
 
-class Categoria {
-    -id: Long
-    -nombre: String
-    -orden: int
-    -misiones: List<Mision>
+interface CondicionMision {
+    + seCumplio(progreso: ProgresoMision): boolean
+    + actualizarProgreso(progreso: ProgresoMision, contexto: ContextoDonacion)
+}
+
+class CompletitudMision implements CondicionMision {
+    - categoriasRequeridas: int
+}
+
+class HabilDonadorMision implements CondicionMision {
+    - cantidadBienesRequeridos: int
+}
+
+class RachaMision implements CondicionMision {
+    - mesesRachaNecesarios: int
+}
+
+class ProgresoMision {
+    - acumulado: int
+    + sumarProgreso()
+    + setAcumulado(acumulado: int)
+    + getAcumulado(): int
 }
 
 class Donante {
-    -idDonante: Long
-    -nombreDonante: String
-    -categoriaActual: Categoria
-    -misionesCompletadasEnCategoria: int
-    -progresoActual: ProgresoMision
-    -insignias: List<Insignia>
-    -observadoresInsignias: List<ObservadorInsignias>
-    +getMisionActual(): Mision
-    +completarMisionActual(): void
-    +subirCategoria(Categoria): void
-    +completoTodasLasMisiones(): Boolean
-    +{static} nuevo(Long, String, Categoria): Donante
+    - idDonante: long
+    - nombreDonante: String
+    - misionesCompletadasEnCategoria: int
+    - contacto: String
+    - medioContacto: String
+    + getMisionActual(): Mision
+    + completarMisionActual()
+    + subirCategoria(categoria: Categoria)
+    + completoTodasLasMisiones(): boolean
+    + agregarObservador(observador: ObservadorInsignia)
 }
 
 class Insignia {
-    -mision: Mision
-    -visible: boolean
+    - mision: Mision
 }
 
 class Donacion {
-    -id: Long
-    -donanteId: Long
-    -cantidadBienes: int
-    -categoria: String
-    -fecha: LocalDate
+    - id: Long
+    - donanteId: Long
+    - cantidadBienes: int
+    - categoria: String
+    - fecha: LocalDate
 }
 
 class ContextoDonacion {
-    -donacionActual: Donacion
-    -historialDonante: List<Donacion>
+    - donacionActual: Donacion
+    - historialDonante: List<Donacion>
 }
 
-class ObservadorInsignias{
+interface ObservadorInsignia {
+    + serNotificadoDe(datos: DatosObservador)
 }
 
-CondicionMision <|.. HabilDonadorMision
-CondicionMision <|.. CompletitudMision
-CondicionMision <|.. RachaMision
+class DatosObservador {
+    - idDonante: Long
+    - nombreDonante: String
+    - insignia: Insignia
+    - contacto: String
+    - medio: String
+}
 
+class ObservadorN8n implements ObservadorInsignia {
+    - WEBHOOK_URL: String
+    + serNotificadoDe(datos: DatosObservador)
+}
+
+class ObservadorNotificacion implements ObservadorInsignia {
+    + serNotificadoDe(datos: DatosObservador)
+}
+
+class NotificacionServiceAdapter {
+    + enviarNotificacion(request)
+}
+
+Categoria "1" *-- "many" Mision
 Mision --> CondicionMision
-Categoria "1" *-- "1..*" Mision
-
-Donante --> Categoria
-Donante *-- ProgresoMision
-Donante *-- ObservadorInsignias
-Donante "1" *-- "0..*" Insignia
-
-
 Insignia --> Mision
-
+Donante "1" *-- "1" ProgresoMision
+Donante "1" *-- "1" Categoria
+Donante "1" *--  Insignia
+Donante "1" o-- ObservadorInsignia
 ContextoDonacion --> Donacion
-CondicionMision ..> ProgresoMision
-CondicionMision ..> ContextoDonacion
+DatosObservador --> Insignia
+ObservadorNotificacion --> NotificacionServiceAdapter
 
 @enduml
