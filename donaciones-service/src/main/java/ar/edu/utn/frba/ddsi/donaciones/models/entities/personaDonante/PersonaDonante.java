@@ -8,6 +8,7 @@ import ar.edu.utn.frba.ddsi.common.contacto.Contactable;
 import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
 
+import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 import lombok.Getter;
 import lombok.Setter;
@@ -33,6 +34,7 @@ public class PersonaDonante implements Contactable {
     private List<MedioDeContacto> mediosDeContacto;
     private MedioDeContacto medioPredeterminado;
     private List<Representante> representantes;
+    private LocalDateTime ultimaActividad;
 
     public PersonaDonante(Long id, String nombre, LocalDate fechaDeNacimiento,
       TipoDocumento tipoDocumento, String documento, String direccion, Genero genero, String razonSocial,
@@ -53,6 +55,7 @@ public class PersonaDonante implements Contactable {
         this.mediosDeContacto = new ArrayList<>();
         this.mediosDeContacto.add(medioPredeterminado);
         this.representantes = new ArrayList<>();
+        this.ultimaActividad=LocalDateTime.now();
     }
 
 

@@ -4,6 +4,7 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Tipo
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface DonanteRepository {
@@ -17,4 +18,8 @@ public interface DonanteRepository {
     Optional<PersonaDonante> findByEmail(String email);
 
     Optional<PersonaDonante> findByIdentificacion(TipoPersona tipoPersona, TipoDocumento tipoDocumento, String documento);
+
+    List<PersonaDonante> findAll();
+
+    List<PersonaDonante> findInactivos(int dias);
 }

@@ -6,6 +6,8 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Tipo
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
 
+import java.time.LocalDateTime;
+
 public class DonanteFactory {
 
     public static PersonaDonante crearNuevoDonante(DatosRecibidosDonante dto) {
@@ -56,7 +58,7 @@ public class DonanteFactory {
                 }
             }
         }
-
+        donante.setUltimaActividad(LocalDateTime.now());
         return donante;
     }
 }

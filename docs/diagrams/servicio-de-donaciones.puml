@@ -108,6 +108,7 @@ class PersonaDonante implements Contactable {
     - mediosDeContacto: List<MedioDeContacto>
     - medioPredeterminado: MedioDeContacto
     - representantes: List<Representante>
+    - ultimaActividad: LocalDateTime
     --
     + agregarMedio(nuevoMedio: MedioDeContacto) : void
     + agregarRepresentante(nuevoRepresentante: Representante) : void

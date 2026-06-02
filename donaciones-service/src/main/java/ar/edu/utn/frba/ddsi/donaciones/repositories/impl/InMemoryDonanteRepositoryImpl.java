@@ -7,6 +7,7 @@ import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
 import ar.edu.utn.frba.ddsi.donaciones.utils.GeneradorIdSecuencial;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -58,5 +59,18 @@ public class InMemoryDonanteRepositoryImpl implements DonanteRepository {
                         p.getTipoDocumento() == tipoDocumento && // <-- Comparación directa y segura con ==
                         documento.equals(p.getDocumento()))
                 .findFirst();
+    }
+
+    @Override
+    public List<PersonaDonante> findAll() {
+        return new ArrayList<>(dbPersonasDonantes);
+    }
+
+    @Override
+    public List<PersonaDonante> findInactivos(int dias) {
+        LocalDateTime fechaLimite = LocalDateTime.now().minusDays(dias);
+        return dbPersonasDonantes.stream()
+                .filter(d -> d.getUltimaActividad() == null || d.getUltimaActividad().isBefore(fechaLimite))
+                .toList();
     }
 }

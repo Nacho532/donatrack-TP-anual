@@ -6,6 +6,7 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndepend
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
 
+import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorDonaciones;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.NecesidadRepository;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.PropuestaAsignacionRepository;
@@ -24,13 +25,14 @@ public class AsignacionService {
     private final List<AlgoritmoAsignacion> algoritmos;
     private final PropuestaAsignacionRepository propuestaRepo;
     private final DonacionRepository donacionRepo;
+    private final List<ObservadorDonaciones> observadores;
 
-
-    public AsignacionService(NecesidadRepository necesidadRepo, List<AlgoritmoAsignacion> algoritmos, PropuestaAsignacionRepository propuestaRepo, DonacionRepository donacionRepo) {
+    public AsignacionService(NecesidadRepository necesidadRepo, List<AlgoritmoAsignacion> algoritmos, PropuestaAsignacionRepository propuestaRepo, DonacionRepository donacionRepo, List<ObservadorDonaciones> observadores) {
         this.necesidadRepo = necesidadRepo;
         this.algoritmos = algoritmos;
         this.propuestaRepo = propuestaRepo;
         this.donacionRepo = donacionRepo;
+        this.observadores = observadores;
     }
     public ResultadoAsignacion ejecutar(DonacionIndependiente donacion){
 
@@ -80,6 +82,7 @@ public class AsignacionService {
         );
         donacionRepo.save(donacionFinal);
 
-        //TODO NOTIFICAR
+        // Notificacion
+        observadores.forEach(o -> o.donacionAsignada(donacionFinal, necesidadFinal));
     }
 }

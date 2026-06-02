@@ -12,6 +12,7 @@ import ar.edu.utn.frba.ddsi.donaciones.services.DonacionService;
 import ar.edu.utn.frba.ddsi.donaciones.services.SegmentadorDonacionesService;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 
@@ -100,6 +101,8 @@ public class DonacionServiceImpl implements DonacionService {
     public DonacionesResponse registrarDonacion(DatosRecibidosDonaciones request) {
         // 1. Verificar si existe el donante (si no existe, lanza 404 de forma automática)
         PersonaDonante personaDonante = getDonanteOrThrow(request.donanteId());
+        personaDonante.setUltimaActividad(LocalDateTime.now());
+        donanteRepository.save(personaDonante);
 
         List<DonacionIndependiente> donacionesSegmentadas = segmentadorService.segmentar(request.bienes(), personaDonante);
         for (DonacionIndependiente donacionIndependiente : donacionesSegmentadas) {
