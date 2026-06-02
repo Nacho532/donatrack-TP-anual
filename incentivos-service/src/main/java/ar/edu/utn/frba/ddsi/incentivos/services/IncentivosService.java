@@ -9,6 +9,7 @@ import ar.edu.utn.frba.ddsi.incentivos.models.donantes.Insignia;
 import ar.edu.utn.frba.ddsi.incentivos.models.misiones.Mision;
 import ar.edu.utn.frba.ddsi.incentivos.models.misiones.MisionCompletada;
 import ar.edu.utn.frba.ddsi.incentivos.models.observers.Impl.ObservadorN8n;
+import ar.edu.utn.frba.ddsi.incentivos.models.observers.Impl.ObservadorNotificacion;
 import ar.edu.utn.frba.ddsi.incentivos.models.observers.ObservadorInsignia;
 import ar.edu.utn.frba.ddsi.incentivos.repositories.CategoriaRepository;
 import ar.edu.utn.frba.ddsi.incentivos.repositories.DonacionRepository;
@@ -30,6 +31,7 @@ public class IncentivosService {
     private MisionCompletadaRepository misionCompletadaRepository;
 
     private ObservadorN8n observadorN8n;
+    private ObservadorNotificacion observadorNotificacion;
 
     public void agregarDonacion(CrearDonacionRequest dto){
         Donante donanteEncontrado = donanteRepository
@@ -63,6 +65,7 @@ public class IncentivosService {
                 ,dto.medio(),
                 primerCategoria);
         nuevo.agregarObservador(observadorN8n);
+        nuevo.agregarObservador(observadorNotificacion);
         return nuevo;
     }
 
