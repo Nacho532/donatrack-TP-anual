@@ -13,7 +13,7 @@ import java.util.List;
 public class InactividadScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(InactividadScheduler.class);
-    private static final int DIAS_INACTIVIDAD = 20;
+    private static final int DIAS_INACTIVIDAD = 0;
 
     private final DonanteRepository donanteRepo;
     private final List<ObservadorDonaciones> observadores;
@@ -24,13 +24,12 @@ public class InactividadScheduler {
         this.observadores = observadores;
     }
 
-    @Scheduled(cron = "0 0 8 * * *")
+    @Scheduled(cron = "* * 8 * * *")
     public void detectarDonantesInactivos() {
-        log.info("Detectando donantes inactivos (>{} días)", DIAS_INACTIVIDAD);
 
+        log.info("Detectando donantes inactivos (>{} días)", DIAS_INACTIVIDAD);
         donanteRepo.findInactivos(DIAS_INACTIVIDAD)
                 .forEach(donante -> observadores.forEach(o -> o.donanteInactivo(donante)));
-
         log.info("Detección de donantes inactivos finalizada");
     }
 }

@@ -257,8 +257,9 @@ class AsignacionService {
 }
 
 class AsignacionController <<RestController>> {
-    + ejecutar(donacionId: Long) : ResponseEntity<ResultadoAsignacion>
-    + ranking(donacionId: Long) : ResponseEntity<ResultadoAsignacion>
+    + generarAsignaciones(donacionId: Long) : ResponseEntity<ResultadoAsignacion>
+    + obtenerAsignaciones(donacionId: Long) : ResponseEntity<ResultadoAsignacion>
+    + confirmarAsignacion(donacionId: Long, necesidadId: Long) : ResponseEntity<String>
 }
 
 class AsignacionScheduler <<Scheduler>> {

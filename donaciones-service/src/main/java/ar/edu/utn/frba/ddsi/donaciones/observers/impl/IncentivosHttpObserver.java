@@ -36,7 +36,9 @@ public class IncentivosHttpObserver implements ObservadorRegistroDonacion {
                 donante.getId(),
                 (int) donacion.getCantidadTotal(),
                 donacion.getSubcategoria().getNombre(),
-                LocalDate.now()
+                LocalDate.now(),
+                donante.getMedioPredeterminado().getContacto(),
+                donante.getMedioPredeterminado().getMedio()
         );
 
         try {

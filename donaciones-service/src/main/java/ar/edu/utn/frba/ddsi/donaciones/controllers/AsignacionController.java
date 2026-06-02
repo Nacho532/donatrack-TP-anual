@@ -1,6 +1,5 @@
 package ar.edu.utn.frba.ddsi.donaciones.controllers;
 
-import ar.edu.utn.frba.ddsi.donaciones.dto.ConfirmacionDTO;
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoResponse;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.services.asignacion.AsignacionService;
@@ -16,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/donaciones-service/asignaciones")
+@RequestMapping("/donaciones-service/donaciones/{donacionId}/asignaciones")
 public class AsignacionController {
     private final AsignacionService asignacionService;
     private final DonacionRepository donacionRepo;
@@ -26,28 +25,31 @@ public class AsignacionController {
         this.donacionRepo = donacionRepo;
     }
 
-    @PostMapping("/ejecutar/{donacionId}")
-    public ResponseEntity<?> ejecutar(
-            @PathVariable Long donacionId){
+    @PostMapping
+    public ResponseEntity<?> generarAsignaciones(@PathVariable Long donacionId) {
         DonacionIndependiente donacion = donacionRepo.findById(donacionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La donación no existe"));
 
         ResultadoAsignacion resultadoOriginal = asignacionService.ejecutar(donacion);
-        return ResponseEntity.ok(mapearRespuesta(resultadoOriginal));
+        return ResponseEntity.status(HttpStatus.CREATED).body(mapearRespuesta(resultadoOriginal));
     }
-    @GetMapping("/ranking/{donacionId}")
-    public  ResponseEntity<?> ranking(@PathVariable Long donacionId) {
+
+    @GetMapping
+    public ResponseEntity<?> obtenerAsignaciones(@PathVariable Long donacionId) {
         ResultadoAsignacion resultado = asignacionService.obtenerRankingGuardado(donacionId);
 
-        if(resultado==null) {
-            return  ResponseEntity.notFound().build();
+        if(resultado == null) {
+            return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(mapearRespuesta(resultado));
     }
-    @PostMapping("/confirmar")
-    public ResponseEntity<String> confirmar(@RequestBody ConfirmacionDTO confirmacion){
-        asignacionService.confirmarAsignacion(confirmacion.donacionId(), confirmacion.necesidadId());
-        return ResponseEntity.ok("Asignacion confirmada exitosamente.");
+
+    @PutMapping("/{necesidadId}")
+    public ResponseEntity<String> confirmarAsignacion(
+            @PathVariable Long donacionId,
+            @PathVariable Long necesidadId) {
+        asignacionService.confirmarAsignacion(donacionId, necesidadId);
+        return ResponseEntity.ok("Asignación confirmada exitosamente.");
     }
 
 
