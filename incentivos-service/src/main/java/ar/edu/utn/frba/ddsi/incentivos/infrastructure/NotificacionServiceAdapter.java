@@ -9,12 +9,11 @@ import org.springframework.web.client.RestClient;
 public class NotificacionServiceAdapter {
 
   private final RestClient restClient;
-
   @Value("${notificaciones.url}")
   private String url;
 
-  public NotificacionServiceAdapter(RestClient restClient) {
-    this.restClient = restClient;
+  public NotificacionServiceAdapter() {
+    this.restClient = RestClient.create();
   }
 
   public void enviarNotificacion(NotificacionRequest request) {
