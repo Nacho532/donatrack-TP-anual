@@ -6,6 +6,7 @@ import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
+import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonacionService;
@@ -22,16 +23,19 @@ public class DonacionServiceImpl implements DonacionService {
     private final DonanteRepository donanteRepository;
     private final DonacionRepository donacionRepository;
     private final SegmentadorDonacionesService segmentadorService;
+    private final List<ObservadorRegistroDonacion> observadoresRegistro;
 
     // Inyección por constructor
     public DonacionServiceImpl(
             DonanteRepository donanteRepository,
             SegmentadorDonacionesService segmentadorService,
-            DonacionRepository donacionRepository
+            DonacionRepository donacionRepository,
+            List<ObservadorRegistroDonacion> observadoresRegistro
     ) {
         this.donanteRepository = donanteRepository;
         this.segmentadorService = segmentadorService;
         this.donacionRepository = donacionRepository;
+        this.observadoresRegistro = observadoresRegistro;
     }
 
     private PersonaDonante getDonanteOrThrow( Long donanteId ){
@@ -107,6 +111,8 @@ public class DonacionServiceImpl implements DonacionService {
         List<DonacionIndependiente> donacionesSegmentadas = segmentadorService.segmentar(request.bienes(), personaDonante);
         for (DonacionIndependiente donacionIndependiente : donacionesSegmentadas) {
             donacionRepository.save(donacionIndependiente);
+            // Enviar peticion a incentivos
+            observadoresRegistro.forEach(o -> o.donacionRegistrada(personaDonante, donacionIndependiente));
         }
 
         // 4. El director construye y retorna la respuesta final
