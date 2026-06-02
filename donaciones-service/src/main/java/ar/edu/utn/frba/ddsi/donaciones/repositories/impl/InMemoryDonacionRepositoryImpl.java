@@ -61,6 +61,8 @@ public class InMemoryDonacionRepositoryImpl implements DonacionRepository {
 
     @Override
     public List<DonacionIndependiente> findByEstado(EstadoDonacion estado) {
-        return List.of();
+        return dbDonaciones.stream()
+                .filter(d -> d.getEstado() == estado)
+                .toList();
     }
 }
