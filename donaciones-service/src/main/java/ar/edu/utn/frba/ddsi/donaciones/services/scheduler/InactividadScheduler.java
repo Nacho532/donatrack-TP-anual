@@ -13,7 +13,7 @@ import java.util.List;
 public class InactividadScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(InactividadScheduler.class);
-    private static final int DIAS_INACTIVIDAD = 0;
+    private static final int DIAS_INACTIVIDAD = 20;
 
     private final DonanteRepository donanteRepo;
     private final List<ObservadorDonaciones> observadores;
