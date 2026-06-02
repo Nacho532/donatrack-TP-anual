@@ -13,7 +13,7 @@ import java.util.Map;
 public class ObservadorN8n implements ObservadorInsignia {
 
     private final RestTemplate restTemplate = new RestTemplate();
-    private final String WEBHOOK_URL = "http://localhost:5678/webhook-test/nueva-insignia";
+    private final String WEBHOOK_URL = "http://localhost:5678/webhook/nueva-insignia";
 
     @Override
     public void serNotificadoDe(String nombre, Insignia insignia) {

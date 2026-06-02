@@ -36,8 +36,6 @@ public class IncentivosService {
                 .buscarPorId(dto.donanteId())
                 .orElseGet(() -> crearNuevoDonante(dto));
 
-        donanteEncontrado.agregarObservador(observadorN8n);
-
         Donacion nuevaDonacion =
                 new Donacion(dto.idDonacion(),
                         dto.donanteId(),dto.cantidadBienes()
@@ -60,7 +58,9 @@ public class IncentivosService {
 
     private Donante crearNuevoDonante(CrearDonacionRequest dto) {
         Categoria primerCategoria = categoriaRepository.buscarPorOrden(1);
-        return Donante.nuevo(dto.donanteId(),dto.nombre(),primerCategoria);
+        Donante nuevo = Donante.nuevo(dto.donanteId(),dto.nombre(),primerCategoria);
+        nuevo.agregarObservador(observadorN8n);
+        return nuevo;
     }
 
     private ContextoDonacion crearContextoActual(long id,Donacion donacionActual){
