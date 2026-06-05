@@ -23,31 +23,18 @@ public class PrioridadSubAtendidos implements AlgoritmoAsignacion{
         this.donacionRepo = donacionRepo;
     }
 
-
     @Override
-    public Map<Necesidad, Double> puntuar(DonacionIndependiente donacion, List<Necesidad> necesidades) {
-        Map<Necesidad, Double> puntajes = new HashMap<>();
+    public double puntuar(DonacionIndependiente donacion, Necesidad necesidad) {
 
         LocalDateTime haceUnTrimestre = LocalDateTime.now().minusMonths(3);
-        Map<Long, Long> donacionesPorEntidad = donacionRepo.countDonacionesEntregadasPorEntidadDesde(haceUnTrimestre);
+        Long entidadId = necesidad.getEntidad().getId();
 
-        for (Necesidad necesidad : necesidades) {
-            Long entidadId = necesidad.getEntidad().getId();
-            Long cantDonacionesTrimestre = donacionesPorEntidad.getOrDefault(entidadId, 0L);
+        long cantDonacionesTrimestre = donacionRepo. countDonacionesEntregadasAEntidadDesde(entidadId, haceUnTrimestre);
 
-            double puntajeFinal;
+        if(cantDonacionesTrimestre == 0) return 1.0;
 
-            if (cantDonacionesTrimestre == 0) {
-                puntajeFinal = 1.0;
-            } else {
-                puntajeFinal = 1.0 / (factorSuavizado * cantDonacionesTrimestre);
-                puntajeFinal = Math.min(puntajeFinal, 1.0);
-            }
-
-            puntajes.put(necesidad, puntajeFinal);
-        }
-
-        return puntajes;
+        double puntajeFinal = 1.0 / (factorSuavizado*cantDonacionesTrimestre);
+        return Math.min(puntajeFinal, 1.0);
     }
 }
 

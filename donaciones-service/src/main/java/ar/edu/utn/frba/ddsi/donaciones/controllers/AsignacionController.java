@@ -55,13 +55,9 @@ public class AsignacionController {
 
     @PostMapping("/asignaciones-masivas")
     public ResponseEntity<String> generarAsignaciones() {
-        List<DonacionIndependiente> donaciones = donacionRepo.findByEstado(EstadoDonacion.EN_DEPOSITO);
 
-        int donacionesProcesadas=0;
-        for(DonacionIndependiente donacion: donaciones){
-            asignacionService.ejecutar(donacion);
-            donacionesProcesadas++;
-        }
+        int donacionesProcesadas = asignacionService.procesarLoteDonacionesMasivo();
+
         return ResponseEntity.ok("Ejecucion a demanda finalizada. Se procesaron: " + donacionesProcesadas + " donaciones." );
     }
 

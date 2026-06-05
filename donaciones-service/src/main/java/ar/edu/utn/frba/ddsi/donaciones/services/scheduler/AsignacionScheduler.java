@@ -11,17 +11,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class AsignacionScheduler {
     private final AsignacionService asignacionService;
-    private final DonacionRepository donacionRepo;
 
-    public AsignacionScheduler(AsignacionService asignacionService, DonacionRepository donacionRepo) {
+    public AsignacionScheduler(AsignacionService asignacionService) {
         this.asignacionService = asignacionService;
-        this.donacionRepo = donacionRepo;
-
     }
 
     @Scheduled(cron = "0 0 3 * * *")
     public void ejecutarMatchmaking(){
-        donacionRepo.findByEstado(EstadoDonacion.EN_DEPOSITO)
-                .forEach(asignacionService::ejecutar);
+        int procesadas = asignacionService.procesarLoteDonacionesMasivo();
+        System.out.println(("Cron 3 AM finalizado. Donaciones Procesadas: " + procesadas));
     }
+
 }

@@ -179,6 +179,8 @@ class DonacionIndependiente {
     - List<HistorialDonacion> historial
     - List<Bien> bienesAsociados
     - PersonaDonante donante
+    - Necesidad necesidadConfirmada
+    - LocalDateTime fechaAsignacion;
     + agregarBien(Bien bien) void
     + cambiarEstado(EstadoDonacion nuevoEstado, String motivo, String usuarioResponsable) void
 }
@@ -234,13 +236,13 @@ class ResultadoAsignacion {
 }
 
 interface AlgoritmoAsignacion <<Strategy>> {
-    + puntuar(donacion: DonacionIndependiente, necesidades: List<Necesidad>) : Map<Necesidad, Double>
+    + puntuar(DonacionIndependiente donacion, Necesidad necesidad): double
 }
 class CompatibilidadSemantica implements AlgoritmoAsignacion {
     - pesoTextual: double
     - pesoVolumen: double
     - pesoTipo: double
-    + puntuar(donacion: DonacionIndependiente, necesidades: List<Necesidad>) : Map<Necesidad, Double>
+    + puntuar(DonacionIndependiente donacion, Necesidad necesidad): double
     - calcularSimilitudTextual(desc1: String, desc2: String): double
     - LevenshteinDistance(s1: String, s2: String): int
     - calcularCoberturaVolumen(cantDonada: double, cantRequerida: double): double
@@ -248,18 +250,24 @@ class CompatibilidadSemantica implements AlgoritmoAsignacion {
 
 class PrioridadSubAtendidos implements AlgoritmoAsignacion {
     - factorSuavizado: double
-    + puntuar(donacion: DonacionIndependiente, necesidades: List<Necesidad>) : Map<Necesidad, Double>
+    + puntuar(DonacionIndependiente donacion, Necesidad necesidad): double
+
 }
 
 class AsignacionService {
     + ejecutar(donacion: DonacionIndependiente) : ResultadoAsignacion
     + obtenerRankingGuardado(donacionId: Long) : ResultadoAsignacion
+    + generarRanking(AlgoritmoAsignacion algoritmo, DonacionIndependiente donacion, List<Necesidad> necesidadesFiltradas, int limite) : List<Necesidad>
+    + confirmarAsignacion(Long donacionId, long necesidadId): void
+    + procesarLoteDonacionesMasivo() : int
 }
 
 class AsignacionController <<RestController>> {
-    + generarAsignaciones(donacionId: Long) : ResponseEntity<ResultadoAsignacion>
+    + generarAsignacionesIndividuales(donacionId: Long) : ResponseEntity<ResultadoAsignacion>
     + obtenerAsignaciones(donacionId: Long) : ResponseEntity<ResultadoAsignacion>
     + confirmarAsignacion(donacionId: Long, necesidadId: Long) : ResponseEntity<String>
+    + generarAsignaciones() : ResponseEntity<String>
+    - mapearRespuestar(ResultadoAsignacion resultadoAsignacion) : Map<String, Object>
 }
 
 class AsignacionScheduler <<Scheduler>> {
@@ -302,6 +310,7 @@ CargaDonacion "1" --> "*" DonacionIndependiente
 
 Subcategoria "*" *-- "1" Categoria : pertenece
 DonacionIndependiente "1" --> "1" Subcategoria : pertenece a
+DonacionIndependiente "*" --> "0..1" Necesidad : necesidadConfirmada
 
 ' ============================================
 ' RELACIONES - BENEFICIARIOS

@@ -24,27 +24,21 @@ public class CompatibilidadSemantica implements AlgoritmoAsignacion{
     private double pesoTipo;
 
     @Override
-    public Map<Necesidad, Double> puntuar(DonacionIndependiente donacion, List<Necesidad> necesidades) {
-        Map<Necesidad, Double> puntajes = new HashMap<>();
-        
+    public double puntuar(DonacionIndependiente donacion, Necesidad necesidad) {
+
         String descDonacion = donacion.getSubcategoria().getDescripcion();
-        double cantDonada = donacion.getCantidadTotal();
+        double cantDonacion = donacion.getCantidadTotal();
 
-        for (Necesidad necesidad : necesidades) {
+        String descNecesidad = necesidad.getDescripcion();
+        double cantNecesidad = necesidad.getCantidadRequerida().getValor().doubleValue();
 
-            double cantRequerida = necesidad.getCantidadRequerida().getValor().doubleValue();
+        double x1 = calcularSimilitudTextual(descDonacion, descNecesidad);
+        double x2 = calcularCoberturaVolumen(cantDonacion, cantNecesidad);
+        double x3 = (necesidad.getTipo() == TipoNecesidad.EXTRAORDINARIA) ? 1.0 : 0.5;
 
-            double x1 = calcularSimilitudTextual(descDonacion, necesidad.getDescripcion());
-            double x2 = calcularCoberturaVolumen(cantDonada, cantRequerida);
-            double x3 = (necesidad.getTipo() == TipoNecesidad.EXTRAORDINARIA) ? 1.0 : 0.5;
-
-            double puntajeFinal = (pesoTextual * x1 * x1) + (pesoVolumen * x2) + (pesoTipo * x3);
-
-            puntajes.put(necesidad, puntajeFinal);
-        }
-
-        return puntajes;
+        return (pesoTextual * x1 * x1) + (pesoVolumen * x2) + (pesoTipo * x3);
     }
+
 
     private double calcularSimilitudTextual(String descDonacion, String descNecesidad) {
         if (descDonacion == null) descDonacion = "";
@@ -88,6 +82,7 @@ public class CompatibilidadSemantica implements AlgoritmoAsignacion{
 
         return (ratio <= 1.0) ? ratio : (1.0 / ratio);
     }
+
 
 
 }

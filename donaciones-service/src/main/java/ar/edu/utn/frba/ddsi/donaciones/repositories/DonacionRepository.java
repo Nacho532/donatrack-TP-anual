@@ -16,6 +16,8 @@ public interface DonacionRepository {
     void delete(DonacionIndependiente donacionIndependiente);
     List<DonacionIndependiente> findAll();
 
-    Map<Long, Long> countDonacionesEntregadasPorEntidadDesde(LocalDateTime desde);
+
     List<DonacionIndependiente> findByEstado(EstadoDonacion estado);
+
+    long countDonacionesEntregadasAEntidadDesde(Long entidadId, LocalDateTime haceUnTrimestre);
 }

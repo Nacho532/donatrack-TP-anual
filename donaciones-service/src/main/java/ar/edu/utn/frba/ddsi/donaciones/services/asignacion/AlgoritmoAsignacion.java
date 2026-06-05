@@ -9,5 +9,5 @@ import java.util.List;
 import java.util.Map;
 
 public interface AlgoritmoAsignacion {
-    Map<Necesidad, Double> puntuar(DonacionIndependiente donacion, List<Necesidad> necesidades);
+    double puntuar(DonacionIndependiente donacion, Necesidad necesidad);
 }

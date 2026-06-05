@@ -54,15 +54,21 @@ public class InMemoryDonacionRepositoryImpl implements DonacionRepository {
         return new ArrayList<>(dbDonaciones);
     }
 
-    @Override
-    public Map<Long, Long> countDonacionesEntregadasPorEntidadDesde(LocalDateTime desde) {
-        return Map.of();
-    }
 
     @Override
     public List<DonacionIndependiente> findByEstado(EstadoDonacion estado) {
         return dbDonaciones.stream()
                 .filter(d -> d.getEstado() == estado)
                 .toList();
+    }
+
+    @Override
+    public long countDonacionesEntregadasAEntidadDesde(Long entidadId, LocalDateTime haceUnTrimestre) {
+        return dbDonaciones.stream()
+                .filter((d-> d.getEstado() == EstadoDonacion.ASIGNADA))
+                .filter(d->d.getNecesidadConfirmada()!= null &&
+                        d.getNecesidadConfirmada().getEntidad().getId().equals(entidadId))
+                .filter(d->d.getFechaAsignacion().isAfter(haceUnTrimestre))
+                .count();
     }
 }
