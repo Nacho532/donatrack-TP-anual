@@ -1,31 +1,29 @@
-package ar.edu.utn.frba.ddsi.notificaciones.infrastructure;
+package ar.edu.utn.frba.ddsi.notificaciones.infrastructure.adapters;
 
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailSendException;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
-@Component
-public class EmailClient {
-
+@Component("springMailAdapter")
+public class SpringMailAdapter implements MensajeriaCliente{
   private final JavaMailSender mailSender;
   private final TemplateEngine templateEngine;
 
   @Value("${spring.mail.username}")
   private String remitente;
 
-  public EmailClient(JavaMailSender mailSender, TemplateEngine templateEngine) {
+  public SpringMailAdapter(JavaMailSender mailSender, TemplateEngine templateEngine) {
     this.mailSender = mailSender;
     this.templateEngine = templateEngine;
   }
 
-  public void enviarEmail(String destinatario, String asunto, String texto) {
+  public void enviar(String destinatario, String asunto, String texto) {
     try {
       Context context = new Context();
       context.setVariable("asunto", asunto);
