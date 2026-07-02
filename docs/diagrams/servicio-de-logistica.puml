@@ -61,6 +61,8 @@ class Camion {
     - ubicacionActual: UbicacionCamion
     - historialUbicaciones: List<UbicacionCamion>
     + estaDisponible() : boolean
+    + iniciarViaje() : void
+    + finalizarViaje() : void
     + actualizarUbicacion(nuevaUbicacion: UbicacionCamion) : void
 }
 
@@ -81,6 +83,7 @@ class Ruta {
     - fecha: LocalDate
     - estado: EstadoRuta
     - entregas: List<Entrega>
+    + agregarEntrega(entrega: Entrega) : void
     + iniciar(chofer: String) : void
     + finalizar() : void
     + calcularAvance() : double

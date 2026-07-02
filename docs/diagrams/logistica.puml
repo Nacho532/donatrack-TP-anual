@@ -1,0 +1,86 @@
+@startuml
+
+
+class LogisticaService  {
+  - rutaRepository: RutaRepository
+  + obtenerRuta(idRuta: UUID): Ruta
+  + planificarRutasJornada(): void
+}
+
+interface RutaRepository  {
+  + buscarPorId(id: UUID): Ruta
+  + buscarRutaActivaPorChofer(legajoChofer: String): Ruta
+  + guardar(ruta: Ruta): void
+}
+
+class Camion {
+  - patente: String
+  - capacidadVolumenM3: Double
+  - alturaM: Double
+  - capacidadCargaKg: Double
+}
+
+class Chofer {
+  - legajo: String
+  - nombreCompleto: String
+  - telefonoContacto: String
+}
+
+class Ruta {
+  - idRuta: UUID
+  - fechaPlanificada: Date
+  - estado: EstadoRuta
+  - camion: Camion
+  - chofer: Chofer
+  - paradas: List<Parada>
+  - historialUbicaciones: List<Ubicacion>
+  + iniciarRecorrido(): void
+  + registrarUbicacion(lat: Double, lng: Double, timestamp: DateTime): void
+}
+
+class Parada {
+  - orden: Integer
+  - direccionDestino: String
+  - idEntidadBeneficiaria: UUID
+  - entregas: List<Entrega>
+}
+
+class Entrega {
+  - idDonacion: UUID
+  - estado: EstadoEntrega
+  - fotosRecepcion: List<String>
+  - motivoFallo: String
+  + confirmarRecepcion(fotos: List<String>): void
+  + marcarNoRecibida(motivo: String): void
+}
+
+class Ubicacion {
+  - latitud: Double
+  - longitud: Double
+  - timestamp: DateTime
+}
+
+enum EstadoEntrega {
+  PENDIENTE
+  EN_TRASLADO
+  ENTREGADA
+  NO_RECIBIDA
+}
+
+enum EstadoRuta {
+  PLANIFICADA
+  EN_CURSO
+  FINALIZADA
+}
+
+LogisticaService --> RutaRepository : usa
+LogisticaService ..> Ruta : consulta, opera y retorna
+
+Chofer "1" <-- "*" Ruta : es conducida por
+Camion "1" <-- "*" Ruta : es operada con
+Ruta "1" *-- "1..*" Parada : se compone de
+Parada "1" *-- "1..*" Entrega : agrupa
+Ruta "1" *-- "*" Ubicacion : registra historial en tiempo real
+Ruta -- EstadoRuta
+Entrega -- EstadoEntrega
+@enduml
