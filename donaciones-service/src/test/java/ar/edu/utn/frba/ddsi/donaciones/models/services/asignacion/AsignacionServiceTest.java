@@ -63,7 +63,8 @@ class AsignacionServiceTest {
         donacion.setSubcategoria(new Subcategoria("Fideos", "Paquete de fideos de tipo Tallarin"));
         donacion.setCantidadTotal(50.0);
         donacion.setUnidad(UNIDADES);
-        donacion.setEstado(EstadoDonacion.EN_DEPOSITO);
+        // La donación ya nace en EN_DEPOSITO por defecto (ver constructor de
+        // DonacionIndependiente); el estado ahora sólo cambia vía cambiarEstado(...).
 
         ResultadoAsignacion resultado = asignacionService.ejecutar(donacion);
 
@@ -80,7 +81,8 @@ class AsignacionServiceTest {
         donacion.setSubcategoria(new Subcategoria("Ropa", "Remera talle L"));
         donacion.setCantidadTotal(1.0);
         donacion.setUnidad(UNIDADES);
-        donacion.setEstado(EstadoDonacion.EN_DEPOSITO);
+        // La donación ya nace en EN_DEPOSITO por defecto (ver constructor de
+        // DonacionIndependiente); el estado ahora sólo cambia vía cambiarEstado(...).
 
 
         ResultadoAsignacion resultado = asignacionService.ejecutar(donacion);
@@ -116,7 +118,7 @@ class AsignacionServiceTest {
         donacionFideos.setSubcategoria(new Subcategoria("Fideos", "Cargamento de Fideos"));
         donacionFideos.setCantidadTotal(500.0);
         donacionFideos.setUnidad(UNIDADES);
-        donacionFideos.setEstado(EstadoDonacion.EN_DEPOSITO);
+        // Ídem: ya nace en EN_DEPOSITO por defecto.
 
         ResultadoAsignacion resultado = asignacionService1.ejecutar(donacionFideos);
 
@@ -190,7 +192,8 @@ class AsignacionServiceTest {
         donacion.setSubcategoria(new Subcategoria("Fideos", "Fideos Tallarines"));
         donacion.setCantidadTotal(50.0);
         donacion.setUnidad(UNIDADES);
-        donacion.setEstado(EstadoDonacion.EN_DEPOSITO);
+        // La donación ya nace en EN_DEPOSITO por defecto (ver constructor de
+        // DonacionIndependiente); el estado ahora sólo cambia vía cambiarEstado(...).
 
 
 

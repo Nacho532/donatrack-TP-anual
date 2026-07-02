@@ -2,10 +2,13 @@ package ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Bien;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.estados.EstadoDonacionState;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.estados.EstadoDonacionStates;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.UnidadMedida;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -25,7 +28,16 @@ public class DonacionIndependiente {
     private Subcategoria subcategoria;
     private LocalDate fechaVencimiento;
     private Boolean esNuevo;
-    private EstadoDonacion estado;
+
+    // Patrón State: el estado actual es un objeto que sabe a qué otros
+    // estados puede pasar (ver paquete donacion.estados). Se excluye del
+    // @Getter/@Setter de Lombok a propósito: el ÚNICO camino para cambiar
+    // de estado es cambiarEstado(...), nunca un setter directo que se
+    // salte la validación de la transición.
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private EstadoDonacionState estadoActual;
+
     private List<HistorialDonacion> historial;
     private List<Bien> bienesAsociados = new ArrayList<>();
     private PersonaDonante donante;
@@ -33,7 +45,7 @@ public class DonacionIndependiente {
     private LocalDateTime fechaAsignacion;
 
     public DonacionIndependiente() {
-        this.estado = EstadoDonacion.EN_DEPOSITO;
+        this.estadoActual = EstadoDonacionStates.of(EstadoDonacion.EN_DEPOSITO);
         this.cantidadTotal = 0.0;
         this.historial = new ArrayList<>();
         this.historial.add(
@@ -44,6 +56,11 @@ public class DonacionIndependiente {
                         "Admin" //harcodeado, aqui debera ir un usuario en un futuro
                 )
         );
+    }
+
+    /** Etiqueta del estado actual (lo que siguen usando DTOs, repositorios y comparaciones). */
+    public EstadoDonacion getEstado() {
+        return estadoActual.getTipo();
     }
 
     public void agregarBien(Bien bien) {
@@ -59,8 +76,12 @@ public class DonacionIndependiente {
             throw new IllegalArgumentException("El usuario responsable debe ser proporcionado.");
         }
 
-        EstadoDonacion estadoAnterior = this.estado;
-        this.estado = nuevoEstado;
+        EstadoDonacion estadoAnterior = this.getEstado();
+
+        // La validación de si la transición es legal (Figura 2 del enunciado)
+        // queda delegada al propio objeto-estado: patrón State.
+        this.estadoActual = this.estadoActual.transicionar(nuevoEstado);
+
         this.historial.add(new HistorialDonacion(estadoAnterior, nuevoEstado, motivo, usuarioResponsable));
     }
 }
