@@ -21,8 +21,11 @@ enum EstadoDonacion {
     REGISTRADA
     EN_DEPOSITO
     ASIGNADA
-    EN_ENTREGA
+    LISTA_PARA_ENTREGAR
+    EN_TRASLADO
     ENTREGADA
+    ENTREGA_FALLIDA
+    VENCIDA
     CANCELADA
 }
 
@@ -125,13 +128,24 @@ class Representante {
 ' DOMAIN SERVICES
 ' ============================================
 
+class DonanteFactory <<Factory>> {
+    + {static} crearNuevoDonante(datos: DatosRecibidosDonante) : PersonaDonante
+}
 
+class DonanteImportService {
+    + importarDonantes(file: MultipartFile) : ImportacionDonantesResponse
+}
 
-class ImportadorCSVService {
-    + importar(archivoStream: InputStream) : List<PersonaDonante>
-    --
-    - procesarLinea(linea: String) : PersonaDonante
-    - validarDatos(datos: Map<String, String>) : boolean
+class SegmentadorDonacionesService {
+    + segmentar(bienes: List<BienInputDTO>, donante: PersonaDonante) : List<DonacionIndependiente>
+}
+
+class DonacionService {
+    + registrarDonacion(request: DatosRecibidosDonaciones) : DonacionesResponse
+    + obtenerTodas() : List<DonacionResumidaDTO>
+    + obtenerPorId(id: Long) : DonacionResumidaDTO
+    + actualizar(id: Long, actualizacion: DonacionIndependiente) : DonacionResumidaDTO
+    + actualizarParcial(id: Long, patchData: PatchDonacionDTO) : DonacionResumidaDTO
 }
 
 ' ============================================
@@ -175,12 +189,13 @@ class DonacionIndependiente {
     - Subcategoria subcategoria
     - LocalDate fechaVencimiento
     - Boolean esNuevo
-    - EstadoDonacion estado
+    - EstadoDonacionState estadoActual
     - List<HistorialDonacion> historial
     - List<Bien> bienesAsociados
     - PersonaDonante donante
     - Necesidad necesidadConfirmada
     - LocalDateTime fechaAsignacion;
+    + getEstado() : EstadoDonacion
     + agregarBien(Bien bien) void
     + cambiarEstado(EstadoDonacion nuevoEstado, String motivo, String usuarioResponsable) void
 }
@@ -199,6 +214,39 @@ class CargaDonacion {
     - LocalDate fechaRegistro
     - PersonaDonante donante
     - List<DonacionIndependiente> donacionesSegmentadas
+}
+
+' ============================================
+' PATRÓN STATE - TRANSICIONES DE ESTADO DE LA DONACIÓN
+' ============================================
+' Cada estado sabe a qué otros estados puede pasar (Figura 2 del enunciado).
+' DonacionIndependiente.cambiarEstado(...) delega la validación de la
+' transición en el objeto-estado actual, en vez de mutar el estado a ciegas.
+
+interface EstadoDonacionState <<State>> {
+    + getTipo() : EstadoDonacion
+    + transicionar(destino: EstadoDonacion) : EstadoDonacionState
+}
+
+abstract class EstadoDonacionStateBase implements EstadoDonacionState {
+    - tipo: EstadoDonacion
+    - transicionesPermitidas: Set<EstadoDonacion>
+    + getTipo() : EstadoDonacion
+    + transicionar(destino: EstadoDonacion) : EstadoDonacionState
+}
+
+class EstadoRegistrada extends EstadoDonacionStateBase
+class EstadoEnDeposito extends EstadoDonacionStateBase
+class EstadoAsignada extends EstadoDonacionStateBase
+class EstadoListaParaEntregar extends EstadoDonacionStateBase
+class EstadoEnTraslado extends EstadoDonacionStateBase
+class EstadoEntregada extends EstadoDonacionStateBase
+class EstadoEntregaFallida extends EstadoDonacionStateBase
+class EstadoVencida extends EstadoDonacionStateBase
+class EstadoCancelada extends EstadoDonacionStateBase
+
+class EstadoDonacionStates <<Factory>> {
+    + {static} of(tipo: EstadoDonacion) : EstadoDonacionState
 }
 
 ' ============================================
@@ -274,8 +322,26 @@ class AsignacionScheduler <<Scheduler>> {
     + ejecutarMatchmaking() : void
 }
 
+' ============================================
+' OBSERVER - EVENTOS DE DOMINIO
+' ============================================
+' Ambas interfaces desacoplan a quien genera el evento (DonacionService,
+' AsignacionService, InactividadScheduler) de quien reacciona a él
+' (Notificaciones, Incentivos, Logística). Los observers concretos que
+' implementan HTTP/colas son infraestructura y no se dibujan acá.
 
+interface ObservadorRegistroDonacion <<Observer>> {
+    + donacionRegistrada(donante: PersonaDonante, donacion: DonacionIndependiente) : void
+}
 
+interface ObservadorDonaciones <<Observer>> {
+    + donacionAsignada(donacion: DonacionIndependiente, necesidadAsignada: Necesidad) : void
+    + donanteInactivo(donante: PersonaDonante) : void
+}
+
+class InactividadScheduler <<Scheduler>> {
+    + detectarDonantesInactivos() : void
+}
 
 ' ============================================
 ' RELACIONES - VALUE OBJECTS
@@ -295,14 +361,19 @@ Bien "0..*" *-- "0..*" Foto : contiene
 ' RELACIONES - DONACIONES (AGREGADO)
 ' ============================================
 
-' DonacionIndependiente "1" --> "1" EstadoDonacion : estado
+DonacionIndependiente "1" o-- "1" EstadoDonacionState : estadoActual
 DonacionIndependiente "1" *-- "1..*" HistorialDonacion : registra
 DonacionIndependiente "1" *-- "1..*" Bien : contiene
-'DonacionIndependiente ..> EstadoDonacion : "use"
 'DonacionIndependiente ..> UnidadMedida : "use"
 CargaDonacion "1" --> "1" PersonaDonante
 CargaDonacion "1" --> "*" DonacionIndependiente
 'HistorialDonacion ..> EstadoDonacion : "use"
+
+' ============================================
+' RELACIONES - PATRÓN STATE
+' ============================================
+
+EstadoDonacionStateBase ..> EstadoDonacionStates : consulta siguiente estado
 
 ' ============================================
 ' RELACIONES - CATEGORÍAS
@@ -328,7 +399,11 @@ Necesidad "1" --> "1" Subcategoria : pertenece a
 ' DOMAIN SERVICES (RELACIONES)
 ' ============================================
 
-ImportadorCSVService ..> PersonaDonante : <<crea>>
+DonanteFactory ..> PersonaDonante : <<crea>>
+DonanteImportService ..> DonanteFactory : usa
+SegmentadorDonacionesService ..> DonacionIndependiente : <<crea>>
+DonacionService --> SegmentadorDonacionesService : usa
+DonacionService ..> DonacionIndependiente : gestiona (cambiarEstado)
 
 'PersonaDonante ..>  TipoPersona : <use>
 'PersonaDonante ..> TipoEntidad : <use>
@@ -346,4 +421,14 @@ AsignacionScheduler --> AsignacionService : delega
 
 
 ResultadoAsignacion --> "*" Necesidad : contiene
+
+' ============================================
+' RELACIONES - OBSERVER (EVENTOS DE DOMINIO)
+' ============================================
+
+DonacionService "1" o-- "1..*" ObservadorRegistroDonacion : notifica
+AsignacionService "1" o-- "1..*" ObservadorDonaciones : notifica
+InactividadScheduler "1" o-- "1..*" ObservadorDonaciones : notifica
+InactividadScheduler ..> PersonaDonante : detecta inactivos
+
 @enduml
