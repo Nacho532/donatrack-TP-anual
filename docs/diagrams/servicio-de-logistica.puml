@@ -1,22 +1,6 @@
 @startuml DominioServicioLogistica
 
 ' ============================================
-' DECISIONES DE DISEÑO (ver Justificaciones de Diseño - Entrega 3)
-' ============================================
-' - Monitoreo en tiempo real: se elige la Alternativa 2 (app móvil del chofer) en lugar de
-'   dispositivo GPS dedicado. El chofer ya debe usar una app para iniciar la ruta y confirmar
-'   el estado de las entregas, por lo que reportar la ubicación desde el mismo canal evita
-'   integrar hardware externo y un protocolo adicional (principio YAGNI, igual criterio que
-'   el usado para PersonaDonante/Necesidad en entregas anteriores).
-' - La integración con Donaciones se resuelve de forma simétrica a lo hecho en Donaciones:
-'   Donaciones "empuja" (push) las donaciones en estado ASIGNADA hacia Logística vía HTTP
-'   (mismo patrón Observer + notificador HTTP que ObservadorDonaciones/NotificacionHttpObserver),
-'   y Logística responde a Donaciones vía un Adapter propio cuando cambia el estado de una entrega.
-' - La integración con Notificaciones pasa a ser asincrónica vía cola de mensajes (requerimiento
-'   de la Entrega 3), por lo que el observer de este servicio publica eventos en lugar de
-'   invocar el servicio por HTTP directamente.
-
-' ============================================
 ' ENUMS
 ' ============================================
 
@@ -77,14 +61,19 @@ class Camion {
     - ubicacionActual: UbicacionCamion
     - historialUbicaciones: List<UbicacionCamion>
     + estaDisponible() : boolean
-    + iniciarRuta() : void
-    + finalizarRuta() : void
     + actualizarUbicacion(nuevaUbicacion: UbicacionCamion) : void
 }
 
 ' ============================================
-' ENTIDADES - RUTAS Y ENTREGAS (AGREGADOS)
+' ENTIDADES - RUTA Y ENTREGA (AGREGADOS)
 ' ============================================
+' Decisión de diseño: cada intento de entrega de una donación genera una
+' instancia NUEVA de Entrega. Si una entrega falla y la donación vuelve al
+' depósito, la próxima planificación crea otra Entrega distinta (en otra
+' Ruta), correlacionada con los intentos anteriores por el mismo donacionId
+' (no por referencia de objeto). Por eso Ruta *-- Entrega sigue siendo
+' composición real: cada Entrega pertenece, de forma permanente, a la Ruta
+' en la que fue efectivamente planificada; nunca "cambia" de Ruta.
 
 class Ruta {
     - id: Long
@@ -95,16 +84,14 @@ class Ruta {
     + iniciar(chofer: String) : void
     + finalizar() : void
     + calcularAvance() : double
-    + agregarEntrega(entrega: Entrega) : void
 }
 
 class Entrega {
     - id: Long
-    - ruta: Ruta
-    - orden: int
     - donacionId: Long
     - entidadBeneficiariaId: Long
     - direccionDestino: String
+    - orden: int
     - estado: EstadoEntrega
     - fechaEntrega: LocalDateTime
     - fotosRecepcion: List<Foto>
@@ -113,7 +100,6 @@ class Entrega {
     + marcarEnTraslado(usuarioResponsable: String) : void
     + confirmarRecepcion(fotos: List<Foto>) : void
     + registrarNoRecibida(motivo: String) : void
-    + volverAPendiente() : void
     - cambiarEstado(nuevoEstado: EstadoEntrega, motivo: String, usuarioResponsable: String) : void
 }
 
@@ -127,101 +113,6 @@ class HistorialEntrega {
 }
 
 ' ============================================
-' PLANIFICACIÓN DE RUTAS - INTEGRACIÓN CON COMPONENTE EXTERNO (Adapter)
-' ============================================
-
-class SolicitudPlanificacion {
-    - camionesDisponibles: List<Camion>
-    - donaciones: List<DonacionAEntregar>
-}
-
-class ResultadoPlanificacion {
-    - rutasGeneradas: List<Ruta>
-    - donacionesSinAsignar: List<DonacionAEntregar>
-}
-
-interface PlanificadorRutasClient <<Adapter>> {
-    + solicitarPlanificacion(solicitud: SolicitudPlanificacion) : void
-}
-
-class PlanificadorRutasHttpAdapter implements PlanificadorRutasClient {
-    - callbackUrl: String
-    - tamañoLoteMaximo: int
-    + solicitarPlanificacion(solicitud: SolicitudPlanificacion) : void
-}
-
-class PlanificacionCallbackController <<RestController>> {
-    + recibirResultadoPlanificacion(resultado: ResultadoPlanificacion) : ResponseEntity<Void>
-}
-
-class RutaService {
-    + planificarRutasDelDia() : void
-    + procesarResultadoPlanificacion(resultado: ResultadoPlanificacion) : void
-    + iniciarRuta(rutaId: Long, chofer: String) : void
-    - dividirEnLotes(donaciones: List<DonacionAEntregar>, tamañoLote: int) : List<List<DonacionAEntregar>>
-}
-
-class PlanificacionScheduler <<Scheduler>> {
-    + ejecutarPlanificacionDiaria() : void
-}
-
-' ============================================
-' TRAZABILIDAD DE ENTREGAS
-' ============================================
-
-class DonacionPendienteController <<RestController>> {
-    + recibirDonacionAsignada(donacion: DonacionAEntregar) : ResponseEntity<Void>
-}
-
-class EntregaService {
-    + confirmarRecepcion(entregaId: Long, fotos: List<Foto>) : void
-    + registrarNoRecibida(entregaId: Long, motivo: String) : void
-    + reencolarEntregaFallida(entregaId: Long) : void
-}
-
-interface DonacionesServiceClient <<Adapter>> {
-    + notificarEntregada(donacionId: Long) : void
-    + notificarEntregaFallida(donacionId: Long, motivo: String) : void
-}
-
-class DonacionesServiceHttpAdapter implements DonacionesServiceClient {
-    + notificarEntregada(donacionId: Long) : void
-    + notificarEntregaFallida(donacionId: Long, motivo: String) : void
-}
-
-' ============================================
-' MONITOREO EN TIEMPO REAL (app móvil del chofer)
-' ============================================
-
-class MonitoreoController <<RestController>> {
-    + reportarUbicacion(camionId: Long, ubicacion: UbicacionCamion) : ResponseEntity<Void>
-    + obtenerUbicacion(camionId: Long) : ResponseEntity<UbicacionCamion>
-    + obtenerAvanceRuta(rutaId: Long) : ResponseEntity<Double>
-}
-
-class MonitoreoService {
-    + registrarUbicacion(camionId: Long, ubicacion: UbicacionCamion) : void
-    + obtenerUbicacionActual(camionId: Long) : UbicacionCamion
-    + obtenerAvanceRuta(rutaId: Long) : double
-}
-
-' ============================================
-' EVENTOS (Observer -> notificaciones-service vía cola de mensajes)
-' ============================================
-
-interface ObservadorEntrega <<Observer>> {
-    + rutaIniciada(ruta: Ruta) : void
-    + entregaConfirmada(entrega: Entrega) : void
-    + entregaFallida(entrega: Entrega) : void
-}
-
-class NotificacionQueueObserver implements ObservadorEntrega {
-    + rutaIniciada(ruta: Ruta) : void
-    + entregaConfirmada(entrega: Entrega) : void
-    + entregaFallida(entrega: Entrega) : void
-}
-
-' ============================================
 ' RELACIONES - FLOTA
 ' ============================================
 
@@ -229,48 +120,24 @@ Camion "1" *-- "0..*" UbicacionCamion : historialUbicaciones
 Camion "1" --> "0..1" UbicacionCamion : ubicacionActual
 
 ' ============================================
-' RELACIONES - RUTAS Y ENTREGAS
+' RELACIONES - RUTA Y ENTREGA
 ' ============================================
 
 Ruta "1" --> "1" Camion : asignada a
 Ruta "1" *-- "1..*" Entrega : contiene
 
-Entrega "1" *-- "1..*" HistorialEntrega : registra
+Entrega "1" *-- "0..*" HistorialEntrega : registra
 Entrega "1" *-- "0..*" Foto : fotosRecepcion
 
 ' ============================================
-' RELACIONES - PLANIFICACIÓN
+' RELACIONES - COLA DE PENDIENTES
 ' ============================================
+' DonacionAEntregar no se relaciona por composición/agregación con Ruta ni
+' Entrega: vive sola en un repositorio de "pendientes de planificar". Cuando
+' el proveedor externo la asigna a una ruta, se origina una Entrega nueva,
+' correlacionada por donacionId (no por referencia de objeto, ya que la
+' donación real pertenece a otro microservicio - Servicio de Donaciones).
 
-SolicitudPlanificacion "1" --> "*" DonacionAEntregar : contiene
-SolicitudPlanificacion "1" --> "*" Camion : contiene
-ResultadoPlanificacion "1" --> "*" Ruta : rutasGeneradas
-ResultadoPlanificacion "1" --> "*" DonacionAEntregar : donacionesSinAsignar
-
-RutaService --> PlanificadorRutasClient : usa
-RutaService ..> SolicitudPlanificacion : genera
-RutaService ..> ResultadoPlanificacion : procesa
-RutaService --> Ruta : crea/gestiona
-RutaService *-- "1..*" ObservadorEntrega : notifica
-
-PlanificacionCallbackController --> RutaService : delega
-PlanificacionScheduler --> RutaService : delega
-DonacionPendienteController ..> DonacionAEntregar : <<crea>>
-
-' ============================================
-' RELACIONES - TRAZABILIDAD
-' ============================================
-
-EntregaService --> Entrega : gestiona
-EntregaService --> DonacionesServiceClient : usa
-EntregaService *-- "1..*" ObservadorEntrega : notifica
-
-' ============================================
-' RELACIONES - MONITOREO
-' ============================================
-
-MonitoreoController --> MonitoreoService : delega
-MonitoreoService --> Camion : actualiza
-MonitoreoService ..> Ruta : consulta avance
+DonacionAEntregar ..> Entrega : <<origina>>
 
 @enduml
