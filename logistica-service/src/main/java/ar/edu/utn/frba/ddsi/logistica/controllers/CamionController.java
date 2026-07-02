@@ -1,0 +1,68 @@
+package ar.edu.utn.frba.ddsi.logistica.controllers;
+
+import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
+import ar.edu.utn.frba.ddsi.logistica.services.CamionService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/logistica-service/camiones")
+public class CamionController {
+
+    private final CamionService camionService;
+
+    public CamionController(CamionService camionService) {
+        this.camionService = camionService;
+    }
+
+    @GetMapping
+    public ResponseEntity<List<Camion>> obtenerTodos() {
+        return ResponseEntity.ok(camionService.obtenerTodos());
+    }
+
+    @GetMapping("/disponibles")
+    public ResponseEntity<List<Camion>> obtenerDisponibles() {
+        return ResponseEntity.ok(camionService.obtenerDisponibles());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Camion> obtenerPorId(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(camionService.obtenerPorId(id));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @PostMapping
+    public ResponseEntity<?> crear(@RequestBody Camion camion) {
+        try {
+            Camion nuevoCamion = camionService.crear(camion);
+            return ResponseEntity.status(HttpStatus.CREATED).body(nuevoCamion);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody Camion camion) {
+        try {
+            return ResponseEntity.ok(camionService.actualizar(id, camion));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> eliminar(@PathVariable Long id) {
+        try {
+            camionService.eliminar(id);
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+}
