@@ -36,7 +36,8 @@ public class EntregaController {
             List<Foto> fotos = request.fotos().stream()
                     .map(f -> new Foto(f.rutaArchivo(), f.nombre()))
                     .toList();
-            return ResponseEntity.ok(entregaService.confirmarRecepcion(id, fotos));
+            String usuarioResponsable = usuarioODefault(request.usuarioResponsable());
+            return ResponseEntity.ok(entregaService.confirmarRecepcion(id, fotos, usuarioResponsable));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
         } catch (IllegalStateException e) {
@@ -47,11 +48,16 @@ public class EntregaController {
     @PostMapping("/{id}/no-recibida")
     public ResponseEntity<?> registrarNoRecibida(@PathVariable Long id, @RequestBody RegistrarNoRecibidaRequest request) {
         try {
-            return ResponseEntity.ok(entregaService.registrarNoRecibida(id, request.motivo()));
+            String usuarioResponsable = usuarioODefault(request.usuarioResponsable());
+            return ResponseEntity.ok(entregaService.registrarNoRecibida(id, request.motivo(), usuarioResponsable));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
         } catch (IllegalStateException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
         }
+    }
+
+    private String usuarioODefault(String usuarioResponsable) {
+        return (usuarioResponsable == null || usuarioResponsable.isBlank()) ? "Entidad Beneficiaria" : usuarioResponsable;
     }
 }
