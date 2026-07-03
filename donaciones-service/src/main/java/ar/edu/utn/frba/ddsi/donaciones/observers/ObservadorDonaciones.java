@@ -9,4 +9,10 @@ public interface ObservadorDonaciones {
     void donacionAsignada(DonacionIndependiente donacion, Necesidad necesidadAsignada);
 
     void donanteInactivo(PersonaDonante donante);
+
+    void rutaIniciada(DonacionIndependiente donacion, String linkSeguimiento);
+
+    void entregaExitosa(DonacionIndependiente donacion, String camionPatente, String fechaHoraEvento);
+
+    void entregaFallida(DonacionIndependiente donacion, String motivo);
 }
