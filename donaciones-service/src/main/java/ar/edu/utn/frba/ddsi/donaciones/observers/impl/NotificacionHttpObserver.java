@@ -2,6 +2,7 @@ package ar.edu.utn.frba.ddsi.donaciones.observers.impl;
 
 import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
+import ar.edu.utn.frba.ddsi.donaciones.dto.DestinatarioRequest;
 import ar.edu.utn.frba.ddsi.donaciones.dto.NotificacionRequest;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
@@ -9,6 +10,8 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
 import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorDonaciones;
+import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroDonante;
+import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroEntidadBeneficiaria;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,7 +22,7 @@ import org.springframework.web.client.RestClient;
 import java.util.List;
 
 @Component
-public class NotificacionHttpObserver implements ObservadorDonaciones {
+public class NotificacionHttpObserver implements ObservadorDonaciones, ObservadorRegistroDonante, ObservadorRegistroEntidadBeneficiaria {
 
     private static final Logger log = LoggerFactory.getLogger(NotificacionHttpObserver.class);
 
@@ -33,6 +36,26 @@ public class NotificacionHttpObserver implements ObservadorDonaciones {
     }
 
     @Override
+    public void donanteRegistrado(PersonaDonante donante) {
+        MedioDeContacto medio = donante.getMedioPredeterminado();
+        if (medio == null) {
+            log.warn("Donante {} sin medio de contacto predeterminado, no se registra como destinatario", donante.getId());
+            return;
+        }
+        registrarDestinatario(donante.getId(), medio);
+    }
+
+    @Override
+    public void entidadRegistrada(EntidadBeneficiaria entidad) {
+        List<Representante> representantes = entidad.getRepresentantes();
+        for (int i = 0; i < representantes.size(); i++) {
+            Representante rep = representantes.get(i);
+            MedioDeContacto medio = new MedioDeContacto(TipoMedioDeContacto.EMAIL, rep.getCorreoElectronico());
+            registrarDestinatario(idRepresentante(entidad.getId(), i), medio);
+        }
+    }
+
+    @Override
     public void donacionAsignada(DonacionIndependiente donacion, Necesidad necesidadAsignada) {
         notificarDonante(donacion, necesidadAsignada);
         notificarEntidadBeneficiaria(donacion, necesidadAsignada);
@@ -40,27 +63,21 @@ public class NotificacionHttpObserver implements ObservadorDonaciones {
 
     @Override
     public void donanteInactivo(PersonaDonante donante) {
-        MedioDeContacto medio = donante.getMedioPredeterminado();
-        if (medio == null) {
+        if (donante.getMedioPredeterminado() == null) {
             log.warn("Donante {} sin medio de contacto predeterminado, se omite notificación", donante.getId());
             return;
         }
 
-        NotificacionRequest request = new NotificacionRequest(
+        enviar(
                 donante.getId(),
-                medio.getContacto(),
-                medio.getMedio(),
                 "Te extrañamos en DonaTrack",
                 "Hace más de 20 días que no realizás una donación. ¡Tu aporte hace la diferencia!"
         );
-
-        enviar(request);
     }
 
     private void notificarDonante(DonacionIndependiente donacion, Necesidad necesidad) {
         PersonaDonante donante = donacion.getDonante();
-        MedioDeContacto medio = donante.getMedioPredeterminado();
-        if (medio == null) {
+        if (donante.getMedioPredeterminado() == null) {
             log.warn("Donante {} sin medio predeterminado", donante.getId());
             return;
         }
@@ -72,15 +89,7 @@ public class NotificacionHttpObserver implements ObservadorDonaciones {
                 entidadNombre
         );
 
-        NotificacionRequest request = new NotificacionRequest(
-                donante.getId(),
-                medio.getContacto(),
-                medio.getMedio(),
-                "Tu donación fue asignada",
-                texto
-        );
-
-        enviar(request);
+        enviar(donante.getId(), "Tu donación fue asignada", texto);
     }
 
     private void notificarEntidadBeneficiaria(DonacionIndependiente donacion, Necesidad necesidad) {
@@ -99,29 +108,42 @@ public class NotificacionHttpObserver implements ObservadorDonaciones {
                 donacion.getUnidad()
         );
 
-        for (Representante rep : representantes) {
-            NotificacionRequest request = new NotificacionRequest(
-                    entidad.getId(),
-                    rep.getCorreoElectronico(),
-                    TipoMedioDeContacto.EMAIL,
-                    "Nueva donación asignada",
-                    texto
-            );
-            enviar(request);
+        for (int i = 0; i < representantes.size(); i++) {
+            enviar(idRepresentante(entidad.getId(), i), "Nueva donación asignada", texto);
         }
     }
 
-    private void enviar(NotificacionRequest request) {
+    private long idRepresentante(Long entidadId, int indice) {
+        return -((entidadId * 1000) + indice + 1);
+    }
+
+    private void registrarDestinatario(Long id, MedioDeContacto medio) {
+        DestinatarioRequest request = new DestinatarioRequest(id, medio.getContacto(), medio.getMedio());
         try {
             restClient.post()
-                    .uri(notificacionesUrl)
+                    .uri(notificacionesUrl + "/destinatarios")
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(request)
                     .retrieve()
                     .toBodilessEntity();
-            log.info("Notificación enviada a {} por {}", request.contacto(), request.medio());
+            log.info("Destinatario {} registrado en notificaciones-service", id);
         } catch (Exception e) {
-            log.error("Error enviando notificación a {}: {}", request.contacto(), e.getMessage());
+            log.error("Error registrando destinatario {} en notificaciones-service: {}", id, e.getMessage());
+        }
+    }
+
+    private void enviar(Long destinatarioId, String asunto, String texto) {
+        NotificacionRequest request = new NotificacionRequest(destinatarioId, asunto, texto);
+        try {
+            restClient.post()
+                    .uri(notificacionesUrl + "/notificaciones")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(request)
+                    .retrieve()
+                    .toBodilessEntity();
+            log.info("Notificación enviada a destinatario {}", destinatarioId);
+        } catch (Exception e) {
+            log.error("Error enviando notificación a destinatario {}: {}", destinatarioId, e.getMessage());
         }
     }
 }
