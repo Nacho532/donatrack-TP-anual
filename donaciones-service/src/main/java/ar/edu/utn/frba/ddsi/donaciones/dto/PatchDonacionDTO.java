@@ -12,5 +12,8 @@ public record PatchDonacionDTO(
         Boolean esNuevo,
         EstadoDonacion estado,
         String motivo,             // Necesario si se cambia de estado
-        String usuarioResponsable  // Obligatorio para registrar la auditoría
+        String usuarioResponsable, // Obligatorio para registrar la auditoría
+        String camionPatente,      // Solo en ENTREGADA, para el comprobante
+        String fechaHoraEvento,    // Solo en ENTREGADA, para el comprobante
+        String linkSeguimiento     // Solo en EN_TRASLADO, para el aviso de inicio de ruta
 ) {}
