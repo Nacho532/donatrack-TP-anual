@@ -1,8 +1,11 @@
 package ar.edu.utn.frba.ddsi.logistica.services.impl;
 
+import ar.edu.utn.frba.ddsi.logistica.infrastructure.DonacionesServiceClient;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
 import ar.edu.utn.frba.ddsi.logistica.repositories.RutaRepository;
 import ar.edu.utn.frba.ddsi.logistica.services.RutaService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -11,9 +14,14 @@ import java.util.List;
 public class RutaServiceImpl implements RutaService {
 
     private final RutaRepository rutaRepository;
+    private final DonacionesServiceClient donacionesServiceClient;
 
-    public RutaServiceImpl(RutaRepository rutaRepository) {
+    @Value("${logistica.seguimiento.base-url}")
+    private String seguimientoBaseUrl;
+
+    public RutaServiceImpl(RutaRepository rutaRepository, DonacionesServiceClient donacionesServiceClient) {
         this.rutaRepository = rutaRepository;
+        this.donacionesServiceClient = donacionesServiceClient;
     }
 
     @Override
@@ -31,6 +39,13 @@ public class RutaServiceImpl implements RutaService {
     public Ruta iniciarRecorrido(Long id, String chofer) {
         Ruta ruta = obtenerPorId(id);
         ruta.iniciar(chofer);
-        return rutaRepository.save(ruta);
+        Ruta guardada = rutaRepository.save(ruta);
+
+        String linkSeguimiento = seguimientoBaseUrl + "/" + guardada.getId();
+        for (Entrega entrega : guardada.getEntregas()) {
+            donacionesServiceClient.marcarEnTraslado(entrega.getDonacionId(), linkSeguimiento);
+        }
+
+        return guardada;
     }
 }
