@@ -34,6 +34,9 @@ public class Ruta {
     }
 
     public void iniciar(String chofer) {
+        if (this.estado != EstadoRuta.PLANIFICADA) {
+            throw new IllegalStateException("La ruta " + id + " no puede iniciarse porque su estado es " + estado);
+        }
         this.estado = EstadoRuta.INICIADA;
         this.camion.iniciarViaje();
         entregas.forEach(e -> e.marcarEnTraslado(chofer));
