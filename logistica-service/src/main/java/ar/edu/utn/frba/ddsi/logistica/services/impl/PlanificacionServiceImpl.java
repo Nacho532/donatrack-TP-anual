@@ -1,0 +1,102 @@
+package ar.edu.utn.frba.ddsi.logistica.services.impl;
+
+import ar.edu.utn.frba.ddsi.logistica.dto.planificador.PlanRouteWebhookPayload;
+import ar.edu.utn.frba.ddsi.logistica.dto.planificador.RouteResultWebhookDto;
+import ar.edu.utn.frba.ddsi.logistica.dto.planificador.StopWebhookDto;
+import ar.edu.utn.frba.ddsi.logistica.infrastructure.PlanificadorRutasClient;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.pendientes.DonacionAEntregar;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
+import ar.edu.utn.frba.ddsi.logistica.repositories.CamionRepository;
+import ar.edu.utn.frba.ddsi.logistica.repositories.DonacionPendienteRepository;
+import ar.edu.utn.frba.ddsi.logistica.repositories.RutaRepository;
+import ar.edu.utn.frba.ddsi.logistica.services.PlanificacionService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+public class PlanificacionServiceImpl implements PlanificacionService {
+
+    private static final Logger log = LoggerFactory.getLogger(PlanificacionServiceImpl.class);
+    private static final int TAMANO_LOTE_MAXIMO = 100;
+
+    private final DonacionPendienteRepository donacionPendienteRepository;
+    private final CamionRepository camionRepository;
+    private final RutaRepository rutaRepository;
+    private final PlanificadorRutasClient planificadorRutasClient;
+
+    public PlanificacionServiceImpl(DonacionPendienteRepository donacionPendienteRepository,
+                                     CamionRepository camionRepository,
+                                     RutaRepository rutaRepository,
+                                     PlanificadorRutasClient planificadorRutasClient) {
+        this.donacionPendienteRepository = donacionPendienteRepository;
+        this.camionRepository = camionRepository;
+        this.rutaRepository = rutaRepository;
+        this.planificadorRutasClient = planificadorRutasClient;
+    }
+
+    @Override
+    public String planificarRutasDelDia() {
+        List<DonacionAEntregar> pendientes = donacionPendienteRepository.obtenerPendientes();
+        List<Camion> disponibles = camionRepository.findDisponibles();
+
+        if (pendientes.isEmpty() || disponibles.isEmpty()) {
+            log.info("No hay donaciones pendientes o camiones disponibles, no se solicita planificacion");
+            return null;
+        }
+
+        List<DonacionAEntregar> lote = pendientes.size() > TAMANO_LOTE_MAXIMO
+                ? pendientes.subList(0, TAMANO_LOTE_MAXIMO)
+                : pendientes;
+
+        String requestId = UUID.randomUUID().toString();
+        planificadorRutasClient.solicitarPlanificacion(requestId, lote, disponibles);
+        return requestId;
+    }
+
+    @Override
+    public void procesarResultadoPlanificacion(PlanRouteWebhookPayload payload) {
+        if (!"routing.completed".equals(payload.eventType())) {
+            log.warn("Planificacion {} fallo: {}", payload.requestId(),
+                    payload.error() != null ? payload.error().message() : "sin detalle");
+            return;
+        }
+
+        Map<String, Camion> camionesPorId = camionRepository.findAll().stream()
+                .collect(Collectors.toMap(c -> c.getId().toString(), c -> c));
+
+        for (RouteResultWebhookDto rutaResultado : payload.data().routes()) {
+            Camion camion = camionesPorId.get(rutaResultado.truckId());
+            if (camion == null) {
+                log.warn("Camion {} no encontrado, se omite la ruta {}", rutaResultado.truckId(), rutaResultado.assignedRouteId());
+                continue;
+            }
+
+            Ruta ruta = new Ruta(camion, LocalDate.now().plusDays(1));
+
+            for (StopWebhookDto parada : rutaResultado.stops()) {
+                Long donacionId = Long.valueOf(parada.deliveryCode());
+                DonacionAEntregar donacion = donacionPendienteRepository.findByDonacionId(donacionId).orElse(null);
+                if (donacion == null) {
+                    continue;
+                }
+                Entrega entrega = new Entrega(donacion.getDonacionId(), donacion.getEntidadBeneficiariaId(), donacion.getDireccionDestino(), parada.stopNumber());
+                ruta.agregarEntrega(entrega);
+                donacionPendienteRepository.eliminar(donacionId);
+            }
+
+            rutaRepository.save(ruta);
+        }
+
+        payload.data().unassignedDeliveries().forEach(u ->
+                log.info("Donacion {} sin asignar: {}", u.deliveryCode(), u.reason()));
+    }
+}
