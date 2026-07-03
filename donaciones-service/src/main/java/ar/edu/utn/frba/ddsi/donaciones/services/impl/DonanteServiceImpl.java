@@ -7,17 +7,22 @@ import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donanteFactory.DonanteFactory;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
+import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroDonante;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonanteService;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 public class DonanteServiceImpl implements DonanteService {
 
     private final DonanteRepository donanteRepository;
+    private final List<ObservadorRegistroDonante> observadoresRegistro;
 
-    public DonanteServiceImpl(DonanteRepository donanteRepository) {
+    public DonanteServiceImpl(DonanteRepository donanteRepository, List<ObservadorRegistroDonante> observadoresRegistro) {
         this.donanteRepository = donanteRepository;
+        this.observadoresRegistro = observadoresRegistro;
     }
 
     private void validateCreateRequest(DatosRecibidosDonante donante) {
@@ -62,6 +67,7 @@ public class DonanteServiceImpl implements DonanteService {
         validateCreateRequest(donanteDto);
         PersonaDonante nuevoDonante = DonanteFactory.crearNuevoDonante(donanteDto);
         PersonaDonante donanteGuardado = donanteRepository.save(nuevoDonante);
+        observadoresRegistro.forEach(o -> o.donanteRegistrado(donanteGuardado));
         return mapToResponse(donanteGuardado);
     }
 
@@ -72,6 +78,7 @@ public class DonanteServiceImpl implements DonanteService {
         PersonaDonante donanteActualizado = DonanteFactory.crearNuevoDonante(donanteDto);
         donanteActualizado.setId(donanteId);
         PersonaDonante guardado = donanteRepository.save(donanteActualizado);
+        observadoresRegistro.forEach(o -> o.donanteRegistrado(guardado));
         return mapToResponse(guardado);
     }
 }
