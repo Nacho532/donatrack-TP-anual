@@ -11,6 +11,8 @@ public class DonacionAEntregar {
     private String direccionDestino;
     private String subcategoria;
     private double cantidad;
+    private Double latitud;
+    private Double longitud;
 
     public DonacionAEntregar(Long donacionId, Long entidadBeneficiariaId, String direccionDestino, String subcategoria, double cantidad) {
         this.donacionId = donacionId;
