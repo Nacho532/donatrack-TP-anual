@@ -27,18 +27,18 @@ public class EntregaServiceImpl implements EntregaService {
     }
 
     @Override
-    public Entrega confirmarRecepcion(Long entregaId, List<Foto> fotos) {
+    public Entrega confirmarRecepcion(Long entregaId, List<Foto> fotos, String usuarioResponsable) {
         RutaConEntrega rutaConEntrega = buscarRutaYEntrega(entregaId);
-        rutaConEntrega.entrega().confirmarRecepcion(fotos);
+        rutaConEntrega.entrega().confirmarRecepcion(fotos, usuarioResponsable);
         rutaRepository.save(rutaConEntrega.ruta());
         donacionesServiceClient.marcarEntregada(rutaConEntrega.entrega().getDonacionId());
         return rutaConEntrega.entrega();
     }
 
     @Override
-    public Entrega registrarNoRecibida(Long entregaId, String motivo) {
+    public Entrega registrarNoRecibida(Long entregaId, String motivo, String usuarioResponsable) {
         RutaConEntrega rutaConEntrega = buscarRutaYEntrega(entregaId);
-        rutaConEntrega.entrega().registrarNoRecibida(motivo);
+        rutaConEntrega.entrega().registrarNoRecibida(motivo, usuarioResponsable);
         rutaRepository.save(rutaConEntrega.ruta());
         donacionesServiceClient.marcarEntregaFallida(rutaConEntrega.entrega().getDonacionId(), motivo);
         return rutaConEntrega.entrega();
