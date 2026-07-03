@@ -1,0 +1,12 @@
+package ar.edu.utn.frba.ddsi.logistica.repositories;
+
+import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface RutaRepository {
+    Ruta save(Ruta ruta);
+    List<Ruta> findAll();
+    Optional<Ruta> findById(Long id);
+}
