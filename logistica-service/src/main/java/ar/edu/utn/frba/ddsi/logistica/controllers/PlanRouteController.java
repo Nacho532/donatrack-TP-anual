@@ -13,6 +13,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.List;
 
 @RestController
 @RequestMapping("/logistica-service/plan-route")
@@ -30,11 +31,11 @@ public class PlanRouteController {
 
     @PostMapping("/planificar")
     public ResponseEntity<String> planificar() {
-        String requestId = planificacionService.planificarRutasDelDia();
-        if (requestId == null) {
+        List<String> requestIds = planificacionService.planificarRutasDelDia();
+        if (requestIds.isEmpty()) {
             return ResponseEntity.ok("No hay donaciones pendientes o camiones disponibles.");
         }
-        return ResponseEntity.accepted().body("Planificacion solicitada, requestId=" + requestId);
+        return ResponseEntity.accepted().body("Planificacion solicitada en " + requestIds.size() + " lote(s): " + requestIds);
     }
 
     @PostMapping("/callback")

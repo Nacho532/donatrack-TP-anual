@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,22 +45,31 @@ public class PlanificacionServiceImpl implements PlanificacionService {
     }
 
     @Override
-    public String planificarRutasDelDia() {
+    public List<String> planificarRutasDelDia() {
         List<DonacionAEntregar> pendientes = donacionPendienteRepository.obtenerPendientes();
         List<Camion> disponibles = camionRepository.findDisponibles();
 
         if (pendientes.isEmpty() || disponibles.isEmpty()) {
             log.info("No hay donaciones pendientes o camiones disponibles, no se solicita planificacion");
-            return null;
+            return List.of();
         }
 
-        List<DonacionAEntregar> lote = pendientes.size() > TAMANO_LOTE_MAXIMO
-                ? pendientes.subList(0, TAMANO_LOTE_MAXIMO)
-                : pendientes;
+        List<String> requestIds = new ArrayList<>();
 
-        String requestId = UUID.randomUUID().toString();
-        planificadorRutasClient.solicitarPlanificacion(requestId, lote, disponibles);
-        return requestId;
+        int desde = 0;
+        while (desde < pendientes.size()) {
+            int hasta = Math.min(desde + TAMANO_LOTE_MAXIMO, pendientes.size());
+            List<DonacionAEntregar> lote = pendientes.subList(desde, hasta);
+
+            String requestId = UUID.randomUUID().toString();
+            planificadorRutasClient.solicitarPlanificacion(requestId, lote, disponibles);
+            requestIds.add(requestId);
+
+            desde = hasta;
+        }
+
+        log.info("Planificacion solicitada en {} lote(s) para {} donaciones pendientes", requestIds.size(), pendientes.size());
+        return requestIds;
     }
 
     @Override
