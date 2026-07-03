@@ -3,6 +3,7 @@ package ar.edu.utn.frba.ddsi.logistica.services.impl;
 import ar.edu.utn.frba.ddsi.logistica.dto.planificador.PlanRouteWebhookPayload;
 import ar.edu.utn.frba.ddsi.logistica.dto.planificador.RouteResultWebhookDto;
 import ar.edu.utn.frba.ddsi.logistica.dto.planificador.StopWebhookDto;
+import ar.edu.utn.frba.ddsi.logistica.infrastructure.DonacionesServiceClient;
 import ar.edu.utn.frba.ddsi.logistica.infrastructure.PlanificadorRutasClient;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
@@ -33,15 +34,18 @@ public class PlanificacionServiceImpl implements PlanificacionService {
     private final CamionRepository camionRepository;
     private final RutaRepository rutaRepository;
     private final PlanificadorRutasClient planificadorRutasClient;
+    private final DonacionesServiceClient donacionesServiceClient;
 
     public PlanificacionServiceImpl(DonacionPendienteRepository donacionPendienteRepository,
                                      CamionRepository camionRepository,
                                      RutaRepository rutaRepository,
-                                     PlanificadorRutasClient planificadorRutasClient) {
+                                     PlanificadorRutasClient planificadorRutasClient,
+                                     DonacionesServiceClient donacionesServiceClient) {
         this.donacionPendienteRepository = donacionPendienteRepository;
         this.camionRepository = camionRepository;
         this.rutaRepository = rutaRepository;
         this.planificadorRutasClient = planificadorRutasClient;
+        this.donacionesServiceClient = donacionesServiceClient;
     }
 
     @Override
@@ -101,6 +105,7 @@ public class PlanificacionServiceImpl implements PlanificacionService {
                 Entrega entrega = new Entrega(donacion.getDonacionId(), donacion.getEntidadBeneficiariaId(), donacion.getDireccionDestino(), parada.stopNumber());
                 ruta.agregarEntrega(entrega);
                 donacionPendienteRepository.eliminar(donacionId);
+                donacionesServiceClient.marcarListaParaEntregar(donacionId);
             }
 
             rutaRepository.save(ruta);
