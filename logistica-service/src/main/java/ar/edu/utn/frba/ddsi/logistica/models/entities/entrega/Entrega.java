@@ -39,14 +39,22 @@ public class Entrega {
     }
 
     public void confirmarRecepcion(List<Foto> fotos) {
+        validarQueEsteEnTraslado();
         this.fotosRecepcion.addAll(fotos);
         this.fechaEntrega = LocalDateTime.now();
         cambiarEstado(EstadoEntrega.ENTREGADA, null, "Entidad Beneficiaria");
     }
 
     public void registrarNoRecibida(String motivo) {
+        validarQueEsteEnTraslado();
         this.justificacionFallo = motivo;
         cambiarEstado(EstadoEntrega.NO_RECIBIDA, motivo, "Entidad Beneficiaria");
+    }
+
+    private void validarQueEsteEnTraslado() {
+        if (this.estado != EstadoEntrega.EN_TRASLADO) {
+            throw new IllegalStateException("La entrega " + id + " no puede confirmarse porque su estado es " + estado);
+        }
     }
 
     private void cambiarEstado(EstadoEntrega nuevoEstado, String motivo, String usuarioResponsable) {
