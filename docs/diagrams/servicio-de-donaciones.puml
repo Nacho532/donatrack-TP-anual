@@ -125,6 +125,20 @@ class Representante {
 }
 
 ' ============================================
+' ADMINISTRADORES
+' ============================================
+' Modela a quienes deben recibir avisos operativos (ej. entregas fallidas)
+' como una colección real, no un destinatario fijo. Todavía no tiene
+' credenciales ni roles: eso lo va a incorporar el Servicio de
+' Autenticación (Entrega 5), que reemplazará/ampliará este CRUD mínimo.
+
+class PersonaAdministradora {
+    - id: Long
+    - nombre: String
+    - email: String
+}
+
+' ============================================
 ' DOMAIN SERVICES
 ' ============================================
 
@@ -327,13 +341,15 @@ class AsignacionScheduler <<Scheduler>> {
 ' ============================================
 ' Estas interfaces desacoplan a quien genera el evento (DonacionService,
 ' AsignacionService, InactividadScheduler, DonanteService,
-' EntidadBeneficiariaService) de quien reacciona a él (Notificaciones,
-' Incentivos, Logística). Los observers concretos que implementan
-' HTTP/colas son infraestructura y no se dibujan acá.
-' DonanteService y EntidadBeneficiariaService (CRUD, fuera del alcance
-' de este diagrama) notifican a ObservadorRegistroDonante y
-' ObservadorRegistroEntidadBeneficiaria respectivamente al dar de alta
-' o actualizar sus destinatarios.
+' EntidadBeneficiariaService, PersonaAdministradoraService) de quien
+' reacciona a él (Notificaciones, Incentivos, Logística). Los observers
+' concretos que implementan HTTP/colas son infraestructura y no se
+' dibujan acá.
+' DonanteService, EntidadBeneficiariaService y PersonaAdministradoraService
+' (CRUD, fuera del alcance de este diagrama) notifican a
+' ObservadorRegistroDonante, ObservadorRegistroEntidadBeneficiaria y
+' ObservadorRegistroAdministrador respectivamente al dar de alta sus
+' destinatarios.
 
 interface ObservadorRegistroDonacion <<Observer>> {
     + donacionRegistrada(donante: PersonaDonante, donacion: DonacionIndependiente) : void
@@ -342,6 +358,13 @@ interface ObservadorRegistroDonacion <<Observer>> {
 interface ObservadorDonaciones <<Observer>> {
     + donacionAsignada(donacion: DonacionIndependiente, necesidadAsignada: Necesidad) : void
     + donanteInactivo(donante: PersonaDonante) : void
+    + rutaIniciada(donacion: DonacionIndependiente, linkSeguimiento: String) : void
+    + entregaExitosa(donacion: DonacionIndependiente, camionPatente: String, fechaHoraEvento: String) : void
+    + entregaFallida(donacion: DonacionIndependiente, motivo: String) : void
+}
+
+interface ObservadorRegistroAdministrador <<Observer>> {
+    + administradorRegistrado(administrador: PersonaAdministradora) : void
 }
 
 interface ObservadorRegistroDonante <<Observer>> {
@@ -442,6 +465,7 @@ ResultadoAsignacion --> "*" Necesidad : contiene
 DonacionService "1" o-- "1..*" ObservadorRegistroDonacion : notifica
 AsignacionService "1" o-- "1..*" ObservadorDonaciones : notifica
 InactividadScheduler "1" o-- "1..*" ObservadorDonaciones : notifica
+DonacionService "1" o-- "1..*" ObservadorDonaciones : notifica (rutaIniciada/entregaExitosa/entregaFallida)
 InactividadScheduler ..> PersonaDonante : detecta inactivos
 
 @enduml
