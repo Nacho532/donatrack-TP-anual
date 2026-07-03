@@ -31,7 +31,11 @@ public class EntregaServiceImpl implements EntregaService {
         RutaConEntrega rutaConEntrega = buscarRutaYEntrega(entregaId);
         rutaConEntrega.entrega().confirmarRecepcion(fotos, usuarioResponsable);
         rutaRepository.save(rutaConEntrega.ruta());
-        donacionesServiceClient.marcarEntregada(rutaConEntrega.entrega().getDonacionId());
+        donacionesServiceClient.marcarEntregada(
+                rutaConEntrega.entrega().getDonacionId(),
+                rutaConEntrega.ruta().getCamion().getPatente(),
+                rutaConEntrega.entrega().getFechaEntrega()
+        );
         return rutaConEntrega.entrega();
     }
 
