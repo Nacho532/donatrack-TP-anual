@@ -16,6 +16,10 @@
 		{
 			"key": "donacionId",
 			"value": "1"
+		},
+		{
+			"key": "rutaId",
+			"value": "1"
 		}
 	],
 	"item": [
@@ -259,6 +263,53 @@
 							"raw": "{{baseUrl}}/logistica-service/donaciones-pendientes",
 							"host": ["{{baseUrl}}"],
 							"path": ["logistica-service", "donaciones-pendientes"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Rutas",
+			"item": [
+				{
+					"name": "Listar rutas",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/logistica-service/rutas",
+							"host": ["{{baseUrl}}"],
+							"path": ["logistica-service", "rutas"]
+						}
+					}
+				},
+				{
+					"name": "Obtener ruta por ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/logistica-service/rutas/{{rutaId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["logistica-service", "rutas", "{{rutaId}}"]
+						}
+					}
+				},
+				{
+					"name": "Iniciar recorrido",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"chofer\": \"Juan Perez\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/logistica-service/rutas/{{rutaId}}/iniciar",
+							"host": ["{{baseUrl}}"],
+							"path": ["logistica-service", "rutas", "{{rutaId}}", "iniciar"]
 						}
 					}
 				}
