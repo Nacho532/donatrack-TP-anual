@@ -8,6 +8,8 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.time.LocalDateTime;
+
 @Component
 public class DonacionesServiceHttpAdapter implements DonacionesServiceClient {
 
@@ -24,24 +26,34 @@ public class DonacionesServiceHttpAdapter implements DonacionesServiceClient {
 
     @Override
     public void marcarListaParaEntregar(Long donacionId) {
-        actualizarEstado(donacionId, "LISTA_PARA_ENTREGAR", "Incluida en ruta de entrega");
+        actualizarEstado(donacionId, "LISTA_PARA_ENTREGAR", "Incluida en ruta de entrega", null, null, null);
     }
 
     @Override
-    public void marcarEntregada(Long donacionId) {
-        actualizarEstado(donacionId, "ENTREGADA", "Recepcion confirmada por la entidad beneficiaria");
+    public void marcarEnTraslado(Long donacionId, String linkSeguimiento) {
+        actualizarEstado(donacionId, "EN_TRASLADO", "El camion inicio el recorrido", null, null, linkSeguimiento);
+    }
+
+    @Override
+    public void marcarEntregada(Long donacionId, String camionPatente, LocalDateTime fechaHoraEntrega) {
+        actualizarEstado(donacionId, "ENTREGADA", "Recepcion confirmada por la entidad beneficiaria",
+                camionPatente, fechaHoraEntrega != null ? fechaHoraEntrega.toString() : null, null);
     }
 
     @Override
     public void marcarEntregaFallida(Long donacionId, String motivo) {
-        actualizarEstado(donacionId, "ENTREGA_FALLIDA", motivo);
+        actualizarEstado(donacionId, "ENTREGA_FALLIDA", motivo, null, null, null);
     }
 
-    private void actualizarEstado(Long donacionId, String estado, String motivo) {
+    private void actualizarEstado(Long donacionId, String estado, String motivo,
+                                   String camionPatente, String fechaHoraEvento, String linkSeguimiento) {
         ActualizarEstadoDonacionRequest request = new ActualizarEstadoDonacionRequest(
                 estado,
                 motivo,
-                "logistica-service"
+                "logistica-service",
+                camionPatente,
+                fechaHoraEvento,
+                linkSeguimiento
         );
 
         try {
