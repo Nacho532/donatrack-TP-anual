@@ -325,10 +325,15 @@ class AsignacionScheduler <<Scheduler>> {
 ' ============================================
 ' OBSERVER - EVENTOS DE DOMINIO
 ' ============================================
-' Ambas interfaces desacoplan a quien genera el evento (DonacionService,
-' AsignacionService, InactividadScheduler) de quien reacciona a él
-' (Notificaciones, Incentivos, Logística). Los observers concretos que
-' implementan HTTP/colas son infraestructura y no se dibujan acá.
+' Estas interfaces desacoplan a quien genera el evento (DonacionService,
+' AsignacionService, InactividadScheduler, DonanteService,
+' EntidadBeneficiariaService) de quien reacciona a él (Notificaciones,
+' Incentivos, Logística). Los observers concretos que implementan
+' HTTP/colas son infraestructura y no se dibujan acá.
+' DonanteService y EntidadBeneficiariaService (CRUD, fuera del alcance
+' de este diagrama) notifican a ObservadorRegistroDonante y
+' ObservadorRegistroEntidadBeneficiaria respectivamente al dar de alta
+' o actualizar sus destinatarios.
 
 interface ObservadorRegistroDonacion <<Observer>> {
     + donacionRegistrada(donante: PersonaDonante, donacion: DonacionIndependiente) : void
@@ -337,6 +342,14 @@ interface ObservadorRegistroDonacion <<Observer>> {
 interface ObservadorDonaciones <<Observer>> {
     + donacionAsignada(donacion: DonacionIndependiente, necesidadAsignada: Necesidad) : void
     + donanteInactivo(donante: PersonaDonante) : void
+}
+
+interface ObservadorRegistroDonante <<Observer>> {
+    + donanteRegistrado(donante: PersonaDonante) : void
+}
+
+interface ObservadorRegistroEntidadBeneficiaria <<Observer>> {
+    + entidadRegistrada(entidad: EntidadBeneficiaria) : void
 }
 
 class InactividadScheduler <<Scheduler>> {
