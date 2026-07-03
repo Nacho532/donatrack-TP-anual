@@ -124,8 +124,8 @@ class Entrega {
     - justificacionFallo: String
     - historial: List<HistorialEntrega>
     + marcarEnTraslado(usuarioResponsable: String) : void
-    + confirmarRecepcion(fotos: List<Foto>) : void
-    + registrarNoRecibida(motivo: String) : void
+    + confirmarRecepcion(fotos: List<Foto>, usuarioResponsable: String) : void
+    + registrarNoRecibida(motivo: String, usuarioResponsable: String) : void
     - cambiarEstado(nuevoEstado: EstadoEntrega, motivo: String, usuarioResponsable: String) : void
 }
 
