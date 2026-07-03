@@ -20,6 +20,10 @@
 		{
 			"key": "rutaId",
 			"value": "1"
+		},
+		{
+			"key": "entregaId",
+			"value": "1"
 		}
 	],
 	"item": [
@@ -310,6 +314,59 @@
 							"raw": "{{baseUrl}}/logistica-service/rutas/{{rutaId}}/iniciar",
 							"host": ["{{baseUrl}}"],
 							"path": ["logistica-service", "rutas", "{{rutaId}}", "iniciar"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Entregas",
+			"item": [
+				{
+					"name": "Obtener entrega por ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/logistica-service/entregas/{{entregaId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["logistica-service", "entregas", "{{entregaId}}"]
+						}
+					}
+				},
+				{
+					"name": "Confirmar recepcion (con fotos)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"fotos\": [\n        { \"rutaArchivo\": \"/fotos/entrega1-a.jpg\", \"nombre\": \"foto recepcion 1\" },\n        { \"rutaArchivo\": \"/fotos/entrega1-b.jpg\", \"nombre\": \"foto recepcion 2\" }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/logistica-service/entregas/{{entregaId}}/confirmar-recepcion",
+							"host": ["{{baseUrl}}"],
+							"path": ["logistica-service", "entregas", "{{entregaId}}", "confirmar-recepcion"]
+						}
+					}
+				},
+				{
+					"name": "Registrar no recibida",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"motivo\": \"No habia nadie en el domicilio\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/logistica-service/entregas/{{entregaId}}/no-recibida",
+							"host": ["{{baseUrl}}"],
+							"path": ["logistica-service", "entregas", "{{entregaId}}", "no-recibida"]
 						}
 					}
 				}
