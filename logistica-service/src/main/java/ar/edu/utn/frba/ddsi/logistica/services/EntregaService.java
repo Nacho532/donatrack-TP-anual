@@ -7,6 +7,6 @@ import java.util.List;
 
 public interface EntregaService {
     Entrega obtenerPorId(Long entregaId);
-    Entrega confirmarRecepcion(Long entregaId, List<Foto> fotos);
-    Entrega registrarNoRecibida(Long entregaId, String motivo);
+    Entrega confirmarRecepcion(Long entregaId, List<Foto> fotos, String usuarioResponsable);
+    Entrega registrarNoRecibida(Long entregaId, String motivo, String usuarioResponsable);
 }
