@@ -45,6 +45,10 @@ class DonacionAEntregar {
     - direccionDestino: String
     - subcategoria: String
     - cantidad: double
+    - intentosFallidos: int
+    - ultimoMotivoFallo: String
+    - requiereRevisionManual: boolean
+    + registrarFallo(motivo: String) : void
 }
 
 ' ============================================

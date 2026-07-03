@@ -21,8 +21,15 @@ public class InMemoryDonacionPendienteRepositoryImpl implements DonacionPendient
     }
 
     @Override
-    public List<DonacionAEntregar> obtenerPendientes() {
+    public List<DonacionAEntregar> obtenerTodas() {
         return new ArrayList<>(pendientes);
+    }
+
+    @Override
+    public List<DonacionAEntregar> obtenerPendientesParaPlanificar() {
+        return pendientes.stream()
+                .filter(d -> !d.isRequiereRevisionManual())
+                .toList();
     }
 
     @Override

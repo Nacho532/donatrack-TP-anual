@@ -46,7 +46,7 @@ public class PlanificacionServiceImpl implements PlanificacionService {
 
     @Override
     public List<String> planificarRutasDelDia() {
-        List<DonacionAEntregar> pendientes = donacionPendienteRepository.obtenerPendientes();
+        List<DonacionAEntregar> pendientes = donacionPendienteRepository.obtenerPendientesParaPlanificar();
         List<Camion> disponibles = camionRepository.findDisponibles();
 
         if (pendientes.isEmpty() || disponibles.isEmpty()) {
@@ -106,7 +106,20 @@ public class PlanificacionServiceImpl implements PlanificacionService {
             rutaRepository.save(ruta);
         }
 
-        payload.data().unassignedDeliveries().forEach(u ->
-                log.info("Donacion {} sin asignar: {}", u.deliveryCode(), u.reason()));
+        payload.data().unassignedDeliveries().forEach(u -> {
+            Long donacionId = Long.valueOf(u.deliveryCode());
+            DonacionAEntregar donacion = donacionPendienteRepository.findByDonacionId(donacionId).orElse(null);
+            if (donacion == null) {
+                return;
+            }
+            donacion.registrarFallo(u.reason());
+            donacionPendienteRepository.guardar(donacion);
+            if (donacion.isRequiereRevisionManual()) {
+                log.warn("Donacion {} supero el maximo de intentos ({}), requiere revision manual: {}",
+                        donacionId, donacion.getIntentosFallidos(), u.reason());
+            } else {
+                log.info("Donacion {} sin asignar (intento {}): {}", donacionId, donacion.getIntentosFallidos(), u.reason());
+            }
+        });
     }
 }

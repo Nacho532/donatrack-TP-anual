@@ -31,6 +31,6 @@ public class DonacionPendienteServiceImpl implements DonacionPendienteService {
 
     @Override
     public List<DonacionAEntregar> obtenerPendientes() {
-        return donacionPendienteRepository.obtenerPendientes();
+        return donacionPendienteRepository.obtenerTodas();
     }
 }

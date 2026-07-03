@@ -1,11 +1,14 @@
 package ar.edu.utn.frba.ddsi.logistica.models.entities.pendientes;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
 @Getter
 @Setter
 public class DonacionAEntregar {
+    private static final int MAX_INTENTOS_FALLIDOS = 3;
+
     private Long donacionId;
     private Long entidadBeneficiariaId;
     private String direccionDestino;
@@ -14,11 +17,28 @@ public class DonacionAEntregar {
     private Double latitud;
     private Double longitud;
 
+    @Setter(AccessLevel.NONE)
+    private int intentosFallidos;
+
+    @Setter(AccessLevel.NONE)
+    private String ultimoMotivoFallo;
+
+    @Setter(AccessLevel.NONE)
+    private boolean requiereRevisionManual;
+
     public DonacionAEntregar(Long donacionId, Long entidadBeneficiariaId, String direccionDestino, String subcategoria, double cantidad) {
         this.donacionId = donacionId;
         this.entidadBeneficiariaId = entidadBeneficiariaId;
         this.direccionDestino = direccionDestino;
         this.subcategoria = subcategoria;
         this.cantidad = cantidad;
+    }
+
+    public void registrarFallo(String motivo) {
+        this.intentosFallidos++;
+        this.ultimoMotivoFallo = motivo;
+        if (this.intentosFallidos >= MAX_INTENTOS_FALLIDOS) {
+            this.requiereRevisionManual = true;
+        }
     }
 }

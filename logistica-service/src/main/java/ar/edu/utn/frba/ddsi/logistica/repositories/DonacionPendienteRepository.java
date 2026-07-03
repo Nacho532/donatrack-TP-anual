@@ -7,7 +7,8 @@ import java.util.Optional;
 
 public interface DonacionPendienteRepository {
     DonacionAEntregar guardar(DonacionAEntregar donacionAEntregar);
-    List<DonacionAEntregar> obtenerPendientes();
+    List<DonacionAEntregar> obtenerTodas();
+    List<DonacionAEntregar> obtenerPendientesParaPlanificar();
     Optional<DonacionAEntregar> findByDonacionId(Long donacionId);
     void eliminar(Long donacionId);
 }
