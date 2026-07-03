@@ -38,17 +38,17 @@ public class Entrega {
         cambiarEstado(EstadoEntrega.EN_TRASLADO, null, usuarioResponsable);
     }
 
-    public void confirmarRecepcion(List<Foto> fotos) {
+    public void confirmarRecepcion(List<Foto> fotos, String usuarioResponsable) {
         validarQueEsteEnTraslado();
         this.fotosRecepcion.addAll(fotos);
         this.fechaEntrega = LocalDateTime.now();
-        cambiarEstado(EstadoEntrega.ENTREGADA, null, "Entidad Beneficiaria");
+        cambiarEstado(EstadoEntrega.ENTREGADA, null, usuarioResponsable);
     }
 
-    public void registrarNoRecibida(String motivo) {
+    public void registrarNoRecibida(String motivo, String usuarioResponsable) {
         validarQueEsteEnTraslado();
         this.justificacionFallo = motivo;
-        cambiarEstado(EstadoEntrega.NO_RECIBIDA, motivo, "Entidad Beneficiaria");
+        cambiarEstado(EstadoEntrega.NO_RECIBIDA, motivo, usuarioResponsable);
     }
 
     private void validarQueEsteEnTraslado() {
