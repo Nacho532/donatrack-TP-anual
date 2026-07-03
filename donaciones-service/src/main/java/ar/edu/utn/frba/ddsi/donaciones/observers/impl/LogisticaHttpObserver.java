@@ -70,4 +70,18 @@ public class LogisticaHttpObserver implements ObservadorDonaciones {
         // Este observer sólo reacciona a asignaciones; la inactividad de un
         // donante no le interesa a Logística.
     }
+
+    @Override
+    public void rutaIniciada(DonacionIndependiente donacion, String linkSeguimiento) {
+        // Estos eventos los origina el propio Servicio de Logística vía PATCH;
+        // no tiene sentido que este observer se los reenvíe.
+    }
+
+    @Override
+    public void entregaExitosa(DonacionIndependiente donacion, String camionPatente, String fechaHoraEvento) {
+    }
+
+    @Override
+    public void entregaFallida(DonacionIndependiente donacion, String motivo) {
+    }
 }
