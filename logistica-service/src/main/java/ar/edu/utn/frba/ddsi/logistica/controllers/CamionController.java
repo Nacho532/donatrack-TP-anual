@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.logistica.controllers;
 
+import ar.edu.utn.frba.ddsi.logistica.dto.ActualizarUbicacionRequest;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
 import ar.edu.utn.frba.ddsi.logistica.services.CamionService;
 import org.springframework.http.HttpStatus;
@@ -61,6 +62,16 @@ public class CamionController {
         try {
             camionService.eliminar(id);
             return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @PostMapping("/{id}/ubicacion")
+    public ResponseEntity<?> actualizarUbicacion(@PathVariable Long id, @RequestBody ActualizarUbicacionRequest request) {
+        try {
+            Camion camion = camionService.actualizarUbicacion(id, request.latitud(), request.longitud(), request.velocidad());
+            return ResponseEntity.ok(camion);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
         }

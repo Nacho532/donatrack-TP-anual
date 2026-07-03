@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.logistica.services.impl;
 
+import ar.edu.utn.frba.ddsi.logistica.dto.SeguimientoRutaResponse;
 import ar.edu.utn.frba.ddsi.logistica.infrastructure.DonacionesServiceClient;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
@@ -47,5 +48,17 @@ public class RutaServiceImpl implements RutaService {
         }
 
         return guardada;
+    }
+
+    @Override
+    public SeguimientoRutaResponse obtenerSeguimiento(Long id) {
+        Ruta ruta = obtenerPorId(id);
+        return new SeguimientoRutaResponse(
+                ruta.getId(),
+                ruta.getEstado(),
+                ruta.getCamion().getPatente(),
+                ruta.getCamion().getUbicacionActual(),
+                ruta.calcularAvance()
+        );
     }
 }

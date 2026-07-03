@@ -43,4 +43,13 @@ public class RutaController {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
         }
     }
+
+    @GetMapping("/{id}/seguimiento")
+    public ResponseEntity<?> obtenerSeguimiento(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(rutaService.obtenerSeguimiento(id));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
 }

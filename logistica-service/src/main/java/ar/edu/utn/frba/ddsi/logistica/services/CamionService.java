@@ -11,4 +11,5 @@ public interface CamionService {
     Camion actualizar(Long id, Camion camion);
     void eliminar(Long id);
     List<Camion> obtenerDisponibles();
+    Camion actualizarUbicacion(Long id, double latitud, double longitud, double velocidad);
 }

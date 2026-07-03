@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.logistica.services.impl;
 
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.UbicacionCamion;
 import ar.edu.utn.frba.ddsi.logistica.repositories.CamionRepository;
 import ar.edu.utn.frba.ddsi.logistica.services.CamionService;
 import org.springframework.stereotype.Service;
@@ -56,5 +57,12 @@ public class CamionServiceImpl implements CamionService {
     @Override
     public List<Camion> obtenerDisponibles() {
         return camionRepository.findDisponibles();
+    }
+
+    @Override
+    public Camion actualizarUbicacion(Long id, double latitud, double longitud, double velocidad) {
+        Camion camion = obtenerPorId(id);
+        camion.actualizarUbicacion(new UbicacionCamion(latitud, longitud, velocidad));
+        return camionRepository.save(camion);
     }
 }

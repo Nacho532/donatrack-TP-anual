@@ -189,6 +189,24 @@
 							"path": ["logistica-service", "camiones", "{{camionId}}"]
 						}
 					}
+				},
+				{
+					"name": "Actualizar ubicacion (GPS desde app del chofer)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"latitud\": -34.6037,\n    \"longitud\": -58.3816,\n    \"velocidad\": 45.5\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/logistica-service/camiones/{{camionId}}/ubicacion",
+							"host": ["{{baseUrl}}"],
+							"path": ["logistica-service", "camiones", "{{camionId}}", "ubicacion"]
+						}
+					}
 				}
 			]
 		},
@@ -314,6 +332,18 @@
 							"raw": "{{baseUrl}}/logistica-service/rutas/{{rutaId}}/iniciar",
 							"host": ["{{baseUrl}}"],
 							"path": ["logistica-service", "rutas", "{{rutaId}}", "iniciar"]
+						}
+					}
+				},
+				{
+					"name": "Obtener seguimiento (ubicacion + avance)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/logistica-service/rutas/{{rutaId}}/seguimiento",
+							"host": ["{{baseUrl}}"],
+							"path": ["logistica-service", "rutas", "{{rutaId}}", "seguimiento"]
 						}
 					}
 				}
