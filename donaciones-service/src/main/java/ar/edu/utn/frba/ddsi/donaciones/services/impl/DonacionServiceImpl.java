@@ -6,6 +6,7 @@ import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
+import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorDonaciones;
 import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
@@ -24,18 +25,21 @@ public class DonacionServiceImpl implements DonacionService {
     private final DonacionRepository donacionRepository;
     private final SegmentadorDonacionesService segmentadorService;
     private final List<ObservadorRegistroDonacion> observadoresRegistro;
+    private final List<ObservadorDonaciones> observadoresDonaciones;
 
     // Inyección por constructor
     public DonacionServiceImpl(
             DonanteRepository donanteRepository,
             SegmentadorDonacionesService segmentadorService,
             DonacionRepository donacionRepository,
-            List<ObservadorRegistroDonacion> observadoresRegistro
+            List<ObservadorRegistroDonacion> observadoresRegistro,
+            List<ObservadorDonaciones> observadoresDonaciones
     ) {
         this.donanteRepository = donanteRepository;
         this.segmentadorService = segmentadorService;
         this.donacionRepository = donacionRepository;
         this.observadoresRegistro = observadoresRegistro;
+        this.observadoresDonaciones = observadoresDonaciones;
     }
 
     private PersonaDonante getDonanteOrThrow( Long donanteId ){
@@ -62,6 +66,7 @@ public class DonacionServiceImpl implements DonacionService {
 
             // Ejecutamos la lógica encapsulada en tu entidad (esto actualiza el estado y añade al historial)
             d.cambiarEstado(patchData.estado(), patchData.motivo(), patchData.usuarioResponsable());
+            notificarSegunEstado(d, patchData);
         }
 
         // 2. ACTUALIZACIÓN DE OTROS CAMPOS MUTABLES (si vienen en el JSON)
@@ -136,6 +141,15 @@ public class DonacionServiceImpl implements DonacionService {
 
         // Mapeamos a DTO con nuestra lambda clásica
         return this.mapToResumidaDTO(guardada);
+    }
+
+    private void notificarSegunEstado(DonacionIndependiente d, PatchDonacionDTO patchData) {
+        switch (patchData.estado()) {
+            case EN_TRASLADO -> observadoresDonaciones.forEach(o -> o.rutaIniciada(d, patchData.linkSeguimiento()));
+            case ENTREGADA -> observadoresDonaciones.forEach(o -> o.entregaExitosa(d, patchData.camionPatente(), patchData.fechaHoraEvento()));
+            case ENTREGA_FALLIDA -> observadoresDonaciones.forEach(o -> o.entregaFallida(d, patchData.motivo()));
+            default -> { }
+        }
     }
 
     private DonacionResumidaDTO mapToResumidaDTO(DonacionIndependiente d) {
