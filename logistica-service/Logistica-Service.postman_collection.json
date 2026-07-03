@@ -343,7 +343,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"fotos\": [\n        { \"rutaArchivo\": \"/fotos/entrega1-a.jpg\", \"nombre\": \"foto recepcion 1\" },\n        { \"rutaArchivo\": \"/fotos/entrega1-b.jpg\", \"nombre\": \"foto recepcion 2\" }\n    ]\n}"
+							"raw": "{\n    \"fotos\": [\n        { \"rutaArchivo\": \"/fotos/entrega1-a.jpg\", \"nombre\": \"foto recepcion 1\" },\n        { \"rutaArchivo\": \"/fotos/entrega1-b.jpg\", \"nombre\": \"foto recepcion 2\" }\n    ],\n    \"usuarioResponsable\": \"Maria Gomez (Comedor Bueno)\"\n}"
 						},
 						"url": {
 							"raw": "{{baseUrl}}/logistica-service/entregas/{{entregaId}}/confirmar-recepcion",
@@ -361,7 +361,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"motivo\": \"No habia nadie en el domicilio\"\n}"
+							"raw": "{\n    \"motivo\": \"No habia nadie en el domicilio\",\n    \"usuarioResponsable\": \"Maria Gomez (Comedor Bueno)\"\n}"
 						},
 						"url": {
 							"raw": "{{baseUrl}}/logistica-service/entregas/{{entregaId}}/no-recibida",
