@@ -24,9 +24,23 @@ public class DonacionesServiceHttpAdapter implements DonacionesServiceClient {
 
     @Override
     public void marcarListaParaEntregar(Long donacionId) {
+        actualizarEstado(donacionId, "LISTA_PARA_ENTREGAR", "Incluida en ruta de entrega");
+    }
+
+    @Override
+    public void marcarEntregada(Long donacionId) {
+        actualizarEstado(donacionId, "ENTREGADA", "Recepcion confirmada por la entidad beneficiaria");
+    }
+
+    @Override
+    public void marcarEntregaFallida(Long donacionId, String motivo) {
+        actualizarEstado(donacionId, "ENTREGA_FALLIDA", motivo);
+    }
+
+    private void actualizarEstado(Long donacionId, String estado, String motivo) {
         ActualizarEstadoDonacionRequest request = new ActualizarEstadoDonacionRequest(
-                "LISTA_PARA_ENTREGAR",
-                "Incluida en ruta de entrega",
+                estado,
+                motivo,
                 "logistica-service"
         );
 
@@ -37,9 +51,9 @@ public class DonacionesServiceHttpAdapter implements DonacionesServiceClient {
                     .body(request)
                     .retrieve()
                     .toBodilessEntity();
-            log.info("Donacion {} marcada como LISTA_PARA_ENTREGAR en Donaciones", donacionId);
+            log.info("Donacion {} marcada como {} en Donaciones", donacionId, estado);
         } catch (Exception e) {
-            log.error("Error notificando a Donaciones que la donacion {} esta lista para entregar: {}", donacionId, e.getMessage());
+            log.error("Error notificando a Donaciones que la donacion {} paso a {}: {}", donacionId, estado, e.getMessage());
         }
     }
 }
