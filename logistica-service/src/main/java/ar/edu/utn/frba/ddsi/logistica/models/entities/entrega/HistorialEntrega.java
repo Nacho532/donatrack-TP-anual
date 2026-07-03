@@ -1,11 +1,13 @@
 package ar.edu.utn.frba.ddsi.logistica.models.entities.entrega;
 
 import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 
 @Getter
 public class HistorialEntrega {
+    @Setter
     private Long id;
     private EstadoEntrega estadoAnterior;
     private EstadoEntrega estadoNuevo;
