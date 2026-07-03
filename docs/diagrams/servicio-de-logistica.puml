@@ -48,6 +48,25 @@ class DonacionAEntregar {
 }
 
 ' ============================================
+' ENTIDAD - DEPOSITO
+' ============================================
+' A lo sumo existe una instancia (no hay soporte para múltiples centros de
+' distribución todavía), pero no se precarga ningún valor por defecto: si
+' nadie lo cargó, no existe. Se administra en caliente por una persona
+' administradora vía CRUD (POST/GET/PUT/DELETE), igual criterio que Camion,
+' en vez de vivir fijo en un archivo de configuración: es dato operativo,
+' no de infraestructura. Mientras no exista, la planificación de rutas no
+' puede ejecutarse (PlanificadorRutasHttpAdapter lo valida antes de llamar
+' al proveedor externo).
+
+class Deposito {
+    - id: Long
+    - direccion: String
+    - latitud: double
+    - longitud: double
+}
+
+' ============================================
 ' ENTIDADES - FLOTA
 ' ============================================
 
@@ -142,5 +161,11 @@ Entrega "1" *-- "0..*" Foto : fotosRecepcion
 ' donación real pertenece a otro microservicio - Servicio de Donaciones).
 
 DonacionAEntregar ..> Entrega : <<origina>>
+
+' ============================================
+' RELACIONES - DEPOSITO
+' ============================================
+
+Ruta ..> Deposito : parte desde
 
 @enduml
