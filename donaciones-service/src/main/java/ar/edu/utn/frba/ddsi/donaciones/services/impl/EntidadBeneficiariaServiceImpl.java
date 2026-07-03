@@ -5,6 +5,7 @@ import ar.edu.utn.frba.ddsi.donaciones.dto.EntidadBeneficiariaResponse;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
+import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroEntidadBeneficiaria;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.EntidadBeneficiariaRepository;
 import ar.edu.utn.frba.ddsi.donaciones.services.EntidadBeneficiariaService;
 import org.springframework.stereotype.Service;
@@ -16,9 +17,12 @@ import java.util.List;
 public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaService {
 
     private final EntidadBeneficiariaRepository repository;
+    private final List<ObservadorRegistroEntidadBeneficiaria> observadoresRegistro;
 
-    public EntidadBeneficiariaServiceImpl(EntidadBeneficiariaRepository repository) {
+    public EntidadBeneficiariaServiceImpl(EntidadBeneficiariaRepository repository,
+                                           List<ObservadorRegistroEntidadBeneficiaria> observadoresRegistro) {
         this.repository = repository;
+        this.observadoresRegistro = observadoresRegistro;
     }
 
     @Override
@@ -50,6 +54,7 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
                 new ArrayList<>()
         );
         EntidadBeneficiaria guardada = repository.save(nueva);
+        observadoresRegistro.forEach(o -> o.entidadRegistrada(guardada));
         return mapToResponse(guardada);
     }
 
@@ -67,6 +72,7 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
                 existente.getNecesidadesRecurrentes()
         );
         EntidadBeneficiaria guardada = repository.save(actualizada);
+        observadoresRegistro.forEach(o -> o.entidadRegistrada(guardada));
         return mapToResponse(guardada);
     }
 
