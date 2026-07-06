@@ -28,8 +28,13 @@ public class InMemoryDonacionPendienteRepositoryImpl implements DonacionPendient
 
     @Override
     public List<DonacionAEntregar> obtenerPendientesParaPlanificar() {
+        return findByRequiereRevisionManual(false);
+    }
+
+    @Override
+    public List<DonacionAEntregar> findByRequiereRevisionManual(boolean requiereRevisionManual) {
         return pendientes.stream()
-                .filter(d -> !d.isRequiereRevisionManual())
+                .filter(d -> d.isRequiereRevisionManual() == requiereRevisionManual)
                 .toList();
     }
 

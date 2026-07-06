@@ -12,5 +12,6 @@ public record LogisticaDonacionRequest(
         String subcategoria,
         double cantidad,
         String unidad,
+        double volumenM3,
         LocalDateTime fechaAsignacion
 ) {}

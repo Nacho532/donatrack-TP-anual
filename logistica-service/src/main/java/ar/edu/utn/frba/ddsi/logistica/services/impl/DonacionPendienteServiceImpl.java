@@ -25,7 +25,8 @@ public class DonacionPendienteServiceImpl implements DonacionPendienteService {
                 request.donanteId(),
                 request.direccionEntrega(),
                 request.subcategoria(),
-                request.cantidad()
+                request.cantidad(),
+                request.volumenM3()
         );
         donacionPendienteRepository.guardar(donacionAEntregar);
     }
@@ -33,5 +34,10 @@ public class DonacionPendienteServiceImpl implements DonacionPendienteService {
     @Override
     public List<DonacionAEntregar> obtenerPendientes() {
         return donacionPendienteRepository.obtenerTodas();
+    }
+
+    @Override
+    public List<DonacionAEntregar> obtenerPorRevisionManual(boolean requiereRevisionManual) {
+        return donacionPendienteRepository.findByRequiereRevisionManual(requiereRevisionManual);
     }
 }

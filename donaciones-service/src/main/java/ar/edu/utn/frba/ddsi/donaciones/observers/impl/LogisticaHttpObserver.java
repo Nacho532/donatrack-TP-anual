@@ -49,6 +49,7 @@ public class LogisticaHttpObserver implements ObservadorDonaciones {
                 donacion.getSubcategoria().getNombre(),
                 donacion.getCantidadTotal(),
                 donacion.getUnidad(),
+                donacion.getVolumenM3(),
                 donacion.getFechaAsignacion()
         );
 

@@ -15,6 +15,7 @@ public class DonacionAEntregar {
     private String direccionDestino;
     private String subcategoria;
     private double cantidad;
+    private double volumenM3;
     private Double latitud;
     private Double longitud;
 
@@ -27,13 +28,14 @@ public class DonacionAEntregar {
     @Setter(AccessLevel.NONE)
     private boolean requiereRevisionManual;
 
-    public DonacionAEntregar(Long donacionId, Long entidadBeneficiariaId,Long donanteId, String direccionDestino, String subcategoria, double cantidad) {
+    public DonacionAEntregar(Long donacionId, Long entidadBeneficiariaId, Long donanteId, String direccionDestino, String subcategoria, double cantidad, double volumenM3) {
         this.donacionId = donacionId;
         this.entidadBeneficiariaId = entidadBeneficiariaId;
         this.donanteId= donanteId;
         this.direccionDestino = direccionDestino;
         this.subcategoria = subcategoria;
         this.cantidad = cantidad;
+        this.volumenM3 = volumenM3;
     }
 
     public void registrarFallo(String motivo) {

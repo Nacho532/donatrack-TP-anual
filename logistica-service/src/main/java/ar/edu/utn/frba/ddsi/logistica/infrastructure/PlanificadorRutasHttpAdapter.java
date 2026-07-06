@@ -86,7 +86,7 @@ public class PlanificadorRutasHttpAdapter implements PlanificadorRutasClient {
                 lon,
                 donacion.getDireccionDestino(),
                 donacion.getCantidad() > 0 ? donacion.getCantidad() : 1,
-                1
+                donacion.getVolumenM3() > 0 ? donacion.getVolumenM3() : 1
         );
     }
 
