@@ -50,7 +50,7 @@ public class RutaServiceImpl implements RutaService {
         String linkSeguimiento = seguimientoBaseUrl + "/" + guardada.getId();
 
         List<Long> entidadesIds = guardada.getEntregas().stream().map(Entrega::getEntidadBeneficiariaId).toList();
-        List<Long> donantesIds = guardada.getEntregas().stream().map(Entrega::getDonacionId).toList();
+        List<Long> donantesIds = guardada.getEntregas().stream().map(Entrega::getDonanteId).toList();
 
         for (Entrega entrega : guardada.getEntregas()) {
             donacionesServiceClient.marcarEnTraslado(entrega.getDonacionId(), linkSeguimiento);
