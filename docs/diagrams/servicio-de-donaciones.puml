@@ -209,6 +209,7 @@ class DonacionIndependiente {
     - PersonaDonante donante
     - Necesidad necesidadConfirmada
     - LocalDateTime fechaAsignacion;
+    - double volumenM3
     + getEstado() : EstadoDonacion
     + agregarBien(Bien bien) void
     + cambiarEstado(EstadoDonacion nuevoEstado, String motivo, String usuarioResponsable) void
@@ -320,14 +321,14 @@ class AsignacionService {
     + ejecutar(donacion: DonacionIndependiente) : ResultadoAsignacion
     + obtenerRankingGuardado(donacionId: Long) : ResultadoAsignacion
     + generarRanking(AlgoritmoAsignacion algoritmo, DonacionIndependiente donacion, List<Necesidad> necesidadesFiltradas, int limite) : List<Necesidad>
-    + confirmarAsignacion(Long donacionId, long necesidadId): void
+    + confirmarAsignacion(Long donacionId, long necesidadId, double volumenM3): void
     + procesarLoteDonacionesMasivo() : int
 }
 
 class AsignacionController <<RestController>> {
     + generarAsignacionesIndividuales(donacionId: Long) : ResponseEntity<ResultadoAsignacion>
     + obtenerAsignaciones(donacionId: Long) : ResponseEntity<ResultadoAsignacion>
-    + confirmarAsignacion(donacionId: Long, necesidadId: Long) : ResponseEntity<String>
+    + confirmarAsignacion(donacionId: Long, necesidadId: Long, request: ConfirmarAsignacionRequest) : ResponseEntity<String>
     + generarAsignaciones() : ResponseEntity<String>
     - mapearRespuestar(ResultadoAsignacion resultadoAsignacion) : Map<String, Object>
 }
