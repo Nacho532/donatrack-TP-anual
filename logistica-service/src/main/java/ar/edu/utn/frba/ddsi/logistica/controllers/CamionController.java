@@ -66,7 +66,7 @@ public class CamionController {
         }
     }
 
-    @PostMapping("/{id}/ubicacion")
+    @PostMapping("/{id}/ubicaciones")
     public ResponseEntity<?> actualizarUbicacion(@PathVariable Long id, @RequestBody ActualizarUbicacionRequest request) {
         try {
             Camion camion = camionService.actualizarUbicacion(id, request.latitud(), request.longitud(), request.velocidad());
