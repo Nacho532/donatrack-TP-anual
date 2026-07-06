@@ -1,9 +1,6 @@
 package ar.edu.utn.frba.ddsi.logistica.controllers;
 
-import ar.edu.utn.frba.ddsi.logistica.dto.ConfirmarRecepcionRequest;
-import ar.edu.utn.frba.ddsi.logistica.dto.RegistrarNoRecibidaRequest;
-import ar.edu.utn.frba.ddsi.logistica.dto.eventos.EntregaExitosaEvent;
-import ar.edu.utn.frba.ddsi.logistica.infrastructure.LogisticaEventPublisher;
+import ar.edu.utn.frba.ddsi.logistica.dto.ActualizarEstadoEntregaRequest;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Foto;
 import ar.edu.utn.frba.ddsi.logistica.services.EntregaService;
@@ -17,12 +14,13 @@ import java.util.List;
 @RequestMapping("/logistica-service/entregas")
 public class EntregaController {
 
-    private final EntregaService entregaService;
-    private final LogisticaEventPublisher logisticaEventPublisher;
+    private static final String ESTADO_ENTREGADA = "ENTREGADA";
+    private static final String ESTADO_NO_RECIBIDA = "NO_RECIBIDA";
 
-    public EntregaController(EntregaService entregaService, LogisticaEventPublisher logisticaEventPublisher) {
+    private final EntregaService entregaService;
+
+    public EntregaController(EntregaService entregaService) {
         this.entregaService = entregaService;
-        this.logisticaEventPublisher = logisticaEventPublisher;
     }
 
     @GetMapping("/{id}")
@@ -34,26 +32,22 @@ public class EntregaController {
         }
     }
 
-    @PostMapping("/{id}/confirmar-recepcion")
-    public ResponseEntity<?> confirmarRecepcion(@PathVariable Long id, @RequestBody ConfirmarRecepcionRequest request) {
-        try {
-            List<Foto> fotos = request.fotos().stream()
-                    .map(f -> new Foto(f.rutaArchivo(), f.nombre()))
-                    .toList();
-            String usuarioResponsable = usuarioODefault(request.usuarioResponsable());
-            return ResponseEntity.ok(entregaService.confirmarRecepcion(id, fotos, usuarioResponsable));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
-        } catch (IllegalStateException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
-        }
-    }
+    @PatchMapping("/{id}")
+    public ResponseEntity<?> actualizarEstado(@PathVariable Long id, @RequestBody ActualizarEstadoEntregaRequest request) {
+        String estado = request.estado() == null ? "" : request.estado().toUpperCase();
+        String usuarioResponsable = usuarioODefault(request.usuarioResponsable());
 
-    @PostMapping("/{id}/no-recibida")
-    public ResponseEntity<?> registrarNoRecibida(@PathVariable Long id, @RequestBody RegistrarNoRecibidaRequest request) {
         try {
-            String usuarioResponsable = usuarioODefault(request.usuarioResponsable());
-            return ResponseEntity.ok(entregaService.registrarNoRecibida(id, request.motivo(), usuarioResponsable));
+            if (ESTADO_ENTREGADA.equals(estado)) {
+                List<Foto> fotos = request.fotos() == null
+                        ? List.of()
+                        : request.fotos().stream().map(f -> new Foto(f.rutaArchivo(), f.nombre())).toList();
+                return ResponseEntity.ok(entregaService.confirmarRecepcion(id, fotos, usuarioResponsable));
+            }
+            if (ESTADO_NO_RECIBIDA.equals(estado)) {
+                return ResponseEntity.ok(entregaService.registrarNoRecibida(id, request.motivo(), usuarioResponsable));
+            }
+            return ResponseEntity.badRequest().body("Transicion de estado no soportada: " + request.estado());
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
         } catch (IllegalStateException e) {

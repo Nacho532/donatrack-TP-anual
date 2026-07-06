@@ -1,6 +1,6 @@
 package ar.edu.utn.frba.ddsi.logistica.controllers;
 
-import ar.edu.utn.frba.ddsi.logistica.dto.IniciarRecorridoRequest;
+import ar.edu.utn.frba.ddsi.logistica.dto.ActualizarEstadoRutaRequest;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
 import ar.edu.utn.frba.ddsi.logistica.services.RutaService;
 import org.springframework.http.HttpStatus;
@@ -33,8 +33,11 @@ public class RutaController {
         }
     }
 
-    @PostMapping("/{id}/iniciar")
-    public ResponseEntity<?> iniciar(@PathVariable Long id, @RequestBody IniciarRecorridoRequest request) {
+    @PatchMapping("/{id}")
+    public ResponseEntity<?> actualizarEstado(@PathVariable Long id, @RequestBody ActualizarEstadoRutaRequest request) {
+        if (!"INICIADA".equalsIgnoreCase(request.estado())) {
+            return ResponseEntity.badRequest().body("Transicion de estado no soportada: " + request.estado());
+        }
         try {
             return ResponseEntity.ok(rutaService.iniciarRecorrido(id, request.chofer()));
         } catch (IllegalArgumentException e) {
