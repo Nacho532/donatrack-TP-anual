@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.logistica.services.impl;
 
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.EstadoCamion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.UbicacionCamion;
 import ar.edu.utn.frba.ddsi.logistica.repositories.CamionRepository;
 import ar.edu.utn.frba.ddsi.logistica.services.CamionService;
@@ -55,8 +56,8 @@ public class CamionServiceImpl implements CamionService {
     }
 
     @Override
-    public List<Camion> obtenerDisponibles() {
-        return camionRepository.findDisponibles();
+    public List<Camion> obtenerPorEstado(EstadoCamion estado) {
+        return camionRepository.findByEstado(estado);
     }
 
     @Override

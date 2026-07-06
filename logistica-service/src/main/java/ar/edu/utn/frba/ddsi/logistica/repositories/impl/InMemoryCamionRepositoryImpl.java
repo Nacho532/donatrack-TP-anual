@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.logistica.repositories.impl;
 
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.EstadoCamion;
 import ar.edu.utn.frba.ddsi.logistica.repositories.CamionRepository;
 import ar.edu.utn.frba.ddsi.logistica.utils.GeneradorIdSecuencial;
 import org.springframework.stereotype.Repository;
@@ -47,8 +48,13 @@ public class InMemoryCamionRepositoryImpl implements CamionRepository {
 
     @Override
     public List<Camion> findDisponibles() {
+        return findByEstado(EstadoCamion.DISPONIBLE);
+    }
+
+    @Override
+    public List<Camion> findByEstado(EstadoCamion estado) {
         return dbCamiones.stream()
-                .filter(Camion::estaDisponible)
+                .filter(c -> c.getEstado() == estado)
                 .toList();
     }
 

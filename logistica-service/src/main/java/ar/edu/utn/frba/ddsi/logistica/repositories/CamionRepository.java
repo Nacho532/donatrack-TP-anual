@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.logistica.repositories;
 
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.EstadoCamion;
 
 import java.util.List;
 import java.util.Optional;
@@ -11,5 +12,6 @@ public interface CamionRepository {
     void delete(Camion camion);
     List<Camion> findAll();
     List<Camion> findDisponibles();
+    List<Camion> findByEstado(EstadoCamion estado);
     Optional<Camion> findByPatente(String patente);
 }

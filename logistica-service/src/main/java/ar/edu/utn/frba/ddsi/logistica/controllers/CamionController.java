@@ -2,6 +2,7 @@ package ar.edu.utn.frba.ddsi.logistica.controllers;
 
 import ar.edu.utn.frba.ddsi.logistica.dto.ActualizarUbicacionRequest;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.EstadoCamion;
 import ar.edu.utn.frba.ddsi.logistica.services.CamionService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,13 +21,11 @@ public class CamionController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Camion>> obtenerTodos() {
+    public ResponseEntity<List<Camion>> obtenerTodos(@RequestParam(required = false) EstadoCamion estado) {
+        if (estado != null) {
+            return ResponseEntity.ok(camionService.obtenerPorEstado(estado));
+        }
         return ResponseEntity.ok(camionService.obtenerTodos());
-    }
-
-    @GetMapping("/disponibles")
-    public ResponseEntity<List<Camion>> obtenerDisponibles() {
-        return ResponseEntity.ok(camionService.obtenerDisponibles());
     }
 
     @GetMapping("/{id}")
