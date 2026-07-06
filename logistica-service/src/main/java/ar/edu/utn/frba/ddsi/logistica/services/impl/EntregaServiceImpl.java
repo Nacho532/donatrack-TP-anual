@@ -1,6 +1,9 @@
 package ar.edu.utn.frba.ddsi.logistica.services.impl;
 
+import ar.edu.utn.frba.ddsi.logistica.dto.eventos.EntregaExitosaEvent;
+import ar.edu.utn.frba.ddsi.logistica.dto.eventos.EntregaFallidaEvent;
 import ar.edu.utn.frba.ddsi.logistica.infrastructure.DonacionesServiceClient;
+import ar.edu.utn.frba.ddsi.logistica.infrastructure.LogisticaEventPublisher;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Foto;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
@@ -15,10 +18,13 @@ public class EntregaServiceImpl implements EntregaService {
 
     private final RutaRepository rutaRepository;
     private final DonacionesServiceClient donacionesServiceClient;
+    private final LogisticaEventPublisher eventPublisher;
 
-    public EntregaServiceImpl(RutaRepository rutaRepository, DonacionesServiceClient donacionesServiceClient) {
+
+    public EntregaServiceImpl(RutaRepository rutaRepository, DonacionesServiceClient donacionesServiceClient, LogisticaEventPublisher eventPublisher) {
         this.rutaRepository = rutaRepository;
         this.donacionesServiceClient = donacionesServiceClient;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -29,22 +35,39 @@ public class EntregaServiceImpl implements EntregaService {
     @Override
     public Entrega confirmarRecepcion(Long entregaId, List<Foto> fotos, String usuarioResponsable) {
         RutaConEntrega rutaConEntrega = buscarRutaYEntrega(entregaId);
-        rutaConEntrega.entrega().confirmarRecepcion(fotos, usuarioResponsable);
+        Entrega entrega = rutaConEntrega.entrega();
+        entrega.confirmarRecepcion(fotos,usuarioResponsable);
         rutaRepository.save(rutaConEntrega.ruta());
         donacionesServiceClient.marcarEntregada(
-                rutaConEntrega.entrega().getDonacionId(),
+                entrega.getDonacionId(),
                 rutaConEntrega.ruta().getCamion().getPatente(),
-                rutaConEntrega.entrega().getFechaEntrega()
+                entrega.getFechaEntrega()
         );
+        eventPublisher.publicarEntregaExitosa(new EntregaExitosaEvent(
+                entrega.getDonacionId(),
+                entrega.getEntidadBeneficiariaId(),
+                entrega.getDonanteId(),
+                rutaConEntrega.ruta().getCamion().getPatente(),
+                entrega.getFechaEntrega().toString()
+        ));
         return rutaConEntrega.entrega();
     }
 
     @Override
     public Entrega registrarNoRecibida(Long entregaId, String motivo, String usuarioResponsable) {
         RutaConEntrega rutaConEntrega = buscarRutaYEntrega(entregaId);
-        rutaConEntrega.entrega().registrarNoRecibida(motivo, usuarioResponsable);
+        Entrega entrega = rutaConEntrega.entrega();
+        entrega.registrarNoRecibida(motivo, usuarioResponsable);
         rutaRepository.save(rutaConEntrega.ruta());
         donacionesServiceClient.marcarEntregaFallida(rutaConEntrega.entrega().getDonacionId(), motivo);
+
+        eventPublisher.publicarEntregaFallida(new EntregaFallidaEvent(
+                entrega.getDonacionId(),
+                entrega.getEntidadBeneficiariaId(),
+                entrega.getDonanteId(),
+                motivo
+        ));
+
         return rutaConEntrega.entrega();
     }
 

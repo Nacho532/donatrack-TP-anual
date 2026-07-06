@@ -14,6 +14,7 @@ public class Entrega {
     private Long id;
     private Long donacionId;
     private Long entidadBeneficiariaId;
+    private Long donanteId;
     private String direccionDestino;
     private int orden;
 
@@ -24,9 +25,10 @@ public class Entrega {
     private String justificacionFallo;
     private List<HistorialEntrega> historial;
 
-    public Entrega(Long donacionId, Long entidadBeneficiariaId, String direccionDestino, int orden) {
+    public Entrega(Long donacionId, Long entidadBeneficiariaId, Long donanteId, String direccionDestino, int orden) {
         this.donacionId = donacionId;
         this.entidadBeneficiariaId = entidadBeneficiariaId;
+        this.donanteId = donanteId;
         this.direccionDestino = direccionDestino;
         this.orden = orden;
         this.estado = EstadoEntrega.PENDIENTE;

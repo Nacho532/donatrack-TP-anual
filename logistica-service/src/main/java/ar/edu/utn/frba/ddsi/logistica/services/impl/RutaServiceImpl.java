@@ -1,7 +1,9 @@
 package ar.edu.utn.frba.ddsi.logistica.services.impl;
 
 import ar.edu.utn.frba.ddsi.logistica.dto.SeguimientoRutaResponse;
+import ar.edu.utn.frba.ddsi.logistica.dto.eventos.InicioRutaEvent;
 import ar.edu.utn.frba.ddsi.logistica.infrastructure.DonacionesServiceClient;
+import ar.edu.utn.frba.ddsi.logistica.infrastructure.LogisticaEventPublisher;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
 import ar.edu.utn.frba.ddsi.logistica.repositories.RutaRepository;
@@ -16,13 +18,15 @@ public class RutaServiceImpl implements RutaService {
 
     private final RutaRepository rutaRepository;
     private final DonacionesServiceClient donacionesServiceClient;
+    private final LogisticaEventPublisher eventPublisher;
 
     @Value("${logistica.seguimiento.base-url}")
     private String seguimientoBaseUrl;
 
-    public RutaServiceImpl(RutaRepository rutaRepository, DonacionesServiceClient donacionesServiceClient) {
+    public RutaServiceImpl(RutaRepository rutaRepository, DonacionesServiceClient donacionesServiceClient, LogisticaEventPublisher eventPublisher) {
         this.rutaRepository = rutaRepository;
         this.donacionesServiceClient = donacionesServiceClient;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -40,12 +44,23 @@ public class RutaServiceImpl implements RutaService {
     public Ruta iniciarRecorrido(Long id, String chofer) {
         Ruta ruta = obtenerPorId(id);
         ruta.iniciar(chofer);
+
         Ruta guardada = rutaRepository.save(ruta);
 
         String linkSeguimiento = seguimientoBaseUrl + "/" + guardada.getId();
+
+        List<Long> entidadesIds = guardada.getEntregas().stream().map(Entrega::getEntidadBeneficiariaId).toList();
+        List<Long> donantesIds = guardada.getEntregas().stream().map(Entrega::getDonacionId).toList();
+
         for (Entrega entrega : guardada.getEntregas()) {
             donacionesServiceClient.marcarEnTraslado(entrega.getDonacionId(), linkSeguimiento);
         }
+        eventPublisher.publicarInicioRuta(new InicioRutaEvent(
+                guardada.getId(),
+                linkSeguimiento,
+                entidadesIds,
+                donantesIds
+        ));
 
         return guardada;
     }

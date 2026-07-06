@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 public record LogisticaDonacionRequest(
         Long donacionId,
         Long entidadBeneficiariaId,
+        Long donanteId,
         String razonSocialEntidad,
         String direccionEntrega,
         String telefonoEntidad,

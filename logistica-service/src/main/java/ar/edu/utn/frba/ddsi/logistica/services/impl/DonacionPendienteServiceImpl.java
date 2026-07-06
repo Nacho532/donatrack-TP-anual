@@ -22,6 +22,7 @@ public class DonacionPendienteServiceImpl implements DonacionPendienteService {
         DonacionAEntregar donacionAEntregar = new DonacionAEntregar(
                 request.donacionId(),
                 request.entidadBeneficiariaId(),
+                request.donanteId(),
                 request.direccionEntrega(),
                 request.subcategoria(),
                 request.cantidad()

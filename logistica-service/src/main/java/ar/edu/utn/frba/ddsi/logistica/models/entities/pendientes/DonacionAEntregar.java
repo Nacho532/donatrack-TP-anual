@@ -11,6 +11,7 @@ public class DonacionAEntregar {
 
     private Long donacionId;
     private Long entidadBeneficiariaId;
+    private Long donanteId;
     private String direccionDestino;
     private String subcategoria;
     private double cantidad;
@@ -26,9 +27,10 @@ public class DonacionAEntregar {
     @Setter(AccessLevel.NONE)
     private boolean requiereRevisionManual;
 
-    public DonacionAEntregar(Long donacionId, Long entidadBeneficiariaId, String direccionDestino, String subcategoria, double cantidad) {
+    public DonacionAEntregar(Long donacionId, Long entidadBeneficiariaId,Long donanteId, String direccionDestino, String subcategoria, double cantidad) {
         this.donacionId = donacionId;
         this.entidadBeneficiariaId = entidadBeneficiariaId;
+        this.donanteId= donanteId;
         this.direccionDestino = direccionDestino;
         this.subcategoria = subcategoria;
         this.cantidad = cantidad;

@@ -102,7 +102,7 @@ public class PlanificacionServiceImpl implements PlanificacionService {
                 if (donacion == null) {
                     continue;
                 }
-                Entrega entrega = new Entrega(donacion.getDonacionId(), donacion.getEntidadBeneficiariaId(), donacion.getDireccionDestino(), parada.stopNumber());
+                Entrega entrega = new Entrega(donacion.getDonacionId(), donacion.getEntidadBeneficiariaId(),donacion.getDonanteId(), donacion.getDireccionDestino(), parada.stopNumber());
                 ruta.agregarEntrega(entrega);
                 donacionPendienteRepository.eliminar(donacionId);
                 donacionesServiceClient.marcarListaParaEntregar(donacionId);
