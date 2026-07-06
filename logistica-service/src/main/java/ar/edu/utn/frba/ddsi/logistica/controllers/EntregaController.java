@@ -2,6 +2,8 @@ package ar.edu.utn.frba.ddsi.logistica.controllers;
 
 import ar.edu.utn.frba.ddsi.logistica.dto.ConfirmarRecepcionRequest;
 import ar.edu.utn.frba.ddsi.logistica.dto.RegistrarNoRecibidaRequest;
+import ar.edu.utn.frba.ddsi.logistica.dto.eventos.EntregaExitosaEvent;
+import ar.edu.utn.frba.ddsi.logistica.infrastructure.LogisticaEventPublisher;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Foto;
 import ar.edu.utn.frba.ddsi.logistica.services.EntregaService;
@@ -16,9 +18,11 @@ import java.util.List;
 public class EntregaController {
 
     private final EntregaService entregaService;
+    private final LogisticaEventPublisher logisticaEventPublisher;
 
-    public EntregaController(EntregaService entregaService) {
+    public EntregaController(EntregaService entregaService, LogisticaEventPublisher logisticaEventPublisher) {
         this.entregaService = entregaService;
+        this.logisticaEventPublisher = logisticaEventPublisher;
     }
 
     @GetMapping("/{id}")
