@@ -1,0 +1,130 @@
+@startuml
+
+
+    class Deposito {
+        - id: Long
+        - direccion: String
+        - latitud: double
+        - longitud: double
+    }
+
+    class DonacionAEntregar {
+        - donacionId: Long
+        - entidadBeneficiariaId: Long
+        - donanteId: Long
+        - direccionDestino: String
+        - subcategoria: String
+        - cantidad: double
+        - volumenM3: double
+        - intentosFallidos: int
+        - ultimoMotivoFallo: String
+        - requiereRevisionManual: boolean
+        + registrarFallo(motivo: String): void
+    }
+
+    class Camion {
+        - id: Long
+        - patente: String
+        - capacidadVolumen: double
+        - altura: double
+        - capacidadCarga: double
+        - estado : EstadoCamion
+        - ubicacionActual : UbicacionCamion
+        - historialUbicaciones: List<UbicacionCamion>
+
+
+        + estaDisponible(): boolean
+        + iniciarViaje(): void
+        + finalizarViaje(): void
+        + actualizarUbicacion(nuevaUbicacion: UbicacionCamion): void
+    }
+
+    enum EstadoCamion {
+        DISPONIBLE
+        EN_RUTA
+        FUERA_DE_SERVICIO
+    }
+
+    class UbicacionCamion {
+        - latitud: double
+        - longitud: double
+        - velocidad: double
+        - fechaHora: LocalDateTime
+    }
+
+    class Ruta {
+        - id: Long
+        - fecha: LocalDate
+        - camion: Camion
+        - estadoRuta: EstadoRuta
+        - entregas: List<Entrega>
+        + agregarEntrega(entrega: Entrega): void
+        + iniciar(chofer: String): void
+        + finalizar(): void
+        + calcularAvance(): double
+    }
+
+    enum EstadoRuta {
+        PLANIFICADA
+        INICIADA
+        FINALIZADA
+    }
+
+    class Entrega {
+        - id: Long
+        - orden: int
+        - donacionId: Long
+        - entidadBeneficiariaId: Long
+        - donanteId: Long
+        - direccionDestino: Long
+        - fechaEntrega: LocalDateTime
+        - justificacionFallo: String
+        - estado: EstadoEntrega
+        - fotosRecepcion: List<Foto>
+        - historialEntrega: List<HistorialEntrega>
+        + marcarEnTraslado(usuarioResponsable: String): void
+        + confirmarRecepcion(fotos: List<Foto>, usuarioResponsable: String): void
+        + registrarNoRecibida(motivo: String, usuarioResponsable: String): void
+        - validarQueEsteEnTraslado(): void
+        - cambiarEstado(nuevoEstado: EstadoEntrega, motivo: String, usuarioResponsable: String): void
+    }
+
+    enum EstadoEntrega {
+        PENDIENTE
+        EN_TRASLADO
+        ENTREGADA
+        NO_RECIBIDA
+    }
+
+    class Foto {
+        - rutaArchivo: String
+        - nombre: String
+    }
+
+    class HistorialEntrega {
+        - id: Long
+        - fecha: LocalDateTime
+        - motivo: String
+        - estadoAnterior: EstadoEntrega
+        - estadoNuevo: EstadoEntrega
+        - usuarioResponsable: String
+   }
+Ruta "*" --> "1" Deposito : "parte desde "
+Ruta "*" --> "1" Camion : "asignada a "
+Ruta "1" *--> "*" Entrega : "entregas "
+Entrega "1" --> "1" DonacionAEntregar : "se genera a partir de"
+
+
+Camion --> "1" EstadoCamion : "estado "
+Camion o--> "1" UbicacionCamion : "ubicacionActual "
+Camion *--> "*" UbicacionCamion : "historialUbicaciones"
+
+Ruta --> "1" EstadoRuta : "estado "
+
+Entrega --> "1" EstadoEntrega : "estado"
+Entrega *--> "*" Foto : "fotosRecepcion "
+Entrega *--> "*" HistorialEntrega : "historial "
+
+HistorialEntrega --> "1" EstadoEntrega : " estadoAnterior "
+HistorialEntrega --> "1" EstadoEntrega : "estadoNuevo "
+@enduml
