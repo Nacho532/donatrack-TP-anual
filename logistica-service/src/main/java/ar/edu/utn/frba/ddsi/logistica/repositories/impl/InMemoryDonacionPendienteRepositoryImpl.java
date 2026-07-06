@@ -7,11 +7,12 @@ import org.springframework.stereotype.Repository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 @Repository
 public class InMemoryDonacionPendienteRepositoryImpl implements DonacionPendienteRepository {
 
-    private final List<DonacionAEntregar> pendientes = new ArrayList<>();
+    private final List<DonacionAEntregar> pendientes = new CopyOnWriteArrayList<>();;
 
     @Override
     public DonacionAEntregar guardar(DonacionAEntregar donacionAEntregar) {
