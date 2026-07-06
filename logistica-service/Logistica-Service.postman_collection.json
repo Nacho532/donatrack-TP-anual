@@ -124,9 +124,12 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/logistica-service/camiones/disponibles",
+							"raw": "{{baseUrl}}/logistica-service/camiones?estado=DISPONIBLE",
 							"host": ["{{baseUrl}}"],
-							"path": ["logistica-service", "camiones", "disponibles"]
+							"path": ["logistica-service", "camiones"],
+							"query": [
+								{ "key": "estado", "value": "DISPONIBLE" }
+							]
 						}
 					}
 				},
@@ -318,20 +321,20 @@
 					}
 				},
 				{
-					"name": "Iniciar recorrido",
+					"name": "Iniciar recorrido (PATCH estado=INICIADA)",
 					"request": {
-						"method": "POST",
+						"method": "PATCH",
 						"header": [
 							{ "key": "Content-Type", "value": "application/json" }
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"chofer\": \"Juan Perez\"\n}"
+							"raw": "{\n    \"estado\": \"INICIADA\",\n    \"chofer\": \"Juan Perez\"\n}"
 						},
 						"url": {
-							"raw": "{{baseUrl}}/logistica-service/rutas/{{rutaId}}/iniciar",
+							"raw": "{{baseUrl}}/logistica-service/rutas/{{rutaId}}",
 							"host": ["{{baseUrl}}"],
-							"path": ["logistica-service", "rutas", "{{rutaId}}", "iniciar"]
+							"path": ["logistica-service", "rutas", "{{rutaId}}"]
 						}
 					}
 				},
@@ -365,38 +368,38 @@
 					}
 				},
 				{
-					"name": "Confirmar recepcion (con fotos)",
+					"name": "Confirmar recepcion (PATCH estado=ENTREGADA)",
 					"request": {
-						"method": "POST",
+						"method": "PATCH",
 						"header": [
 							{ "key": "Content-Type", "value": "application/json" }
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"fotos\": [\n        { \"rutaArchivo\": \"/fotos/entrega1-a.jpg\", \"nombre\": \"foto recepcion 1\" },\n        { \"rutaArchivo\": \"/fotos/entrega1-b.jpg\", \"nombre\": \"foto recepcion 2\" }\n    ],\n    \"usuarioResponsable\": \"Maria Gomez (Comedor Bueno)\"\n}"
+							"raw": "{\n    \"estado\": \"ENTREGADA\",\n    \"fotos\": [\n        { \"rutaArchivo\": \"/fotos/entrega1-a.jpg\", \"nombre\": \"foto recepcion 1\" },\n        { \"rutaArchivo\": \"/fotos/entrega1-b.jpg\", \"nombre\": \"foto recepcion 2\" }\n    ],\n    \"usuarioResponsable\": \"Maria Gomez (Comedor Bueno)\"\n}"
 						},
 						"url": {
-							"raw": "{{baseUrl}}/logistica-service/entregas/{{entregaId}}/confirmar-recepcion",
+							"raw": "{{baseUrl}}/logistica-service/entregas/{{entregaId}}",
 							"host": ["{{baseUrl}}"],
-							"path": ["logistica-service", "entregas", "{{entregaId}}", "confirmar-recepcion"]
+							"path": ["logistica-service", "entregas", "{{entregaId}}"]
 						}
 					}
 				},
 				{
-					"name": "Registrar no recibida",
+					"name": "Registrar no recibida (PATCH estado=NO_RECIBIDA)",
 					"request": {
-						"method": "POST",
+						"method": "PATCH",
 						"header": [
 							{ "key": "Content-Type", "value": "application/json" }
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"motivo\": \"No habia nadie en el domicilio\",\n    \"usuarioResponsable\": \"Maria Gomez (Comedor Bueno)\"\n}"
+							"raw": "{\n    \"estado\": \"NO_RECIBIDA\",\n    \"motivo\": \"No habia nadie en el domicilio\",\n    \"usuarioResponsable\": \"Maria Gomez (Comedor Bueno)\"\n}"
 						},
 						"url": {
-							"raw": "{{baseUrl}}/logistica-service/entregas/{{entregaId}}/no-recibida",
+							"raw": "{{baseUrl}}/logistica-service/entregas/{{entregaId}}",
 							"host": ["{{baseUrl}}"],
-							"path": ["logistica-service", "entregas", "{{entregaId}}", "no-recibida"]
+							"path": ["logistica-service", "entregas", "{{entregaId}}"]
 						}
 					}
 				}
