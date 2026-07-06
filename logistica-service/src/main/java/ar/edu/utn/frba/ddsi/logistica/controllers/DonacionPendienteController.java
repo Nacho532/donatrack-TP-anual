@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/logistica-service/donaciones-pendientes")
+@RequestMapping("/logistica-service/donaciones")
 public class DonacionPendienteController {
 
     private final DonacionPendienteService donacionPendienteService;
@@ -26,7 +26,10 @@ public class DonacionPendienteController {
     }
 
     @GetMapping
-    public ResponseEntity<List<DonacionAEntregar>> obtenerPendientes() {
+    public ResponseEntity<List<DonacionAEntregar>> obtener(@RequestParam(required = false) Boolean requiereRevisionManual) {
+        if (requiereRevisionManual != null) {
+            return ResponseEntity.ok(donacionPendienteService.obtenerPorRevisionManual(requiereRevisionManual));
+        }
         return ResponseEntity.ok(donacionPendienteService.obtenerPendientes());
     }
 }

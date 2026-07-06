@@ -9,6 +9,7 @@ public interface DonacionPendienteRepository {
     DonacionAEntregar guardar(DonacionAEntregar donacionAEntregar);
     List<DonacionAEntregar> obtenerTodas();
     List<DonacionAEntregar> obtenerPendientesParaPlanificar();
+    List<DonacionAEntregar> findByRequiereRevisionManual(boolean requiereRevisionManual);
     Optional<DonacionAEntregar> findByDonacionId(Long donacionId);
     void eliminar(Long donacionId);
 }

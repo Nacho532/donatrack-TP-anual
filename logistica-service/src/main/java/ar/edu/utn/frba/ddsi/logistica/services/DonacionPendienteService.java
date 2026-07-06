@@ -8,4 +8,5 @@ import java.util.List;
 public interface DonacionPendienteService {
     void recibirDonacionAsignada(LogisticaDonacionRequest request);
     List<DonacionAEntregar> obtenerPendientes();
+    List<DonacionAEntregar> obtenerPorRevisionManual(boolean requiereRevisionManual);
 }
