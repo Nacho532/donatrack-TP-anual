@@ -225,12 +225,12 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"donacionId\": {{donacionId}},\n    \"entidadBeneficiariaId\": 10,\n    \"razonSocialEntidad\": \"Comedor Bueno\",\n    \"direccionEntrega\": \"Calle Falsa 123\",\n    \"telefonoEntidad\": \"1155554444\",\n    \"subcategoria\": \"Fideos\",\n    \"cantidad\": 50.0,\n    \"unidad\": \"UNIDADES\",\n    \"fechaAsignacion\": \"2026-07-02T10:00:00\"\n}"
+							"raw": "{\n    \"donacionId\": {{donacionId}},\n    \"entidadBeneficiariaId\": 10,\n    \"razonSocialEntidad\": \"Comedor Bueno\",\n    \"direccionEntrega\": \"Calle Falsa 123\",\n    \"telefonoEntidad\": \"1155554444\",\n    \"subcategoria\": \"Fideos\",\n    \"cantidad\": 50.0,\n    \"unidad\": \"UNIDADES\",\n    \"volumenM3\": 0.5,\n    \"fechaAsignacion\": \"2026-07-02T10:00:00\"\n}"
 						},
 						"url": {
-							"raw": "{{baseUrl}}/logistica-service/donaciones-pendientes",
+							"raw": "{{baseUrl}}/logistica-service/donaciones",
 							"host": ["{{baseUrl}}"],
-							"path": ["logistica-service", "donaciones-pendientes"]
+							"path": ["logistica-service", "donaciones"]
 						}
 					}
 				},
@@ -250,7 +250,7 @@
 									"    const fechaAsignacion = new Date().toISOString().slice(0, 19);",
 									"",
 									"    const postRequest = {",
-									"        url: pm.collectionVariables.get('baseUrl') + '/logistica-service/donaciones-pendientes',",
+									"        url: pm.collectionVariables.get('baseUrl') + '/logistica-service/donaciones',",
 									"        method: 'POST',",
 									"        header: { 'Content-Type': 'application/json' },",
 									"        body: {",
@@ -264,6 +264,7 @@
 									"                subcategoria: 'Fideos',",
 									"                cantidad: 50.0 + i,",
 									"                unidad: 'UNIDADES',",
+									"                volumenM3: 0.5 + (i * 0.1),",
 									"                fechaAsignacion: fechaAsignacion",
 									"            })",
 									"        }",
@@ -285,9 +286,24 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/logistica-service/donaciones-pendientes",
+							"raw": "{{baseUrl}}/logistica-service/donaciones",
 							"host": ["{{baseUrl}}"],
-							"path": ["logistica-service", "donaciones-pendientes"]
+							"path": ["logistica-service", "donaciones"]
+						}
+					}
+				},
+				{
+					"name": "Listar donaciones que requieren revision manual",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/logistica-service/donaciones?requiereRevisionManual=true",
+							"host": ["{{baseUrl}}"],
+							"path": ["logistica-service", "donaciones"],
+							"query": [
+								{ "key": "requiereRevisionManual", "value": "true" }
+							]
 						}
 					}
 				}
