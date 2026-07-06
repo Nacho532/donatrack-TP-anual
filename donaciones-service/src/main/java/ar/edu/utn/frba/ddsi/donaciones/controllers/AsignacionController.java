@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.donaciones.controllers;
 
+import ar.edu.utn.frba.ddsi.donaciones.dto.ConfirmarAsignacionRequest;
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoResponse;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
@@ -48,8 +49,9 @@ public class AsignacionController {
     @PutMapping("/donaciones/{donacionId}/asignaciones/{necesidadId}")
     public ResponseEntity<String> confirmarAsignacion(
             @PathVariable Long donacionId,
-            @PathVariable Long necesidadId) {
-        asignacionService.confirmarAsignacion(donacionId, necesidadId);
+            @PathVariable Long necesidadId,
+            @RequestBody ConfirmarAsignacionRequest request) {
+        asignacionService.confirmarAsignacion(donacionId, necesidadId, request.volumenM3());
         return ResponseEntity.ok("Asignación confirmada exitosamente.");
     }
 

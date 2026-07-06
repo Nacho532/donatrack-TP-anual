@@ -43,6 +43,7 @@ public class DonacionIndependiente {
     private PersonaDonante donante;
     private Necesidad necesidadConfirmada;
     private LocalDateTime fechaAsignacion;
+    private double volumenM3;
 
     public DonacionIndependiente() {
         this.estadoActual = EstadoDonacionStates.of(EstadoDonacion.EN_DEPOSITO);

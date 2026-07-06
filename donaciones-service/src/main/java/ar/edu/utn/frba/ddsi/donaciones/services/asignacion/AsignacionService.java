@@ -75,13 +75,19 @@ public class AsignacionService {
     public ResultadoAsignacion obtenerRankingGuardado(Long donacionId) {
         return propuestaRepo.buscarPorDonacionId(donacionId);
     }
-    public void confirmarAsignacion(Long donacionId, long necesidadId){
+    public void confirmarAsignacion(Long donacionId, long necesidadId, double volumenM3){
+
+        if (volumenM3 <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El volumen (m3) de la donación es obligatorio y debe ser mayor a 0.");
+        }
 
         DonacionIndependiente donacionFinal = donacionRepo.findById(donacionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la donación especificada."));
         Necesidad necesidadFinal = necesidadRepo.findById(necesidadId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la necesidad especificada."));
 
+        donacionFinal.setVolumenM3(volumenM3);
         donacionFinal.setNecesidadConfirmada(necesidadFinal);
         donacionFinal.setFechaAsignacion(LocalDateTime.now());
 
