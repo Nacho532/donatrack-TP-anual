@@ -17,13 +17,11 @@ import java.util.List;
 public class EntregaServiceImpl implements EntregaService {
 
     private final RutaRepository rutaRepository;
-    private final DonacionesServiceClient donacionesServiceClient;
     private final LogisticaEventPublisher eventPublisher;
 
 
-    public EntregaServiceImpl(RutaRepository rutaRepository, DonacionesServiceClient donacionesServiceClient, LogisticaEventPublisher eventPublisher) {
+    public EntregaServiceImpl(RutaRepository rutaRepository, LogisticaEventPublisher eventPublisher) {
         this.rutaRepository = rutaRepository;
-        this.donacionesServiceClient = donacionesServiceClient;
         this.eventPublisher = eventPublisher;
     }
 
@@ -38,11 +36,7 @@ public class EntregaServiceImpl implements EntregaService {
         Entrega entrega = rutaConEntrega.entrega();
         entrega.confirmarRecepcion(fotos,usuarioResponsable);
         rutaRepository.save(rutaConEntrega.ruta());
-        donacionesServiceClient.marcarEntregada(
-                entrega.getDonacionId(),
-                rutaConEntrega.ruta().getCamion().getPatente(),
-                entrega.getFechaEntrega()
-        );
+
         eventPublisher.publicarEntregaExitosa(new EntregaExitosaEvent(
                 entrega.getDonacionId(),
                 entrega.getEntidadBeneficiariaId(),
@@ -57,9 +51,9 @@ public class EntregaServiceImpl implements EntregaService {
     public Entrega registrarNoRecibida(Long entregaId, String motivo, String usuarioResponsable) {
         RutaConEntrega rutaConEntrega = buscarRutaYEntrega(entregaId);
         Entrega entrega = rutaConEntrega.entrega();
+
         entrega.registrarNoRecibida(motivo, usuarioResponsable);
         rutaRepository.save(rutaConEntrega.ruta());
-        donacionesServiceClient.marcarEntregaFallida(rutaConEntrega.entrega().getDonacionId(), motivo);
 
         eventPublisher.publicarEntregaFallida(new EntregaFallidaEvent(
                 entrega.getDonacionId(),

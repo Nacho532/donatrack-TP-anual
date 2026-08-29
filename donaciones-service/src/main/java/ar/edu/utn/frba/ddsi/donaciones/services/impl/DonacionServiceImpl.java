@@ -88,6 +88,25 @@ public class DonacionServiceImpl implements DonacionService {
     }
 
     @Override
+    public void marcarEntregada(Long donacionId, String patenteCamion, LocalDateTime fechaEntrega) {
+        DonacionIndependiente d = donacionRepository.findById(donacionId)
+                .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + donacionId + " no existe."));
+        String motivo = "Recepción confirmada. Vehículo: " + patenteCamion + " | Fecha: " + fechaEntrega;
+        d.cambiarEstado(EstadoDonacion.ENTREGADA, motivo, "Servicio de Logística");
+
+        donacionRepository.save(d);
+    }
+
+    @Override
+    public void marcarEntregaFallida(Long donacionId, String motivo) {
+        DonacionIndependiente d = donacionRepository.findById(donacionId)
+                .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + donacionId + " no existe."));
+        d.cambiarEstado(EstadoDonacion.ENTREGA_FALLIDA, motivo, "Servicio de Logística");
+
+        donacionRepository.save(d);
+    }
+
+    @Override
     public List<DonacionResumidaDTO> obtenerTodas() {
         List<DonacionIndependiente> donaciones = donacionRepository.findAll();
 
