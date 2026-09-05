@@ -8,6 +8,7 @@ import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
 import ar.edu.utn.frba.ddsi.logistica.repositories.RutaRepository;
 import ar.edu.utn.frba.ddsi.logistica.services.RutaService;
+import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -35,28 +36,28 @@ public class RutaServiceImpl implements RutaService {
     }
 
     @Override
-    public Ruta obtenerPorId(Long id) {
+    public Ruta obtenerPorId(ObjectId id) {
         return rutaRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("La ruta con ID " + id + " no existe."));
     }
-
     @Override
-    public Ruta iniciarRecorrido(Long id, String chofer) {
+    public Ruta iniciarRecorrido(ObjectId id, String chofer) {
         Ruta ruta = obtenerPorId(id);
         ruta.iniciar(chofer);
 
         Ruta guardada = rutaRepository.save(ruta);
 
-        String linkSeguimiento = seguimientoBaseUrl + "/" + guardada.getId();
+        String linkSeguimiento = seguimientoBaseUrl + "/" + guardada.getId().toString();
 
         List<Long> entidadesIds = guardada.getEntregas().stream().map(Entrega::getEntidadBeneficiariaId).toList();
         List<Long> donantesIds = guardada.getEntregas().stream().map(Entrega::getDonanteId).toList();
 
         for (Entrega entrega : guardada.getEntregas()) {
-            donacionesServiceClient.marcarEnTraslado(entrega.getDonacionId(), linkSeguimiento);
+            donacionesServiceClient.marcarEnTraslado(entrega.getDonacion().getDonacionId(), linkSeguimiento);
         }
+
         eventPublisher.publicarInicioRuta(new InicioRutaEvent(
-                guardada.getId(),
+                guardada.getId().toString(),
                 linkSeguimiento,
                 entidadesIds,
                 donantesIds
@@ -66,11 +67,11 @@ public class RutaServiceImpl implements RutaService {
     }
 
     @Override
-    public SeguimientoRutaResponse obtenerSeguimiento(Long id) {
+    public SeguimientoRutaResponse obtenerSeguimiento(ObjectId id) {
         Ruta ruta = obtenerPorId(id);
         return new SeguimientoRutaResponse(
-                ruta.getId(),
-                ruta.getEstado(),
+                ruta.getId().toString(),
+                ruta.getEstado().name(),
                 ruta.getCamion().getPatente(),
                 ruta.getCamion().getUbicacionActual(),
                 ruta.calcularAvance()

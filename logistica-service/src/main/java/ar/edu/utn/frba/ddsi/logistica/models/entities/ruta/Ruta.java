@@ -1,29 +1,48 @@
 package ar.edu.utn.frba.ddsi.logistica.models.entities.ruta;
 
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.deposito.Deposito;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.EstadoEntrega;
+import dev.morphia.annotations.Entity;
+import dev.morphia.annotations.Id;
+import dev.morphia.annotations.Reference;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
+import org.bson.types.ObjectId;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-@Getter
-@Setter
+@Entity("rutas")
+@Getter @Setter
 public class Ruta {
-    private Long id;
+
+    @Id
+    private ObjectId id;
+
+    @Reference
     private Camion camion;
+
     private LocalDate fecha;
+
+    @Reference
+    private Deposito depositoOrigen;
 
     @Setter(AccessLevel.NONE)
     private EstadoRuta estado;
+
+    @Reference
     private List<Entrega> entregas;
 
-    public Ruta(Camion camion, LocalDate fecha) {
+    public Ruta() {
+    }
+
+    public Ruta(Camion camion, Deposito depositoOrigen, LocalDate fecha) {
         this.camion = camion;
+        this.depositoOrigen = depositoOrigen;
         this.fecha = fecha;
         this.estado = EstadoRuta.PLANIFICADA;
         this.entregas = new ArrayList<>();

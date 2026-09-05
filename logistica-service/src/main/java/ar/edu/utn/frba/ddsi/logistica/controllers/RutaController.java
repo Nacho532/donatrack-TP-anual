@@ -3,6 +3,7 @@ package ar.edu.utn.frba.ddsi.logistica.controllers;
 import ar.edu.utn.frba.ddsi.logistica.dto.ActualizarEstadoRutaRequest;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
 import ar.edu.utn.frba.ddsi.logistica.services.RutaService;
+import org.bson.types.ObjectId;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,21 +26,21 @@ public class RutaController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Ruta> obtenerPorId(@PathVariable Long id) {
+    public ResponseEntity<Ruta> obtenerPorId(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(rutaService.obtenerPorId(id));
+            return ResponseEntity.ok(rutaService.obtenerPorId(new ObjectId(id)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
         }
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<?> actualizarEstado(@PathVariable Long id, @RequestBody ActualizarEstadoRutaRequest request) {
+    public ResponseEntity<?> actualizarEstado(@PathVariable String id, @RequestBody ActualizarEstadoRutaRequest request) {
         if (!"INICIADA".equalsIgnoreCase(request.estado())) {
             return ResponseEntity.badRequest().body("Transicion de estado no soportada: " + request.estado());
         }
         try {
-            return ResponseEntity.ok(rutaService.iniciarRecorrido(id, request.chofer()));
+            return ResponseEntity.ok(rutaService.iniciarRecorrido(new ObjectId(id), request.chofer()));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
         } catch (IllegalStateException e) {
@@ -48,9 +49,9 @@ public class RutaController {
     }
 
     @GetMapping("/{id}/seguimiento")
-    public ResponseEntity<?> obtenerSeguimiento(@PathVariable Long id) {
+    public ResponseEntity<?> obtenerSeguimiento(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(rutaService.obtenerSeguimiento(id));
+            return ResponseEntity.ok(rutaService.obtenerSeguimiento(new ObjectId(id)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
         }

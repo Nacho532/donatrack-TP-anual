@@ -1,18 +1,26 @@
 package ar.edu.utn.frba.ddsi.logistica.models.entities.entrega;
 
+import ar.edu.utn.frba.ddsi.logistica.models.entities.pendientes.DonacionAEntregar;
+import dev.morphia.annotations.Entity;
+import dev.morphia.annotations.Id;
+import dev.morphia.annotations.Reference;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
+import org.bson.types.ObjectId;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-@Getter
-@Setter
+@Entity("entregas")
+@Getter @Setter
 public class Entrega {
-    private Long id;
-    private Long donacionId;
+    @Id
+    private ObjectId id;
+
+    @Reference
+    private DonacionAEntregar donacion;
     private Long entidadBeneficiariaId;
     private Long donanteId;
     private String direccionDestino;
@@ -25,8 +33,11 @@ public class Entrega {
     private String justificacionFallo;
     private List<HistorialEntrega> historial;
 
-    public Entrega(Long donacionId, Long entidadBeneficiariaId, Long donanteId, String direccionDestino, int orden) {
-        this.donacionId = donacionId;
+    public Entrega() {
+    }
+
+    public Entrega(DonacionAEntregar donacion, Long entidadBeneficiariaId, Long donanteId, String direccionDestino, int orden) {
+        this.donacion = donacion;
         this.entidadBeneficiariaId = entidadBeneficiariaId;
         this.donanteId = donanteId;
         this.direccionDestino = direccionDestino;

@@ -1,19 +1,22 @@
 package ar.edu.utn.frba.ddsi.logistica.models.entities.entrega;
 
+import dev.morphia.annotations.Entity;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-@Getter
+@Entity
+@Getter @Setter
 public class HistorialEntrega {
-    @Setter
-    private Long id;
+
     private EstadoEntrega estadoAnterior;
     private EstadoEntrega estadoNuevo;
     private LocalDateTime fecha;
     private String motivo;
     private String usuarioResponsable;
+
+    public HistorialEntrega() {}
 
     public HistorialEntrega(EstadoEntrega estadoAnterior, EstadoEntrega estadoNuevo, String motivo, String usuarioResponsable) {
         this.estadoAnterior = estadoAnterior;

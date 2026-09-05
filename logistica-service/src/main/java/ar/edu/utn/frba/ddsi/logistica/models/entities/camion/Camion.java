@@ -1,25 +1,31 @@
 package ar.edu.utn.frba.ddsi.logistica.models.entities.camion;
 
+import dev.morphia.annotations.Entity;
+import dev.morphia.annotations.Id;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
+import org.bson.types.ObjectId;
 
 import java.util.ArrayList;
 import java.util.List;
 
-@Getter
-@Setter
+@Entity("camiones")
+@Getter @Setter
 public class Camion {
-    private Long id;
+    @Id
+    private ObjectId id;
+
     private String patente;
     private double capacidadVolumen;
     private double altura;
     private double capacidadCarga;
-
-    @Setter(AccessLevel.NONE)
     private EstadoCamion estado;
+
     private UbicacionCamion ubicacionActual;
-    private List<UbicacionCamion> historialUbicaciones;
+    private List<UbicacionCamion> historialUbicaciones = new ArrayList<>();
+
+    public Camion() {}
 
     public Camion(String patente, double capacidadVolumen, double altura, double capacidadCarga) {
         this.patente = patente;

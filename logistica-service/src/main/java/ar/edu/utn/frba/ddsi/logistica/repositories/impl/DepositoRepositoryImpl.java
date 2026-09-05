@@ -2,29 +2,35 @@ package ar.edu.utn.frba.ddsi.logistica.repositories.impl;
 
 import ar.edu.utn.frba.ddsi.logistica.models.entities.deposito.Deposito;
 import ar.edu.utn.frba.ddsi.logistica.repositories.DepositoRepository;
+import dev.morphia.Datastore;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
 @Repository
-public class InMemoryDepositoRepositoryImpl implements DepositoRepository {
+public class DepositoRepositoryImpl implements DepositoRepository {
 
-    private Deposito deposito;
+    private final Datastore datastore;
 
-    @Override
-    public Optional<Deposito> obtener() {
-        return Optional.ofNullable(deposito);
+    public DepositoRepositoryImpl(Datastore datastore) {
+        this.datastore = datastore;
     }
 
     @Override
-    public Deposito guardar(Deposito nuevoDeposito) {
-        nuevoDeposito.setId(1L);
-        this.deposito = nuevoDeposito;
+    public Optional<Deposito> obtener() {
+
+        return Optional.ofNullable(datastore.find(Deposito.class).first());
+    }
+
+    @Override
+    public Deposito guardar(Deposito deposito) {
+        datastore.save(deposito);
         return deposito;
     }
 
     @Override
     public void eliminar() {
-        this.deposito = null;
+
+        datastore.find(Deposito.class).delete();
     }
 }

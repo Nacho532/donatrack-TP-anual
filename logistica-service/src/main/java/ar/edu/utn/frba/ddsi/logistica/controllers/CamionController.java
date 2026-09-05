@@ -4,6 +4,7 @@ import ar.edu.utn.frba.ddsi.logistica.dto.ActualizarUbicacionRequest;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.EstadoCamion;
 import ar.edu.utn.frba.ddsi.logistica.services.CamionService;
+import org.bson.types.ObjectId;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,9 +30,9 @@ public class CamionController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Camion> obtenerPorId(@PathVariable Long id) {
+    public ResponseEntity<Camion> obtenerPorId(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(camionService.obtenerPorId(id));
+            return ResponseEntity.ok(camionService.obtenerPorId(new ObjectId(id)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
         }
@@ -48,18 +49,18 @@ public class CamionController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody Camion camion) {
+    public ResponseEntity<?> actualizar(@PathVariable String id, @RequestBody Camion camion) {
         try {
-            return ResponseEntity.ok(camionService.actualizar(id, camion));
+            return ResponseEntity.ok(camionService.actualizar(new ObjectId(id), camion));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> eliminar(@PathVariable Long id) {
+    public ResponseEntity<?> eliminar(@PathVariable String id) {
         try {
-            camionService.eliminar(id);
+            camionService.eliminar(new ObjectId(id));
             return ResponseEntity.noContent().build();
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
@@ -67,9 +68,9 @@ public class CamionController {
     }
 
     @PostMapping("/{id}/ubicaciones")
-    public ResponseEntity<?> actualizarUbicacion(@PathVariable Long id, @RequestBody ActualizarUbicacionRequest request) {
+    public ResponseEntity<?> actualizarUbicacion(@PathVariable String id, @RequestBody ActualizarUbicacionRequest request) {
         try {
-            Camion camion = camionService.actualizarUbicacion(id, request.latitud(), request.longitud(), request.velocidad());
+            Camion camion = camionService.actualizarUbicacion(new ObjectId(id), request.latitud(), request.longitud(), request.velocidad());
             return ResponseEntity.ok(camion);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();

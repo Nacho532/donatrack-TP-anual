@@ -4,8 +4,8 @@ import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.UbicacionCamion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.EstadoRuta;
 
 public record SeguimientoRutaResponse(
-        Long rutaId,
-        EstadoRuta estadoRuta,
+        String rutaId,
+        String estadoRuta,
         String camionPatente,
         UbicacionCamion ubicacionActual,
         double avance

@@ -6,12 +6,14 @@ import ar.edu.utn.frba.ddsi.logistica.dto.planificador.StopWebhookDto;
 import ar.edu.utn.frba.ddsi.logistica.infrastructure.DonacionesServiceClient;
 import ar.edu.utn.frba.ddsi.logistica.infrastructure.PlanificadorRutasClient;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.deposito.Deposito;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.pendientes.DonacionAEntregar;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
 import ar.edu.utn.frba.ddsi.logistica.repositories.CamionRepository;
 import ar.edu.utn.frba.ddsi.logistica.repositories.DonacionPendienteRepository;
 import ar.edu.utn.frba.ddsi.logistica.repositories.RutaRepository;
+import ar.edu.utn.frba.ddsi.logistica.services.DepositoService;
 import ar.edu.utn.frba.ddsi.logistica.services.PlanificacionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,17 +37,19 @@ public class PlanificacionServiceImpl implements PlanificacionService {
     private final RutaRepository rutaRepository;
     private final PlanificadorRutasClient planificadorRutasClient;
     private final DonacionesServiceClient donacionesServiceClient;
+    private final DepositoService depositoService;
 
     public PlanificacionServiceImpl(DonacionPendienteRepository donacionPendienteRepository,
-                                     CamionRepository camionRepository,
-                                     RutaRepository rutaRepository,
-                                     PlanificadorRutasClient planificadorRutasClient,
-                                     DonacionesServiceClient donacionesServiceClient) {
+                                    CamionRepository camionRepository,
+                                    RutaRepository rutaRepository,
+                                    PlanificadorRutasClient planificadorRutasClient,
+                                    DonacionesServiceClient donacionesServiceClient, DepositoService depositoService) {
         this.donacionPendienteRepository = donacionPendienteRepository;
         this.camionRepository = camionRepository;
         this.rutaRepository = rutaRepository;
         this.planificadorRutasClient = planificadorRutasClient;
         this.donacionesServiceClient = donacionesServiceClient;
+        this.depositoService = depositoService;
     }
 
     @Override
@@ -75,7 +79,6 @@ public class PlanificacionServiceImpl implements PlanificacionService {
         log.info("Planificacion solicitada en {} lote(s) para {} donaciones pendientes", requestIds.size(), pendientes.size());
         return requestIds;
     }
-
     @Override
     public void procesarResultadoPlanificacion(PlanRouteWebhookPayload payload) {
         if (!"routing.completed".equals(payload.eventType())) {
@@ -87,6 +90,9 @@ public class PlanificacionServiceImpl implements PlanificacionService {
         Map<String, Camion> camionesPorId = camionRepository.findAll().stream()
                 .collect(Collectors.toMap(c -> c.getId().toString(), c -> c));
 
+
+        Deposito depositoOrigen = depositoService.obtenerDeposito();
+
         for (RouteResultWebhookDto rutaResultado : payload.data().routes()) {
             Camion camion = camionesPorId.get(rutaResultado.truckId());
             if (camion == null) {
@@ -94,17 +100,22 @@ public class PlanificacionServiceImpl implements PlanificacionService {
                 continue;
             }
 
-            Ruta ruta = new Ruta(camion, LocalDate.now().plusDays(1));
+
+            Ruta ruta = new Ruta(camion, depositoOrigen, LocalDate.now().plusDays(1));
 
             for (StopWebhookDto parada : rutaResultado.stops()) {
                 Long donacionId = Long.valueOf(parada.deliveryCode());
                 DonacionAEntregar donacion = donacionPendienteRepository.findByDonacionId(donacionId).orElse(null);
+
                 if (donacion == null) {
                     continue;
                 }
-                Entrega entrega = new Entrega(donacion.getDonacionId(), donacion.getEntidadBeneficiariaId(),donacion.getDonanteId(), donacion.getDireccionDestino(), parada.stopNumber());
+
+
+                Entrega entrega = new Entrega(donacion, donacion.getEntidadBeneficiariaId(), donacion.getDonanteId(), donacion.getDireccionDestino(), parada.stopNumber());
                 ruta.agregarEntrega(entrega);
-                donacionPendienteRepository.eliminar(donacionId);
+
+
                 donacionesServiceClient.marcarListaParaEntregar(donacionId);
             }
 
