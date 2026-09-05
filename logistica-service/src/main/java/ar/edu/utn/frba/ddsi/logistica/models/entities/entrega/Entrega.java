@@ -1,6 +1,10 @@
 package ar.edu.utn.frba.ddsi.logistica.models.entities.entrega;
 
 import ar.edu.utn.frba.ddsi.logistica.models.entities.pendientes.DonacionAEntregar;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import dev.morphia.annotations.Entity;
 import dev.morphia.annotations.Id;
 import dev.morphia.annotations.Reference;
@@ -17,6 +21,7 @@ import java.util.List;
 @Getter @Setter
 public class Entrega {
     @Id
+    @JsonIgnore
     private ObjectId id;
 
     @Reference
@@ -75,4 +80,9 @@ public class Entrega {
         this.estado = nuevoEstado;
         this.historial.add(new HistorialEntrega(estadoAnterior, nuevoEstado, motivo, usuarioResponsable));
     }
+    @JsonProperty("id")
+    public String getIdAsString() {
+        return id != null ? id.toHexString() : null;
+    }
+
 }

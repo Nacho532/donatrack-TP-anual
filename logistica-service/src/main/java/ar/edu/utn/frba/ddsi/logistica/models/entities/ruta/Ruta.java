@@ -4,6 +4,10 @@ import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.deposito.Deposito;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.EstadoEntrega;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import dev.morphia.annotations.Entity;
 import dev.morphia.annotations.Id;
 import dev.morphia.annotations.Reference;
@@ -21,6 +25,7 @@ import java.util.List;
 public class Ruta {
 
     @Id
+    @JsonIgnore
     private ObjectId id;
 
     @Reference
@@ -74,5 +79,9 @@ public class Ruta {
                 .filter(e -> e.getEstado() == EstadoEntrega.ENTREGADA)
                 .count();
         return (double) entregadas / entregas.size();
+    }
+    @JsonProperty("id")
+    public String getIdAsString() {
+        return id != null ? id.toHexString() : null;
     }
 }

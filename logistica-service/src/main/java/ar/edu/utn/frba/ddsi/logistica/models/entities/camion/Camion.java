@@ -1,5 +1,9 @@
 package ar.edu.utn.frba.ddsi.logistica.models.entities.camion;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import dev.morphia.annotations.Entity;
 import dev.morphia.annotations.Id;
 import lombok.AccessLevel;
@@ -14,6 +18,7 @@ import java.util.List;
 @Getter @Setter
 public class Camion {
     @Id
+    @JsonIgnore
     private ObjectId id;
 
     private String patente;
@@ -35,6 +40,10 @@ public class Camion {
         this.estado = EstadoCamion.DISPONIBLE;
         this.historialUbicaciones = new ArrayList<>();
     }
+    @JsonProperty("id")
+    public String getIdAsString() {
+        return id != null ? id.toHexString() : null;
+    }
 
     public boolean estaDisponible() {
         return estado == EstadoCamion.DISPONIBLE;
@@ -52,4 +61,5 @@ public class Camion {
         this.ubicacionActual = nuevaUbicacion;
         this.historialUbicaciones.add(nuevaUbicacion);
     }
+
 }
