@@ -1,16 +1,33 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.categorias;
 
+import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.util.UUID;
 
 @Getter
 @Setter
+@NoArgsConstructor
+@Entity
+@Table(name = "categoria")
 public class Categoria {
 
-    private Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(name = "nombre", nullable = false, length = 100)
     private String nombre;
+
+    @Column(name = "descripcion", nullable = false) //!si no aclaramos length toma como max 255 que es el default
     private String descripcion;
+
+    @Column(name = "requiereEstado", nullable = false)
     private boolean requiereEstado;
+
+    @Column(name = "esPerecedero", nullable = false)
     private boolean esPerecedero;
 
     public Categoria(String nombre, String descripcion, boolean requiereEstado, boolean esPerecedero) {
