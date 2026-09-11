@@ -23,9 +23,7 @@ public class Donacion {
     private LocalDateTime fechaRegistro;
     private LocalDate fechaVencimiento;
     private String descripcion;
-
-
-
+    
     public void cambiarEstado(EstadoDonacion nuevoEstado, String motivo) {
         // Implementar cambio de estado
     }
