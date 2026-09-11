@@ -5,29 +5,66 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.EstadoNec
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.TipoNecesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
+import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.math.BigDecimal;
+import java.util.UUID;
 
 @Getter
 @Setter
 @EqualsAndHashCode(of = "id")
+@Entity
+@NoArgsConstructor
+@Table(name = "necesidad")
 public class Necesidad {
-    private Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @ManyToOne
+    @JoinColumn(name = "entidad_id")
     private EntidadBeneficiaria entidad;
+
+    @ManyToOne
+    @JoinColumn(name = "subcategoria_id")
     private Subcategoria subcategoria;
+
+    @Column(name = "descripcion")
     private String descripcion;
+
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "valor", column = @Column(name = "cant_requerida_valor")),
+            @AttributeOverride(name = "unidad", column = @Column(name = "cant_requerida_unidad"))
+    })
     private Cantidad cantidadRequerida;
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "valor", column = @Column(name = "cant_recibida_valor")),
+            @AttributeOverride(name = "unidad", column = @Column(name = "cant_recibida_unidad"))
+    })
     private Cantidad cantidadRecibida;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo")
     private TipoNecesidad tipo;
+
+    @Column(name = "fecha_creacion")
     private LocalDateTime fechaCreacion;
+
+    @Column(name = "fecha_vencimiento")
     private LocalDateTime fechaVencimiento;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado")
     private EstadoNecesidad estado;
 
-    public Necesidad(Long id, EntidadBeneficiaria entidad, Subcategoria subcategoria, String descripcion, Cantidad cantidadRequerida, Cantidad cantidadRecibida, TipoNecesidad tipo, LocalDateTime fechaCreacion, LocalDateTime fechaVencimiento, EstadoNecesidad estado) {
+    public Necesidad(UUID id, EntidadBeneficiaria entidad, Subcategoria subcategoria, String descripcion, Cantidad cantidadRequerida, Cantidad cantidadRecibida, TipoNecesidad tipo, LocalDateTime fechaCreacion, LocalDateTime fechaVencimiento, EstadoNecesidad estado) {
         this.id = id;
         this.entidad = entidad;
         this.subcategoria = subcategoria;

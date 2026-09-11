@@ -1,6 +1,9 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria;
 
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.TipoNecesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
+
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
@@ -10,29 +13,49 @@ import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Getter
 @Setter
+@Entity
+@NoArgsConstructor
+@Table(name = "entidad_beneficiaria")
 public class EntidadBeneficiaria implements Contactable {
-    private Long id;
-    private String razonSocial;
-    private String direccion;
-    private String telefono;
-    private List<Representante> representantes;
-    private List<Necesidad> necesidades;
-    private List<Necesidad> necesidadesRecurrentes;
 
-    public EntidadBeneficiaria(Long id, String razonSocial, String direccion, String telefono,
-       List<Representante> representantes, List<Necesidad> necesidades, List<Necesidad> necesidadesRecurrentes) {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(name = "razon_social")
+    private String razonSocial;
+
+    @Column(name = "direccion")
+    private String direccion;
+
+    @Column(name = "telefono")
+    private String telefono;
+
+    @OneToMany(mappedBy = "entidadBeneficiaria", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Representante> representantes= new ArrayList<>();
+
+    @OneToMany(mappedBy = "entidad", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Necesidad> necesidades;
+
+
+
+    public EntidadBeneficiaria(UUID id, String razonSocial, String direccion, String telefono,
+       List<Representante> representantes, List<Necesidad> necesidades) {
         this.id = id;
         this.razonSocial = razonSocial;
         this.direccion = direccion;
         this.telefono = telefono;
         this.representantes = representantes != null ? representantes : new ArrayList<>();
         this.necesidades = necesidades != null ? necesidades : new ArrayList<>();
-        this.necesidadesRecurrentes = necesidadesRecurrentes != null ? necesidadesRecurrentes : new ArrayList<>();
+
     }
 
     public void agregarNecesidad(Necesidad necesidad) {
@@ -50,11 +73,16 @@ public class EntidadBeneficiaria implements Contactable {
 
     public void agregarNecesidadRecurrente(Necesidad necesidadRecurrente) {
         if (necesidadRecurrente != null) {
-            this.necesidadesRecurrentes.add(necesidadRecurrente);
+            this.necesidades.add(necesidadRecurrente);
             necesidadRecurrente.setEntidad(this);
         }
     }
-
+    @Transient
+    public List<Necesidad> getNecesidadesRecurrentes() {
+        return this.necesidades.stream()
+                .filter(n -> n.getTipo() == TipoNecesidad.RECURRENTE)
+                .collect(Collectors.toList());
+    }
     @Override
     public List<MedioDeContacto> obtenerMediosContacto() {
         List<MedioDeContacto> medios = new ArrayList<>();
