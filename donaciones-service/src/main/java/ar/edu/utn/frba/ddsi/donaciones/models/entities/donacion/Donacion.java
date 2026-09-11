@@ -59,7 +59,7 @@ public class Donacion {
         this.fechaVencimiento = fechaVencimiento;
         this.descripcion = descripcion;
     }
-    
+
     public void cambiarEstado(EstadoDonacion nuevoEstado, String motivo) {
         // Implementar cambio de estado
     }
