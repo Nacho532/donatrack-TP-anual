@@ -6,7 +6,12 @@ import ar.edu.utn.frba.ddsi.incentivos.models.misiones.Mision;
 import ar.edu.utn.frba.ddsi.incentivos.models.misiones.ProgresoMision;
 import ar.edu.utn.frba.ddsi.incentivos.models.observers.DatosObservador;
 import ar.edu.utn.frba.ddsi.incentivos.models.observers.ObservadorInsignia;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.util.ArrayList;
@@ -19,13 +24,12 @@ public class Donante {
 
     private String nombreDonante;
     private UUID idDonante;
+    private String medioContacto;
+    private String contacto;
     private ProgresoMision progresoActual;
     private Categoria categoriaActual;
     private List<Insignia> insignias;
     private int misionesCompletadasEnCategoria;
-    private String medioContacto;
-    private String contacto;
-
     private List<ObservadorInsignia> observadores;
 
 
