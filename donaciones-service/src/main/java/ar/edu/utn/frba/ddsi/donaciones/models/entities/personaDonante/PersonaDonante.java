@@ -88,7 +88,7 @@ public class PersonaDonante implements Contactable {
         this.tipoPersona = tipoPersona;
         this.tipoEntidad = tipoEntidad;
         this.rubro = rubro;
-        this.medioPredeterminado = medioPredeterminado;
+        //this.medioPredeterminado = medioPredeterminado;
         this.mediosDeContacto = new ArrayList<>();
         this.mediosDeContacto.add(medioPredeterminado);
         this.representantes = new ArrayList<>();
@@ -100,9 +100,9 @@ public class PersonaDonante implements Contactable {
         this.mediosDeContacto.add(nuevoMedio);
 
         // Si es el primer medio, se establece como predeterminado
-        if (this.medioPredeterminado == null) {
-            this.medioPredeterminado = nuevoMedio;
-        }
+        //if (this.medioPredeterminado == null) {
+        //    this.medioPredeterminado = nuevoMedio;
+        //}
     }
 
     public void agregarRepresentante(Representante nuevoRepresentante) {
