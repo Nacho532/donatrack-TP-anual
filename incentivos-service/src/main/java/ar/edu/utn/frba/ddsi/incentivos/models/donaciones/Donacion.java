@@ -1,9 +1,6 @@
 package ar.edu.utn.frba.ddsi.incentivos.models.donaciones;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,12 +13,22 @@ import java.util.UUID;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-
+@Entity
+@Table(name = "donacion")
 public class Donacion {
 
+    @Id
     private UUID id;
+
+    @Column(name = "donante_id",nullable = false)
     private UUID donanteId;
+
+    @Column(name = "cantidad_bienes",nullable = false)
     private int cantidadBienes;
+
+    @Column(name = "categoria",nullable = false)
     private String categoria;
+
+    @Column(name = "fecha",nullable = false)
     private LocalDate fecha;
 }
