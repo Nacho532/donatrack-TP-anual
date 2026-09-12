@@ -11,13 +11,14 @@ import lombok.Setter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Getter
 @Setter
 public class Donante {
 
     private String nombreDonante;
-    private long idDonante;
+    private UUID idDonante;
     private ProgresoMision progresoActual;
     private Categoria categoriaActual;
     private List<Insignia> insignias;
@@ -28,7 +29,7 @@ public class Donante {
     private List<ObservadorInsignia> observadores;
 
 
-    private Donante(Long idDonante, String nombreDonante, Categoria categoriaActual,
+    private Donante(UUID idDonante, String nombreDonante, Categoria categoriaActual,
                     int misionesCompletadasEnCategoria,
                     ProgresoMision progresoActual,
                     List<Insignia> insignias,
@@ -46,7 +47,7 @@ public class Donante {
         this.medioContacto = medio;
     }
 
-    public static Donante nuevo(Long id, String nombreDonante, String contacto, String medio, Categoria primerCategoria) {
+    public static Donante nuevo(UUID id, String nombreDonante, String contacto, String medio, Categoria primerCategoria) {
         return new Donante(id, nombreDonante, primerCategoria, 0, new ProgresoMision(),
                 new ArrayList<>(), new ArrayList<>(), contacto, medio);
     }

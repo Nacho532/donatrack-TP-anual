@@ -1,11 +1,12 @@
 package ar.edu.utn.frba.ddsi.incentivos.dtos;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 public record CrearDonacionRequest(
-        Long idDonacion,
+        UUID idDonacion,
         String nombre,
-        Long donanteId,
+        UUID donanteId,
         int cantidadBienes,
         String categoria,
         LocalDate fecha,
