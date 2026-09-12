@@ -16,13 +16,10 @@ import java.util.UUID;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-@Entity
+
 public class Donacion {
 
-    @Id
     private UUID id;
-
-
     private UUID donanteId;
     private int cantidadBienes;
     private String categoria;

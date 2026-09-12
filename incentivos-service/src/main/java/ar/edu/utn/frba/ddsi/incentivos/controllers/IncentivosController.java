@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 public class IncentivosController {
@@ -29,14 +30,7 @@ public class IncentivosController {
     }
 
     @GetMapping("incentives-service/donantes/{id}/insignias")
-    public List<Insignia> getInsignias(@PathVariable Long id) {
+    public List<Insignia> getInsignias(@PathVariable UUID id) {
         return incentivosService.buscarInsignias(id);
-    }
-
-    //Solo para testear es este
-    @GetMapping("incentives-service/donantes/{id}")
-    public Donante getDonante(@PathVariable Long id) {
-        return donanteRepository.buscarPorId(id)
-                .orElseThrow(() -> new RuntimeException("Donante no encontrado"));
     }
 }

@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @AllArgsConstructor
@@ -53,7 +54,7 @@ public class IncentivosService {
         donanteRepository.guardar(donanteEncontrado);
     }
 
-    public List<Insignia> buscarInsignias(Long idDonante){
+    public List<Insignia> buscarInsignias(UUID idDonante){
         Optional<Donante> donante = donanteRepository.buscarPorId(idDonante);
         return donante.get().getInsignias();
     }
@@ -69,7 +70,7 @@ public class IncentivosService {
         return nuevo;
     }
 
-    private ContextoDonacion crearContextoActual(long id,Donacion donacionActual){
+    private ContextoDonacion crearContextoActual(UUID id,Donacion donacionActual){
         return new ContextoDonacion(donacionActual
         ,donacionRepository.obtenerDonacionesDonante(id));
     }

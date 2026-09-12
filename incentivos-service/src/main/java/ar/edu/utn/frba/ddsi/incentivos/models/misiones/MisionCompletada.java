@@ -6,13 +6,14 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Data
 @AllArgsConstructor
 @Builder
 public class MisionCompletada {
     private String nombre;
-    private Long donorId;
+    private UUID donorId;
     private Long missionId;
     private LocalDate completedAt;
 }
