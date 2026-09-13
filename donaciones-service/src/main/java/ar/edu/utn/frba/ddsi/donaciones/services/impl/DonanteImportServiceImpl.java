@@ -12,6 +12,8 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Tipo
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonanteImportService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -25,7 +27,13 @@ import java.util.Optional;
 @Service
 public class DonanteImportServiceImpl implements DonanteImportService {
 
+    /** Cada cuántas filas se vacía el contexto de persistencia para que la importación no se degrade. */
+    private static final int FILAS_POR_LOTE = 500;
+
     private final DonanteRepository donanteRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public DonanteImportServiceImpl(DonanteRepository donanteRepository) {
         this.donanteRepository = donanteRepository;
@@ -41,11 +49,19 @@ public class DonanteImportServiceImpl implements DonanteImportService {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
             boolean esCabecera = true;
+            long filasLeidas = 0;
 
             while ((line = reader.readLine()) != null) {
                 if (esCabecera) {
                     esCabecera = false;
                     continue;
+                }
+
+                // El EntityManager vive durante todo el request: si no se limpia, cada save
+                // vuelve a revisar todos los donantes ya procesados y el CSV de 20.000 filas
+                // se vuelve cuadrático.
+                if (++filasLeidas % FILAS_POR_LOTE == 0) {
+                    entityManager.clear();
                 }
 
                 if (line.trim().isEmpty()) {
