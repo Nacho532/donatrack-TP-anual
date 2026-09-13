@@ -9,14 +9,12 @@ import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CollectionId;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -26,13 +24,14 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(name = "donante")
+@Table(name = "persona_donante")
 public class PersonaDonante implements Contactable {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    @Column(name = "nombre", nullable = false, length = 100)
+    // Nullable: las personas jurídicas no tienen nombre (usan razón social)
+    @Column(name = "nombre", length = 100)
     private String nombre;
 
     @Column(name = "fecha_de_nacimiento", nullable = true)
@@ -42,10 +41,11 @@ public class PersonaDonante implements Contactable {
     @Column(name = "tipo_documento",length = 20)
     private TipoDocumento tipoDocumento;
 
-    @Column(name = "numero_documento",length = 20)
+    @Column(name = "documento",length = 20)
     private String documento;
 
-    @Column(name = "direccion",nullable = false,length = 100)
+    // Nullable: la importación masiva por CSV no trae dirección
+    @Column(name = "direccion",length = 100)
     private String direccion;
 
     @Enumerated(EnumType.STRING)
@@ -66,10 +66,25 @@ public class PersonaDonante implements Contactable {
     @Column(name = "rubro",length = 100)
     private String rubro;
 
+    // Todos los medios de contacto del donante: tabla donante_medio_contacto (FK donante_id)
+    @ElementCollection
+    @CollectionTable(name = "donante_medio_contacto", joinColumns = @JoinColumn(name = "donante_id"))
+    private List<MedioDeContacto> mediosDeContacto = new ArrayList<>();
 
-    private List<MedioDeContacto> mediosDeContacto;
-    //private MedioDeContacto medioPredeterminado;
-    private List<Representante> representantes;
+    // Desnormalización: el medio predeterminado se guarda en la misma fila del donante
+    // (medio_predet_tipo / medio_predet_valor) para no tener que ir a la tabla de
+    // colección cada vez que se lo notifica (es la lectura más frecuente).
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "medio", column = @Column(name = "medio_predet_tipo", length = 20)),
+            @AttributeOverride(name = "contacto", column = @Column(name = "medio_predet_valor"))
+    })
+    private MedioDeContacto medioPredeterminado;
+
+    // Sólo para personas jurídicas: tabla representante_donante_juridico (FK donante_id)
+    @ElementCollection
+    @CollectionTable(name = "representante_donante_juridico", joinColumns = @JoinColumn(name = "donante_id"))
+    private List<Representante> representantes = new ArrayList<>();
 
     @Column(name = "ultima_actividad")
     private LocalDateTime ultimaActividad;
@@ -88,9 +103,11 @@ public class PersonaDonante implements Contactable {
         this.tipoPersona = tipoPersona;
         this.tipoEntidad = tipoEntidad;
         this.rubro = rubro;
-        //this.medioPredeterminado = medioPredeterminado;
+        this.medioPredeterminado = medioPredeterminado;
         this.mediosDeContacto = new ArrayList<>();
-        this.mediosDeContacto.add(medioPredeterminado);
+        if (medioPredeterminado != null) {
+            this.mediosDeContacto.add(medioPredeterminado);
+        }
         this.representantes = new ArrayList<>();
         this.ultimaActividad=LocalDateTime.now();
     }
@@ -100,9 +117,9 @@ public class PersonaDonante implements Contactable {
         this.mediosDeContacto.add(nuevoMedio);
 
         // Si es el primer medio, se establece como predeterminado
-        //if (this.medioPredeterminado == null) {
-        //    this.medioPredeterminado = nuevoMedio;
-        //}
+        if (this.medioPredeterminado == null) {
+            this.medioPredeterminado = nuevoMedio;
+        }
     }
 
     public void agregarRepresentante(Representante nuevoRepresentante) {
@@ -130,5 +147,6 @@ public class PersonaDonante implements Contactable {
             .collect(Collectors.toList());
     }
 }
+
 
 
