@@ -1,23 +1,32 @@
 package ar.edu.utn.frba.ddsi.donaciones.repositories;
 
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.Donacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
-
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
-public interface DonacionRepository {
-    Optional<DonacionIndependiente> findById(Long id);
-    DonacionIndependiente save(DonacionIndependiente donacionIndependiente);
-    void delete(DonacionIndependiente donacionIndependiente);
-    List<DonacionIndependiente> findAll();
-
+@Repository
+public interface DonacionRepository extends JpaRepository<DonacionIndependiente, Long> {
 
     List<DonacionIndependiente> findByEstado(EstadoDonacion estado);
 
-    long countDonacionesEntregadasAEntidadDesde(Long entidadId, LocalDateTime haceUnTrimestre);
+    @Query("""
+            select count(d) from DonacionIndependiente d
+            where d.estado = :estado
+              and d.necesidadConfirmada.entidad.id = :entidadId
+              and d.fechaAsignacion > :desde
+            """)
+    long countByEstadoYEntidadDesde(@Param("estado") EstadoDonacion estado,
+                                    @Param("entidadId") Long entidadId,
+                                    @Param("desde") LocalDateTime desde);
+
+    /** Donaciones asignadas a la entidad (vía su necesidad confirmada) desde la fecha dada. */
+    default long countDonacionesEntregadasAEntidadDesde(Long entidadId, LocalDateTime haceUnTrimestre) {
+        return countByEstadoYEntidadDesde(EstadoDonacion.ASIGNADA, entidadId, haceUnTrimestre);
+    }
 }
