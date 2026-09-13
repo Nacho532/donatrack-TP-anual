@@ -3,6 +3,7 @@ package ar.edu.utn.frba.ddsi.donaciones.services.impl;
 import ar.edu.utn.frba.ddsi.donaciones.dto.*;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.cargarDonacion.CargaDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
@@ -13,6 +14,7 @@ import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonacionService;
 import ar.edu.utn.frba.ddsi.donaciones.services.SegmentadorDonacionesService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -107,6 +109,7 @@ public class DonacionServiceImpl implements DonacionService {
     }
 
     @Override
+    @Transactional // toda la carga (carga_donacion + sus donaciones) se persiste o no se persiste nada
     public DonacionesResponse registrarDonacion(DatosRecibidosDonaciones request) {
         // 1. Verificar si existe el donante (si no existe, lanza 404 de forma automática)
         PersonaDonante personaDonante = getDonanteOrThrow(request.donanteId());
@@ -114,8 +117,15 @@ public class DonacionServiceImpl implements DonacionService {
         donanteRepository.save(personaDonante);
 
         List<DonacionIndependiente> donacionesSegmentadas = segmentadorService.segmentar(request.bienes(), personaDonante);
+
+        // 2. La carga física que trajo el donante agrupa a todas las donaciones segmentadas
+        CargaDonacion carga = new CargaDonacion();
+        carga.setDonante(personaDonante);
+
         for (DonacionIndependiente donacionIndependiente : donacionesSegmentadas) {
-            donacionRepository.save(donacionIndependiente);
+            donacionIndependiente.setCarga(carga);
+            carga.getDonacionesSegmentadas().add(donacionIndependiente);
+            donacionRepository.save(donacionIndependiente); // la carga se persiste en cascada con la primera donación
             // Enviar peticion a incentivos
             observadoresRegistro.forEach(o -> o.donacionRegistrada(personaDonante, donacionIndependiente));
         }
