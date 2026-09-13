@@ -1,32 +1,28 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.utils;
 
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-import java.util.UUID;
-
-
+/**
+ * Value object embebible (sólo nombre y forma de contacto, ver decisiones de
+ * diseño). Cada dueño lo persiste en su propia tabla de colección:
+ * entidad_representante (EntidadBeneficiaria) y
+ * representante_donante_juridico (PersonaDonante).
+ */
 @Getter
+@Setter
 @NoArgsConstructor
-@Entity
-@Table(name = "entidad_representante")
+@Embeddable
 public class Representante {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
 
     @Column(name = "nombre")
     private String nombre;
 
     @Column(name = "correo_electronico")
     private String correoElectronico;
-
-    @ManyToOne
-    @JoinColumn(name = "entidad_beneficiaria_id")
-    private EntidadBeneficiaria entidadBeneficiaria;
 
     public Representante(String nombre, String correoElectronico) {
         this.nombre = nombre;
