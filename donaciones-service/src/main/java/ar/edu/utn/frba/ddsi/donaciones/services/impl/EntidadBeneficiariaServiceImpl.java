@@ -50,7 +50,6 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
                 datos.direccion(),
                 datos.telefono(),
                 datos.representantes() != null ? new ArrayList<>(datos.representantes()) : new ArrayList<>(),
-                new ArrayList<>(),
                 new ArrayList<>()
         );
         EntidadBeneficiaria guardada = repository.save(nueva);
@@ -62,16 +61,15 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
     public EntidadBeneficiariaResponse update(Long id, DatosRecibidosEntidadBeneficiaria datos) {
         EntidadBeneficiaria existente = getEntidadOrThrow(id);
         validarDatos(datos);
-        EntidadBeneficiaria actualizada = new EntidadBeneficiaria(
-                id,
-                datos.razonSocial(),
-                datos.direccion(),
-                datos.telefono(),
-                datos.representantes() != null ? new ArrayList<>(datos.representantes()) : new ArrayList<>(),
-                existente.getNecesidades(),
-                existente.getNecesidadesRecurrentes()
-        );
-        EntidadBeneficiaria guardada = repository.save(actualizada);
+        // Se actualiza la entidad gestionada por JPA en lugar de reemplazarla por una copia
+        existente.setRazonSocial(datos.razonSocial());
+        existente.setDireccion(datos.direccion());
+        existente.setTelefono(datos.telefono());
+        existente.getRepresentantes().clear();
+        if (datos.representantes() != null) {
+            existente.getRepresentantes().addAll(datos.representantes());
+        }
+        EntidadBeneficiaria guardada = repository.save(existente);
         observadoresRegistro.forEach(o -> o.entidadRegistrada(guardada));
         return mapToResponse(guardada);
     }
