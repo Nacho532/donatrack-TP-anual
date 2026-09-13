@@ -6,10 +6,7 @@ import ar.edu.utn.frba.ddsi.incentivos.models.misiones.Mision;
 import ar.edu.utn.frba.ddsi.incentivos.models.misiones.ProgresoMision;
 import ar.edu.utn.frba.ddsi.incentivos.models.observers.DatosObservador;
 import ar.edu.utn.frba.ddsi.incentivos.models.observers.ObservadorInsignia;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -20,16 +17,35 @@ import java.util.UUID;
 
 @Getter
 @Setter
+@NoArgsConstructor
+@Entity
+@Table(name = "donante")
 public class Donante {
-
-    private String nombreDonante;
+    @Id
     private UUID idDonante;
+
+    @Column(name = "nombre",nullable = false)
+    private String nombreDonante;
+
+    @Column(name = "medio_de_contacto",nullable = false)
     private String medioContacto;
+
+    @Column(name = "contacto",nullable = false)
     private String contacto;
+
+    @Embedded
     private ProgresoMision progresoActual;
+
+
     private Categoria categoriaActual;
+
+
     private List<Insignia> insignias;
+
+
     private int misionesCompletadasEnCategoria;
+
+    @Transient
     private List<ObservadorInsignia> observadores;
 
 
