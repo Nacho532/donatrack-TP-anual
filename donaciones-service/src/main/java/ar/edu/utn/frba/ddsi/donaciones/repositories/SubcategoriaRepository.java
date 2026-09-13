@@ -1,15 +1,14 @@
 package ar.edu.utn.frba.ddsi.donaciones.repositories;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface SubcategoriaRepository {
-    Optional<Subcategoria> findById(Long id);
-    Subcategoria save(Subcategoria subcategoria);
-    void delete(Subcategoria subcategoria);
-    List<Subcategoria> findAll();
+@Repository
+public interface SubcategoriaRepository extends JpaRepository<Subcategoria, Long> {
     List<Subcategoria> findByCategoriaId(Long categoriaId);
     Optional<Subcategoria> findByNombre(String nombre);
 }
