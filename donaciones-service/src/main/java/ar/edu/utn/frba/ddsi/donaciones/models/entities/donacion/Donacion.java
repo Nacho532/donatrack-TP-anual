@@ -14,7 +14,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 @Getter
 @Setter
@@ -24,8 +23,8 @@ import java.util.UUID;
 public class Donacion {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @ManyToOne
     @JoinColumn(name = "subcategoria_id", nullable = false)
@@ -71,4 +70,4 @@ public class Donacion {
     public boolean estaVencida() {
         return fechaVencimiento != null && fechaVencimiento.isBefore(LocalDate.now());
     }
-}
+}
