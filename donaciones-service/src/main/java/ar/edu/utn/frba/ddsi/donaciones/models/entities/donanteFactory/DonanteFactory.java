@@ -15,7 +15,6 @@ public class DonanteFactory {
 
         if (dto.tipoPersona() == TipoPersona.HUMANA) {
             donante = new PersonaDonante(
-                    null,
                     dto.nombre(),
                     dto.fechaDeNacimiento(),
                     dto.tipoDocumento(),
@@ -30,7 +29,6 @@ public class DonanteFactory {
             );
         } else {
             donante = new PersonaDonante(
-                    null,
                     null,
                     null,
                     dto.tipoDocumento(),
@@ -61,4 +59,4 @@ public class DonanteFactory {
         donante.setUltimaActividad(LocalDateTime.now());
         return donante;
     }
-}
+}
