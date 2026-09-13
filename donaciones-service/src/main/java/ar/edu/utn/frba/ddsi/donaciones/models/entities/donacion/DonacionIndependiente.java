@@ -1,6 +1,8 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Bien;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Foto;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.cargarDonacion.CargaDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.estados.EstadoDonacionState;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.estados.EstadoDonacionStates;
@@ -8,6 +10,7 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.UnidadMedida;
+import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -21,12 +24,29 @@ import java.util.List;
 @Getter
 @Setter
 @ToString
+@Entity
+@Table(name = "donacion_independiente")
 public class DonacionIndependiente {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "cantidad_total", nullable = false)
     private double cantidadTotal;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "unidad", length = 20)
     private UnidadMedida unidad;
+
+    @ManyToOne
+    @JoinColumn(name = "subcategoria_id", nullable = false)
     private Subcategoria subcategoria;
+
+    @Column(name = "fecha_vencimiento")
     private LocalDate fechaVencimiento;
+
+    @Column(name = "es_nuevo")
     private Boolean esNuevo;
 
     // Patrón State: el estado actual es un objeto que sabe a qué otros
@@ -34,19 +54,64 @@ public class DonacionIndependiente {
     // @Getter/@Setter de Lombok a propósito: el ÚNICO camino para cambiar
     // de estado es cambiarEstado(...), nunca un setter directo que se
     // salte la validación de la transición.
+    // No se persiste el objeto-estado (no tiene datos propios): en la tabla
+    // queda su etiqueta en la columna estado_actual y, al cargar la fila,
+    // se reconstruye el objeto en reconstruirEstado().
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
+    @Transient
     private EstadoDonacionState estadoActual;
 
-    private List<HistorialDonacion> historial;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado_actual", nullable = false, length = 30)
+    private EstadoDonacion estado;
+
+    // Trazabilidad/auditoría: tabla historial_donacion (FK donacion_independiente_id)
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "donacion_independiente_id", nullable = false)
+    @OrderBy("fecha ASC, id ASC")
+    @ToString.Exclude
+    private List<HistorialDonacion> historial = new ArrayList<>();
+
+    // Bienes físicos agrupados en esta donación: tabla bien (FK donacion_independiente_id)
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "donacion_independiente_id", nullable = false)
+    @ToString.Exclude
     private List<Bien> bienesAsociados = new ArrayList<>();
+
+    // Fotos de la donación: tabla foto (FK donacion_independiente_id)
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "donacion_independiente_id", nullable = false)
+    @ToString.Exclude
+    private List<Foto> fotos = new ArrayList<>();
+
+    // Desnormalización: el donante también está en carga_donacion, pero se
+    // repite acá para resolver "donaciones de un donante" sin pasar por la carga.
+    @ManyToOne
+    @JoinColumn(name = "donante_id", nullable = false)
     private PersonaDonante donante;
+
+    // Carga física en la que ingresó esta donación (tabla carga_donacion)
+    @ToString.Exclude
+    @ManyToOne(cascade = CascadeType.PERSIST)
+    @JoinColumn(name = "carga_donacion_id", nullable = false)
+    private CargaDonacion carga;
+
+    @ManyToOne
+    @JoinColumn(name = "necesidad_id")
     private Necesidad necesidadConfirmada;
+
+    @Column(name = "fecha_asignacion")
     private LocalDateTime fechaAsignacion;
+
+    @Column(name = "volumen_m3")
     private double volumenM3;
 
     public DonacionIndependiente() {
-        this.estadoActual = EstadoDonacionStates.of(EstadoDonacion.EN_DEPOSITO);
+        this.estado = EstadoDonacion.EN_DEPOSITO;
+        this.estadoActual = EstadoDonacionStates.of(this.estado);
         this.cantidadTotal = 0.0;
         this.historial = new ArrayList<>();
         this.historial.add(
@@ -59,9 +124,15 @@ public class DonacionIndependiente {
         );
     }
 
+    /** Al leer la fila, se vuelve a instanciar el objeto-estado a partir de la etiqueta persistida. */
+    @PostLoad
+    private void reconstruirEstado() {
+        this.estadoActual = EstadoDonacionStates.of(this.estado);
+    }
+
     /** Etiqueta del estado actual (lo que siguen usando DTOs, repositorios y comparaciones). */
     public EstadoDonacion getEstado() {
-        return estadoActual.getTipo();
+        return estado;
     }
 
     public void agregarBien(Bien bien) {
@@ -82,6 +153,7 @@ public class DonacionIndependiente {
         // La validación de si la transición es legal (Figura 2 del enunciado)
         // queda delegada al propio objeto-estado: patrón State.
         this.estadoActual = this.estadoActual.transicionar(nuevoEstado);
+        this.estado = this.estadoActual.getTipo();
 
         this.historial.add(new HistorialDonacion(estadoAnterior, nuevoEstado, motivo, usuarioResponsable));
     }
