@@ -3,23 +3,36 @@ package ar.edu.utn.frba.ddsi.donaciones.repositories;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoDocumento;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-public interface DonanteRepository {
+@Repository
+public interface DonanteRepository extends JpaRepository<PersonaDonante, Long> {
 
-    PersonaDonante save(PersonaDonante personaDonante);
+    /** Busca por el contacto del medio predeterminado (columna desnormalizada medio_predet_valor). */
+    @Query("select d from PersonaDonante d where lower(d.medioPredeterminado.contacto) = lower(:email)")
+    Optional<PersonaDonante> findByEmail(@Param("email") String email);
 
-    Optional<PersonaDonante> findById(Long id);
+    @Query("""
+            select d from PersonaDonante d
+            where d.tipoPersona = :tipoPersona
+              and d.tipoDocumento = :tipoDocumento
+              and d.documento = :documento
+            """)
+    Optional<PersonaDonante> findByIdentificacion(@Param("tipoPersona") TipoPersona tipoPersona,
+                                                  @Param("tipoDocumento") TipoDocumento tipoDocumento,
+                                                  @Param("documento") String documento);
 
-    void delete(PersonaDonante personaDonante);
+    @Query("select d from PersonaDonante d where d.ultimaActividad is null or d.ultimaActividad < :fechaLimite")
+    List<PersonaDonante> findByUltimaActividadAnteriorA(@Param("fechaLimite") LocalDateTime fechaLimite);
 
-    Optional<PersonaDonante> findByEmail(String email);
-
-    Optional<PersonaDonante> findByIdentificacion(TipoPersona tipoPersona, TipoDocumento tipoDocumento, String documento);
-
-    List<PersonaDonante> findAll();
-
-    List<PersonaDonante> findInactivos(int dias);
+    default List<PersonaDonante> findInactivos(int dias) {
+        return findByUltimaActividadAnteriorA(LocalDateTime.now().minusDays(dias));
+    }
 }
