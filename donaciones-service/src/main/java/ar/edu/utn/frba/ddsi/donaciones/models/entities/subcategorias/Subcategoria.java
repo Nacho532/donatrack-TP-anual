@@ -6,8 +6,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.UUID;
-
 @Getter
 @Setter
 @NoArgsConstructor
@@ -16,8 +14,8 @@ import java.util.UUID;
 public class Subcategoria {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @ManyToOne
     @JoinColumn(name = "categoria_id",nullable = false)
@@ -34,4 +32,4 @@ public class Subcategoria {
         this.descripcion = descripcion;
         this.categoria=categoria;
     }
-}
+}
