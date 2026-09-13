@@ -1,19 +1,13 @@
 package ar.edu.utn.frba.ddsi.donaciones.repositories;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
-import java.util.List;
 import java.util.Optional;
 
-public interface EntidadBeneficiariaRepository {
-
-    Optional<EntidadBeneficiaria> findById(Long id);
-
-    EntidadBeneficiaria save(EntidadBeneficiaria entidad);
-
-    void delete(EntidadBeneficiaria entidad);
-
-    List<EntidadBeneficiaria> findAll();
+@Repository
+public interface EntidadBeneficiariaRepository extends JpaRepository<EntidadBeneficiaria, Long> {
 
     Optional<EntidadBeneficiaria> findByRazonSocial(String razonSocial);
 }
