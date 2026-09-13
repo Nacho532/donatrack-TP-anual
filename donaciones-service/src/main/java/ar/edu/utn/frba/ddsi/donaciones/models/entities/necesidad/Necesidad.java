@@ -13,7 +13,6 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.math.BigDecimal;
-import java.util.UUID;
 
 @Getter
 @Setter
@@ -23,8 +22,8 @@ import java.util.UUID;
 @Table(name = "necesidad")
 public class Necesidad {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @ManyToOne
     @JoinColumn(name = "entidad_id")
@@ -64,7 +63,7 @@ public class Necesidad {
     @Column(name = "estado")
     private EstadoNecesidad estado;
 
-    public Necesidad(UUID id, EntidadBeneficiaria entidad, Subcategoria subcategoria, String descripcion, Cantidad cantidadRequerida, Cantidad cantidadRecibida, TipoNecesidad tipo, LocalDateTime fechaCreacion, LocalDateTime fechaVencimiento, EstadoNecesidad estado) {
+    public Necesidad(Long id, EntidadBeneficiaria entidad, Subcategoria subcategoria, String descripcion, Cantidad cantidadRequerida, Cantidad cantidadRecibida, TipoNecesidad tipo, LocalDateTime fechaCreacion, LocalDateTime fechaVencimiento, EstadoNecesidad estado) {
         this.id = id;
         this.entidad = entidad;
         this.subcategoria = subcategoria;
