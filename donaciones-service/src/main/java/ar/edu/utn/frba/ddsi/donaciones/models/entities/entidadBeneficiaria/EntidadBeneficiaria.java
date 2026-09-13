@@ -3,7 +3,6 @@ package ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.TipoNecesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
 
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
@@ -27,8 +26,8 @@ import lombok.Setter;
 public class EntidadBeneficiaria implements Contactable {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @Column(name = "razon_social")
     private String razonSocial;
@@ -39,15 +38,18 @@ public class EntidadBeneficiaria implements Contactable {
     @Column(name = "telefono")
     private String telefono;
 
-    @OneToMany(mappedBy = "entidadBeneficiaria", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Representante> representantes= new ArrayList<>();
+    // Value objects propios de la entidad: tabla entidad_representante (FK entidad_beneficiaria_id)
+    @ElementCollection
+    @CollectionTable(name = "entidad_representante", joinColumns = @JoinColumn(name = "entidad_beneficiaria_id"))
+    private List<Representante> representantes = new ArrayList<>();
 
+    // Composición: al borrar la entidad se borran sus necesidades (ver decisiones de diseño)
     @OneToMany(mappedBy = "entidad", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Necesidad> necesidades;
+    private List<Necesidad> necesidades = new ArrayList<>();
 
 
 
-    public EntidadBeneficiaria(UUID id, String razonSocial, String direccion, String telefono,
+    public EntidadBeneficiaria(Long id, String razonSocial, String direccion, String telefono,
        List<Representante> representantes, List<Necesidad> necesidades) {
         this.id = id;
         this.razonSocial = razonSocial;
@@ -105,4 +107,5 @@ public class EntidadBeneficiaria implements Contactable {
             .collect(Collectors.toList());
     }
 }
+
 
