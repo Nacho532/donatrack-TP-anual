@@ -61,19 +61,20 @@ entity "INSIGNIA" as insignia {
 entity "DONACION" as donacion {
   * id : UUID <<PK>>
   --
-  donanteId : UUID <<referencia externa, sin FK>>
+  donanteId : UUID <<FK>>
   cantidadBienes : int
   categoria : String
   fecha : LocalDate
 }
 
-categoria ||--o{ mision : contiene
-categoria ||--o{ donante : "categoria actual"
-donante ||--o{ insignia : posee
-mision ||--o{ insignia : otorga
-mision ||--|| condicion : evalua
-condicion ||--o| habilDonador : subtipo
-condicion ||--o| completitud : subtipo
-condicion ||--o| racha : subtipo
+categoria ||--o{ mision
+categoria ||--o{ donante
+donante ||--o{ insignia
+mision ||--o{ insignia
+
+mision ||--|| condicion
+condicion ||--o| habilDonador
+condicion ||--o| completitud
+condicion ||--o| racha
 
 @enduml
