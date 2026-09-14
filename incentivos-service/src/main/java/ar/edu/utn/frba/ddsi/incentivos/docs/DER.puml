@@ -1,0 +1,79 @@
+@startuml diagrama_er_incentivos
+
+entity "CATEGORIA" as categoria {
+  * id : Long <<PK>>
+  --
+  orden : int
+  nombre : String
+}
+
+entity "MISION" as mision {
+  * id : long <<PK>>
+  --
+  orden : int
+  nombre : String
+  idCategoria : Long <<FK>>
+  condicionMisionId : Long <<FK>>
+}
+
+entity "CONDICION_MISION" as condicion {
+  * id : Long <<PK>>
+  --
+  tipoCondicion : String <<discriminador>>
+}
+
+entity "HABIL_DONADOR_MISION" as habilDonador {
+  * id : Long <<PK, FK>>
+  --
+  cantidadBienesRequeridos : int
+}
+
+entity "COMPLETITUD_MISION" as completitud {
+  * id : Long <<PK, FK>>
+  --
+  categoriasRequeridas : int
+}
+
+entity "RACHA_MISION" as racha {
+  * id : Long <<PK, FK>>
+  --
+  mesesRachaNecesarios : int
+}
+
+entity "DONANTE" as donante {
+  * idDonante : UUID <<PK>>
+  --
+  nombre : String
+  medioDeContacto : String
+  contacto : String
+  acumulado : int
+  misionesCompletadasEnCategoria : int
+  idCategoriaActual : Long <<FK>>
+}
+
+entity "INSIGNIA" as insignia {
+  * id : UUID <<PK>>
+  --
+  misionId : Long <<FK>>
+  donanteId : UUID <<FK>>
+}
+
+entity "DONACION" as donacion {
+  * id : UUID <<PK>>
+  --
+  donanteId : UUID <<referencia externa, sin FK>>
+  cantidadBienes : int
+  categoria : String
+  fecha : LocalDate
+}
+
+categoria ||--o{ mision : contiene
+categoria ||--o{ donante : "categoria actual"
+donante ||--o{ insignia : posee
+mision ||--o{ insignia : otorga
+mision ||--|| condicion : evalua
+condicion ||--o| habilDonador : subtipo
+condicion ||--o| completitud : subtipo
+condicion ||--o| racha : subtipo
+
+@enduml
