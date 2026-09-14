@@ -36,13 +36,15 @@ public class Donante {
     @Embedded
     private ProgresoMision progresoActual;
 
-
+    @ManyToOne
+    @JoinColumn(name = "id_categoria_actual")
     private Categoria categoriaActual;
 
-
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "donante_id")
     private List<Insignia> insignias;
 
-
+    @Column(name = "misiones_completadas_en_categoria")
     private int misionesCompletadasEnCategoria;
 
     @Transient

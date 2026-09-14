@@ -2,23 +2,28 @@ package ar.edu.utn.frba.ddsi.incentivos.models.misiones;
 
 import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.ContextoDonacion;
 import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.Donacion;
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.util.List;
 
 @Getter
 @AllArgsConstructor
-public class CompletitudMision implements CondicionMision{
+@NoArgsConstructor
+@Entity
+@DiscriminatorValue("COMPLETITUD")
+public class CompletitudMision extends CondicionMision{
+
+    @Column(name = "categorias_requeridas")
     private int categoriasRequeridas;
 
     @Override
     public void actualizarProgreso(ProgresoMision progreso, ContextoDonacion contexto) {
-        System.out.println("Historial size: " + contexto.getHistorialDonante().size());
-        System.out.println("Categorias distintas: " + getCategoriasRequeridas(contexto));
-        System.out.println("Categoria actual: " + contexto.getDonacionActual().getCategoria());
-        System.out.println("Ya esta: " + categoriaYaEsta(contexto));
         if(!categoriaYaEsta(contexto)){
             progreso.sumarProgreso();
         }

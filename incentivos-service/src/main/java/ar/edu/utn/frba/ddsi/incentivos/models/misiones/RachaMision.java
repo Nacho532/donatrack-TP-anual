@@ -2,16 +2,24 @@ package ar.edu.utn.frba.ddsi.incentivos.models.misiones;
 
 import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.ContextoDonacion;
 import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.Donacion;
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 import java.util.List;
 
-@AllArgsConstructor
 @Getter
-public class RachaMision implements CondicionMision{
+@AllArgsConstructor
+@NoArgsConstructor
+@Entity
+@DiscriminatorValue("RACHA")
+public class RachaMision extends CondicionMision{
 
+    @Column(name = "meses_racha_necesarios")
     private int mesesRachaNecesarios;
 
     @Override

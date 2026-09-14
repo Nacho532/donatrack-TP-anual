@@ -15,9 +15,13 @@ public class Mision {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
 
+    @Column(name = "orden")
     private int orden;
 
-    @Column
+    @Column(name = "nombre")
     private String nombre;
+
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "condicion_mision_id")
     private CondicionMision condicionMision;
 }
