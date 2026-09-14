@@ -1,11 +1,9 @@
 package ar.edu.utn.frba.ddsi.notificaciones.models.repositories.DestinatarioRepository;
 
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.Destinatario;
-import java.util.List;
-import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
-public interface DestinatarioRepository {
-  void save(Destinatario destinatario);
-  Optional<Destinatario> findById(Long id);
-  List<Destinatario> findAll();
+@Repository
+public interface DestinatarioRepository extends JpaRepository<Destinatario, Long> {
 }

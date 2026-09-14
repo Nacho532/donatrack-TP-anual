@@ -24,7 +24,6 @@ public class RabbitMqConfig {
     @Value("${donatrack.events.exchange}")
     private String exchangeName;
 
-
     @Bean
     public Queue queueInicioRuta() {
         return new Queue(queueInicioRuta, true);

@@ -2,11 +2,10 @@ package ar.edu.utn.frba.ddsi.notificaciones.models.repositories.NotificacionRepo
 
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.Notificacion;
 import java.util.List;
-import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
-public interface NotificacionRepository {
-  void save(Notificacion notificacion);
-  Optional<Notificacion> findById(String id);
-  List<Notificacion> findAll();
+@Repository
+public interface NotificacionRepository extends JpaRepository<Notificacion, String> {
   List<Notificacion> findByDestinatarioId(Long destinatarioId);
 }

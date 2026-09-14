@@ -3,16 +3,33 @@ package ar.edu.utn.frba.ddsi.notificaciones.models.entities;
 import ar.edu.utn.frba.ddsi.notificaciones.exceptions.DatoInvalidoException;
 import ar.edu.utn.frba.ddsi.notificaciones.exceptions.TransicionInvalidaException;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils.EstadoDeNotificacion;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import java.time.LocalDateTime;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Getter
+@Embeddable
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class CambioDeEstado {
 
-  private final EstadoDeNotificacion estadoAnterior;
-  private final EstadoDeNotificacion estadoNuevo;
-  private final LocalDateTime fechaCambio;
-  private final String motivo;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "estado_anterior")
+  private EstadoDeNotificacion estadoAnterior;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "estado_nuevo")
+  private EstadoDeNotificacion estadoNuevo;
+
+  @Column(name = "fecha_cambio")
+  private LocalDateTime fechaCambio;
+
+  @Column(name = "motivo")
+  private String motivo;
 
   public CambioDeEstado(EstadoDeNotificacion estadoAnterior,
                         EstadoDeNotificacion estadoNuevo,
@@ -25,7 +42,6 @@ public class CambioDeEstado {
           "El estado nuevo debe ser distinto al anterior. Estado recibido: " + estadoAnterior
       );
     }
-
     this.estadoAnterior = estadoAnterior;
     this.estadoNuevo = estadoNuevo;
     this.fechaCambio = LocalDateTime.now();
