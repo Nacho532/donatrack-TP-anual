@@ -24,7 +24,7 @@ public class Entrega {
     @JsonIgnore
     private ObjectId id;
 
-    @Reference
+
     private DonacionAEntregar donacion;
     private Long entidadBeneficiariaId;
     private Long donanteId;

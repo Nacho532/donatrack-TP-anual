@@ -31,7 +31,17 @@ ENTREGAS
   "orden": 1,
   "fechaEntrega": null,
   "estado": "EN_TRASLADO",
-  "donacion": 909,
+  "donacion": {
+      "donacionId": 909,
+      "subcategoria": "Colchones",
+      "cantidad": 5.0,
+      "volumenM3": 2.5,
+      "latitud": null,
+      "longitud": null,
+      "intentosFallidos": 0,
+      "ultimoMotivoFallo": null,
+      "requiereRevisionManual": false
+  },
   "fotosRecepcion": [],
   "historial": [
     {
