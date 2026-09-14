@@ -1,11 +1,10 @@
 package ar.edu.utn.frba.ddsi.incentivos.controllers;
 
 import ar.edu.utn.frba.ddsi.incentivos.dtos.CrearDonacionRequest;
-import ar.edu.utn.frba.ddsi.incentivos.dtos.DonacionReponse;
-import ar.edu.utn.frba.ddsi.incentivos.models.donantes.Donante;
 import ar.edu.utn.frba.ddsi.incentivos.models.donantes.Insignia;
 import ar.edu.utn.frba.ddsi.incentivos.repositories.DonanteRepository;
 import ar.edu.utn.frba.ddsi.incentivos.services.IncentivosService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 

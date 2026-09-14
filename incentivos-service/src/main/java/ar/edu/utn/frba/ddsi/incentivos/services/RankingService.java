@@ -2,19 +2,15 @@ package ar.edu.utn.frba.ddsi.incentivos.services;
 
 import ar.edu.utn.frba.ddsi.incentivos.models.misiones.MisionCompletada;
 import ar.edu.utn.frba.ddsi.incentivos.models.rankings.RankingPersona;
-import ar.edu.utn.frba.ddsi.incentivos.repositories.MisionCompletadaRepository;
-import ar.edu.utn.frba.ddsi.incentivos.repositories.RankingRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
-@Service
+/*@Service
 public class RankingService {
     private MisionCompletadaRepository misionCompletadaRepository;
     private RankingRepository rankingRepository;
@@ -56,3 +52,4 @@ public class RankingService {
     }
 }
 
+*/

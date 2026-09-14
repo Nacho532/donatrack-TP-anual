@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.incentivos.models.misiones;
 
+import ar.edu.utn.frba.ddsi.incentivos.models.categorias.Categoria;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -20,6 +21,10 @@ public class Mision {
 
     @Column(name = "nombre")
     private String nombre;
+
+    @ManyToOne
+    @JoinColumn(name = "id_categoria")
+    private Categoria categoria;
 
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "condicion_mision_id")

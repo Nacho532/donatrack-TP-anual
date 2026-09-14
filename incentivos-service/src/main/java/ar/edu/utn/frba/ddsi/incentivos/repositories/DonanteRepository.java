@@ -1,12 +1,11 @@
 package ar.edu.utn.frba.ddsi.incentivos.repositories;
 
+import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.Donacion;
 import ar.edu.utn.frba.ddsi.incentivos.models.donantes.Donante;
-import org.springframework.stereotype.Repository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
-public interface DonanteRepository {
-    public Optional<Donante> buscarPorId(UUID id);
-    public void guardar(Donante donante);
+public interface DonanteRepository extends JpaRepository<Donante, UUID> {
 }
