@@ -1,0 +1,55 @@
+CAMIONES
+{
+  "_id": 101,
+  "patente": "AF123CD",
+  "capacidadVolumen": 15.5,
+  "altura": 2.5,
+  "capacidadCarga": 3000.0,
+  "estado": "EN_RUTA",
+  "ubicacionActual": {
+    "latitud": -34.6037,
+    "longitud": -58.3816,
+    "velocidad": 45.0,
+    "fechaHora": "2026-09-04T14:30:00"
+  },
+  "historialUbicaciones": [
+    {
+      "latitud": -34.6030,
+      "longitud": -58.3810,
+      "velocidad": 40.0,
+      "fechaHora": "2026-09-04T14:25:00"
+    }
+  ]
+}
+
+ENTREGAS
+{
+  "_id": 505,
+  "entidadBeneficiariaId": 80,
+  "donanteId": 12,
+  "direccionDestino": "Av. Corrientes 1234",
+  "orden": 1,
+  "fechaEntrega": null,
+  "estado": "EN_TRASLADO",
+  "donacion": 909,
+  "fotosRecepcion": [],
+  "historial": [
+    {
+      "id": 1,
+      "estadoAnterior": "PENDIENTE",
+      "estadoNuevo": "EN_TRASLADO",
+      "fecha": "2026-09-04T10:00:00",
+      "motivo": "Inicio de ruta",
+      "usuarioResponsable": "Chofer_Juan"
+    }
+  ]
+}
+RUTAS
+{
+  "_id": 1001,
+  "fecha": "2026-09-04",
+  "estado": "INICIADA",
+  "camion": 101,
+  "depositoOrigen": 5,
+  "entregas": [505, 506, 507]
+}

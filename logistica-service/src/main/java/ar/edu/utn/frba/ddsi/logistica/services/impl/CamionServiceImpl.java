@@ -5,6 +5,7 @@ import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.EstadoCamion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.UbicacionCamion;
 import ar.edu.utn.frba.ddsi.logistica.repositories.CamionRepository;
 import ar.edu.utn.frba.ddsi.logistica.services.CamionService;
+import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -24,7 +25,7 @@ public class CamionServiceImpl implements CamionService {
     }
 
     @Override
-    public Camion obtenerPorId(Long id) {
+    public Camion obtenerPorId(ObjectId id) { //
         return camionRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("El camión con ID " + id + " no existe."));
     }
@@ -38,7 +39,7 @@ public class CamionServiceImpl implements CamionService {
     }
 
     @Override
-    public Camion actualizar(Long id, Camion camionActualizado) {
+    public Camion actualizar(ObjectId id, Camion camionActualizado) {
         Camion camionExistente = obtenerPorId(id);
 
         camionExistente.setPatente(camionActualizado.getPatente());
@@ -50,7 +51,7 @@ public class CamionServiceImpl implements CamionService {
     }
 
     @Override
-    public void eliminar(Long id) {
+    public void eliminar(ObjectId id) {
         Camion camion = obtenerPorId(id);
         camionRepository.delete(camion);
     }
@@ -61,7 +62,7 @@ public class CamionServiceImpl implements CamionService {
     }
 
     @Override
-    public Camion actualizarUbicacion(Long id, double latitud, double longitud, double velocidad) {
+    public Camion actualizarUbicacion(ObjectId id, double latitud, double longitud, double velocidad) {
         Camion camion = obtenerPorId(id);
         camion.actualizarUbicacion(new UbicacionCamion(latitud, longitud, velocidad));
         return camionRepository.save(camion);

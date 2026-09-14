@@ -2,11 +2,12 @@ package ar.edu.utn.frba.ddsi.logistica.services;
 
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Foto;
+import org.bson.types.ObjectId;
 
 import java.util.List;
 
 public interface EntregaService {
-    Entrega obtenerPorId(Long entregaId);
-    Entrega confirmarRecepcion(Long entregaId, List<Foto> fotos, String usuarioResponsable);
-    Entrega registrarNoRecibida(Long entregaId, String motivo, String usuarioResponsable);
+    Entrega obtenerPorId(ObjectId entregaId);
+    Entrega confirmarRecepcion(ObjectId entregaId, List<Foto> fotos, String usuarioResponsable);
+    Entrega registrarNoRecibida(ObjectId entregaId, String motivo, String usuarioResponsable);
 }

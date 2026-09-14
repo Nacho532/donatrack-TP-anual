@@ -1,0 +1,44 @@
+package ar.edu.utn.frba.ddsi.logistica.repositories.impl;
+
+import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
+import ar.edu.utn.frba.ddsi.logistica.repositories.RutaRepository;
+import dev.morphia.Datastore;
+import dev.morphia.query.filters.Filters;
+import org.bson.types.ObjectId;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public class RutaRepositoryImpl implements RutaRepository {
+    private final Datastore datastore;
+
+    public RutaRepositoryImpl(Datastore datastore) {
+        this.datastore = datastore;
+    }
+
+    @Override
+    public Ruta save(Ruta ruta) {
+
+        if (ruta.getEntregas() != null) {
+            for (Entrega entrega : ruta.getEntregas()) {
+                datastore.save(entrega);
+            }
+        }
+
+        datastore.save(ruta);
+        return ruta;
+    }
+
+    @Override
+    public List<Ruta> findAll() {
+        return datastore.find(Ruta.class).iterator().toList();
+    }
+
+    @Override
+    public Optional<Ruta> findById(ObjectId id) {
+        return Optional.ofNullable(datastore.find(Ruta.class).filter(Filters.eq("_id", id)).first());
+    }
+}

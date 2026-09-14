@@ -6,6 +6,7 @@ import ar.edu.utn.frba.ddsi.donaciones.dto.DonacionesResponse;
 import ar.edu.utn.frba.ddsi.donaciones.dto.PatchDonacionDTO;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface DonacionService {
@@ -14,4 +15,6 @@ public interface DonacionService {
     public DonacionResumidaDTO obtenerPorId(Long id);
     public DonacionResumidaDTO actualizar(Long id, DonacionIndependiente actualizacion);
     public DonacionResumidaDTO actualizarParcial(Long id, PatchDonacionDTO patchData);
+    void marcarEntregada(Long donacionId, String patenteCamion, LocalDateTime fechaEntrega);
+    void marcarEntregaFallida(Long donacionId, String motivo);
 }

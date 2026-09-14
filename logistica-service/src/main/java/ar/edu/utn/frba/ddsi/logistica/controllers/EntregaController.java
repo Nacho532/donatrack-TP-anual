@@ -4,6 +4,7 @@ import ar.edu.utn.frba.ddsi.logistica.dto.ActualizarEstadoEntregaRequest;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Foto;
 import ar.edu.utn.frba.ddsi.logistica.services.EntregaService;
+import org.bson.types.ObjectId;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,28 +25,29 @@ public class EntregaController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Entrega> obtenerPorId(@PathVariable Long id) {
+    public ResponseEntity<Entrega> obtenerPorId(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(entregaService.obtenerPorId(id));
+            return ResponseEntity.ok(entregaService.obtenerPorId(new ObjectId(id)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
         }
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<?> actualizarEstado(@PathVariable Long id, @RequestBody ActualizarEstadoEntregaRequest request) {
+    public ResponseEntity<?> actualizarEstado(@PathVariable String id, @RequestBody ActualizarEstadoEntregaRequest request) {
         String estado = request.estado() == null ? "" : request.estado().toUpperCase();
         String usuarioResponsable = usuarioODefault(request.usuarioResponsable());
 
         try {
+            ObjectId objectId = new ObjectId(id);
             if (ESTADO_ENTREGADA.equals(estado)) {
                 List<Foto> fotos = request.fotos() == null
                         ? List.of()
                         : request.fotos().stream().map(f -> new Foto(f.rutaArchivo(), f.nombre())).toList();
-                return ResponseEntity.ok(entregaService.confirmarRecepcion(id, fotos, usuarioResponsable));
+                return ResponseEntity.ok(entregaService.confirmarRecepcion(objectId, fotos, usuarioResponsable));
             }
             if (ESTADO_NO_RECIBIDA.equals(estado)) {
-                return ResponseEntity.ok(entregaService.registrarNoRecibida(id, request.motivo(), usuarioResponsable));
+                return ResponseEntity.ok(entregaService.registrarNoRecibida(objectId, request.motivo(), usuarioResponsable));
             }
             return ResponseEntity.badRequest().body("Transicion de estado no soportada: " + request.estado());
         } catch (IllegalArgumentException e) {

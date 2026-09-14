@@ -2,15 +2,16 @@ package ar.edu.utn.frba.ddsi.logistica.services;
 
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.EstadoCamion;
+import org.bson.types.ObjectId;
 
 import java.util.List;
 
 public interface CamionService {
     List<Camion> obtenerTodos();
-    Camion obtenerPorId(Long id);
+    Camion obtenerPorId(ObjectId id);
     Camion crear(Camion camion);
-    Camion actualizar(Long id, Camion camion);
-    void eliminar(Long id);
+    Camion actualizar(ObjectId id, Camion camion);
+    void eliminar(ObjectId id);
     List<Camion> obtenerPorEstado(EstadoCamion estado);
-    Camion actualizarUbicacion(Long id, double latitud, double longitud, double velocidad);
+    Camion actualizarUbicacion(ObjectId id, double latitud, double longitud, double velocidad);
 }

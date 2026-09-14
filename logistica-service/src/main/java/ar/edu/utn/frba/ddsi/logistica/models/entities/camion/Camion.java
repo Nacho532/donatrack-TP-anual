@@ -1,25 +1,36 @@
 package ar.edu.utn.frba.ddsi.logistica.models.entities.camion;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import dev.morphia.annotations.Entity;
+import dev.morphia.annotations.Id;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
+import org.bson.types.ObjectId;
 
 import java.util.ArrayList;
 import java.util.List;
 
-@Getter
-@Setter
+@Entity("camiones")
+@Getter @Setter
 public class Camion {
-    private Long id;
+    @Id
+    @JsonIgnore
+    private ObjectId id;
+
     private String patente;
     private double capacidadVolumen;
     private double altura;
     private double capacidadCarga;
-
-    @Setter(AccessLevel.NONE)
     private EstadoCamion estado;
+
     private UbicacionCamion ubicacionActual;
-    private List<UbicacionCamion> historialUbicaciones;
+    private List<UbicacionCamion> historialUbicaciones = new ArrayList<>();
+
+    public Camion() {}
 
     public Camion(String patente, double capacidadVolumen, double altura, double capacidadCarga) {
         this.patente = patente;
@@ -28,6 +39,10 @@ public class Camion {
         this.capacidadCarga = capacidadCarga;
         this.estado = EstadoCamion.DISPONIBLE;
         this.historialUbicaciones = new ArrayList<>();
+    }
+    @JsonProperty("id")
+    public String getIdAsString() {
+        return id != null ? id.toHexString() : null;
     }
 
     public boolean estaDisponible() {
@@ -46,4 +61,5 @@ public class Camion {
         this.ubicacionActual = nuevaUbicacion;
         this.historialUbicaciones.add(nuevaUbicacion);
     }
+
 }
