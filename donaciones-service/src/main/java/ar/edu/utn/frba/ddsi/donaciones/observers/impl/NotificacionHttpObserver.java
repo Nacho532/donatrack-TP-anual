@@ -2,7 +2,7 @@ package ar.edu.utn.frba.ddsi.donaciones.observers.impl;
 
 import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
-import ar.edu.utn.frba.ddsi.donaciones.dto.DestinatarioRequest;
+import ar.edu.utn.frba.ddsi.donaciones.dto.ContactosDestinatarioRequest;
 import ar.edu.utn.frba.ddsi.donaciones.dto.NotificacionRequest;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
@@ -14,7 +14,6 @@ import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorDonaciones;
 import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroAdministrador;
 import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroDonante;
 import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroEntidadBeneficiaria;
-import ar.edu.utn.frba.ddsi.donaciones.repositories.PersonaAdministradoraRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,27 +22,41 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
+import java.util.Objects;
 
+/**
+ * Mantiene al día los contactos en notificaciones-service y le pide notificaciones.
+ *
+ * <p>Los destinatarios se identifican por tipo + id (DONANTE, ENTIDAD_BENEFICIARIA, ADMINISTRADOR);
+ * antes se mandaba un Long suelto y los ids de donantes, administradores y entidades se pisaban.</p>
+ *
+ * <p>Las notificaciones de logística (ruta iniciada, entrega exitosa y entrega fallida) ya no salen de
+ * acá: notificaciones-service las envía al consumir los eventos que logistica publica en RabbitMQ.
+ * Antes se enviaban por los dos caminos y la gente recibía el aviso duplicado.</p>
+ */
 @Component
 public class NotificacionHttpObserver implements ObservadorDonaciones, ObservadorRegistroDonante,
         ObservadorRegistroEntidadBeneficiaria, ObservadorRegistroAdministrador {
 
     private static final Logger log = LoggerFactory.getLogger(NotificacionHttpObserver.class);
 
+    private static final String DONANTE = "DONANTE";
+    private static final String ENTIDAD_BENEFICIARIA = "ENTIDAD_BENEFICIARIA";
+    private static final String ADMINISTRADOR = "ADMINISTRADOR";
+
     private final RestClient restClient;
-    private final PersonaAdministradoraRepository administradoraRepository;
 
     @Value("${notificaciones.service.url}")
     private String notificacionesUrl;
 
-    public NotificacionHttpObserver(PersonaAdministradoraRepository administradoraRepository) {
+    public NotificacionHttpObserver() {
         this.restClient = RestClient.create();
-        this.administradoraRepository = administradoraRepository;
     }
 
     @Override
     public void administradorRegistrado(PersonaAdministradora administrador) {
-        registrarDestinatario(administrador.getId(), new MedioDeContacto(TipoMedioDeContacto.EMAIL, administrador.getEmail()));
+        registrarDestinatario(ADMINISTRADOR, administrador.getId(),
+                List.of(new MedioDeContacto(TipoMedioDeContacto.EMAIL, administrador.getEmail())));
     }
 
     @Override
@@ -53,17 +66,22 @@ public class NotificacionHttpObserver implements ObservadorDonaciones, Observado
             log.warn("Donante {} sin medio de contacto predeterminado, no se registra como destinatario", donante.getId());
             return;
         }
-        registrarDestinatario(donante.getId(), medio);
+        registrarDestinatario(DONANTE, donante.getId(), List.of(medio));
     }
 
     @Override
     public void entidadRegistrada(EntidadBeneficiaria entidad) {
-        List<Representante> representantes = entidad.getRepresentantes();
-        for (int i = 0; i < representantes.size(); i++) {
-            Representante rep = representantes.get(i);
-            MedioDeContacto medio = new MedioDeContacto(TipoMedioDeContacto.EMAIL, rep.getCorreoElectronico());
-            registrarDestinatario(idRepresentante(entidad.getId(), i), medio);
+        // Todos los representantes quedan como contactos de la entidad: notificaciones les escribe a todos.
+        List<MedioDeContacto> contactos = entidad.getRepresentantes().stream()
+                .map(Representante::getCorreoElectronico)
+                .filter(Objects::nonNull)
+                .map(mail -> new MedioDeContacto(TipoMedioDeContacto.EMAIL, mail))
+                .toList();
+        if (contactos.isEmpty()) {
+            log.warn("Entidad {} sin representantes con mail, no se registra como destinataria", entidad.getId());
+            return;
         }
+        registrarDestinatario(ENTIDAD_BENEFICIARIA, entidad.getId(), contactos);
     }
 
     @Override
@@ -94,83 +112,30 @@ public class NotificacionHttpObserver implements ObservadorDonaciones, Observado
         }
 
         enviar(
+                DONANTE,
                 donante.getId(),
                 "Te extrañamos en DonaTrack",
                 "Hace más de 20 días que no realizás una donación. ¡Tu aporte hace la diferencia!"
         );
     }
 
+    // Las tres notificaciones de logística las envía notificaciones-service a partir de los eventos
+    // que logistica publica en RabbitMQ (inicio de ruta, entrega exitosa y entrega fallida, esta
+    // última también a las personas administradoras). Acá no se notifica para no duplicar avisos.
+
     @Override
     public void rutaIniciada(DonacionIndependiente donacion, String linkSeguimiento) {
-        EntidadBeneficiaria entidad = entidadDe(donacion);
-        String nombreBien = donacion.getSubcategoria().getNombre();
-
-        notificarDonante(donacion, "Tu donación está en camino", String.format(
-                "El camión salió a entregar tu donación de %s. Seguí el recorrido en el mapa: %s",
-                nombreBien, linkSeguimiento
-        ));
-
-        if (entidad != null) {
-            notificarEntidadBeneficiaria(entidad, "Una entrega está en camino", String.format(
-                    "El camión con la donación de %s inició el recorrido hacia tu entidad. Seguilo en el mapa: %s",
-                    nombreBien, linkSeguimiento
-            ));
-        }
+        // Ver comentario arriba.
     }
 
     @Override
     public void entregaExitosa(DonacionIndependiente donacion, String camionPatente, String fechaHoraEvento) {
-        EntidadBeneficiaria entidad = entidadDe(donacion);
-        String nombreBien = donacion.getSubcategoria().getNombre();
-
-        notificarDonante(donacion, "Tu donación fue entregada", String.format(
-                "Tu donación de %s fue entregada con éxito. Comprobante: camión %s, %s.",
-                nombreBien, camionPatente, fechaHoraEvento
-        ));
-
-        if (entidad != null) {
-            notificarEntidadBeneficiaria(entidad, "Donación recibida", String.format(
-                    "Se confirmó la recepción de la donación de %s. Comprobante: camión %s, %s.",
-                    nombreBien, camionPatente, fechaHoraEvento
-            ));
-        }
+        // Ver comentario arriba.
     }
 
     @Override
     public void entregaFallida(DonacionIndependiente donacion, String motivo) {
-        EntidadBeneficiaria entidad = entidadDe(donacion);
-        String nombreBien = donacion.getSubcategoria().getNombre();
-
-        notificarDonante(donacion, "Hubo un problema con tu entrega", String.format(
-                "La entrega de tu donación de %s no pudo concretarse. Motivo: %s.",
-                nombreBien, motivo
-        ));
-
-        if (entidad != null) {
-            notificarEntidadBeneficiaria(entidad, "La entrega no pudo concretarse", String.format(
-                    "No se pudo concretar la entrega de la donación de %s. Motivo: %s.",
-                    nombreBien, motivo
-            ));
-        }
-
-        List<PersonaAdministradora> administradores = administradoraRepository.findAll();
-        if (administradores.isEmpty()) {
-            log.warn("No hay personas administradoras registradas, se omite el aviso de entrega fallida");
-            return;
-        }
-
-        String textoAdmin = String.format(
-                "La donación %d (%s) no pudo entregarse. Motivo: %s.",
-                donacion.getId(), nombreBien, motivo
-        );
-        for (PersonaAdministradora administrador : administradores) {
-            enviar(administrador.getId(), "Entrega fallida - requiere revisión", textoAdmin);
-        }
-    }
-
-    private EntidadBeneficiaria entidadDe(DonacionIndependiente donacion) {
-        Necesidad necesidad = donacion.getNecesidadConfirmada();
-        return necesidad != null ? necesidad.getEntidad() : null;
+        // Ver comentario arriba.
     }
 
     private void notificarDonante(DonacionIndependiente donacion, String asunto, String texto) {
@@ -179,42 +144,37 @@ public class NotificacionHttpObserver implements ObservadorDonaciones, Observado
             log.warn("Donante {} sin medio predeterminado", donante.getId());
             return;
         }
-        enviar(donante.getId(), asunto, texto);
+        enviar(DONANTE, donante.getId(), asunto, texto);
     }
 
     private void notificarEntidadBeneficiaria(EntidadBeneficiaria entidad, String asunto, String texto) {
-        List<Representante> representantes = entidad.getRepresentantes();
-        if (representantes.isEmpty()) {
+        if (entidad.getRepresentantes().isEmpty()) {
             log.warn("Entidad {} sin representantes, se omite notificación", entidad.getId());
             return;
         }
-
-        for (int i = 0; i < representantes.size(); i++) {
-            enviar(idRepresentante(entidad.getId(), i), asunto, texto);
-        }
+        // notificaciones-service le escribe a cada representante registrado de la entidad.
+        enviar(ENTIDAD_BENEFICIARIA, entidad.getId(), asunto, texto);
     }
 
-    private long idRepresentante(Long entidadId, int indice) {
-        return -((entidadId * 1000) + indice + 1);
-    }
-
-    private void registrarDestinatario(long id, MedioDeContacto medio) {
-        DestinatarioRequest request = new DestinatarioRequest(id, medio.getContacto(), medio.getMedio());
+    private void registrarDestinatario(String tipo, long id, List<MedioDeContacto> medios) {
+        ContactosDestinatarioRequest request = new ContactosDestinatarioRequest(medios.stream()
+                .map(m -> new ContactosDestinatarioRequest.Contacto(m.getMedio(), m.getContacto()))
+                .toList());
         try {
-            restClient.post()
-                    .uri(notificacionesUrl + "/destinatarios")
+            restClient.put()
+                    .uri(notificacionesUrl + "/destinatarios/{tipo}/{id}", tipo, id)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(request)
                     .retrieve()
                     .toBodilessEntity();
-            log.info("Destinatario {} registrado en notificaciones-service", id);
+            log.info("Destinatario {} {} registrado en notificaciones-service", tipo, id);
         } catch (Exception e) {
-            log.error("Error registrando destinatario {} en notificaciones-service: {}", id, e.getMessage());
+            log.error("Error registrando destinatario {} {} en notificaciones-service: {}", tipo, id, e.getMessage());
         }
     }
 
-    private void enviar(long destinatarioId, String asunto, String texto) {
-        NotificacionRequest request = new NotificacionRequest(destinatarioId, asunto, texto);
+    private void enviar(String tipo, long destinatarioId, String asunto, String texto) {
+        NotificacionRequest request = new NotificacionRequest(tipo, destinatarioId, asunto, texto);
         try {
             restClient.post()
                     .uri(notificacionesUrl + "/notificaciones")
@@ -222,9 +182,9 @@ public class NotificacionHttpObserver implements ObservadorDonaciones, Observado
                     .body(request)
                     .retrieve()
                     .toBodilessEntity();
-            log.info("Notificación enviada a destinatario {}", destinatarioId);
+            log.info("Notificación enviada a {} {}", tipo, destinatarioId);
         } catch (Exception e) {
-            log.error("Error enviando notificación a destinatario {}: {}", destinatarioId, e.getMessage());
+            log.error("Error enviando notificación a {} {}: {}", tipo, destinatarioId, e.getMessage());
         }
     }
 }
