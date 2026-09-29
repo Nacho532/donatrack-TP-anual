@@ -1,0 +1,44 @@
+# Infraestructura para desarrollo local de DonaTrack.
+#   docker compose up -d            -> levanta RabbitMQ, MySQL y MongoDB
+#   http://localhost:15672          -> consola de RabbitMQ (guest / guest)
+#
+# Los puertos coinciden con los valores por defecto de cada application.properties:
+#   notificaciones-service -> MySQL en localhost:3307 (root / tu_password)
+#   logistica-service      -> MongoDB en localhost:27017
+#   todos                  -> RabbitMQ en localhost:5672
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: tu_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ptu_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongodb:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  mysql-data:
+  mongo-data:
