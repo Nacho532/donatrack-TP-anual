@@ -3,6 +3,7 @@ package ar.edu.utn.frba.ddsi.logistica.infrastructure;
 import ar.edu.utn.frba.ddsi.logistica.dto.eventos.EntregaExitosaEvent;
 import ar.edu.utn.frba.ddsi.logistica.dto.eventos.EntregaFallidaEvent;
 import ar.edu.utn.frba.ddsi.logistica.dto.eventos.InicioRutaEvent;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpException;
@@ -23,29 +24,33 @@ public class LogisticaEventPublisher {
         this.rabbitTemplate = rabbitTemplate;
         this.exchange = exchange;
     }
+
     public void publicarInicioRuta(InicioRutaEvent event) {
-        try{
-            rabbitTemplate.convertAndSend(exchange, "logistica.ruta.iniciada", event);
-            log.info("Evento InicioRuta publicado: rutaId={}", event.rutaId());
-        }catch(AmqpException ex ){
-            log.error("Error publicando InicioRuta para rutaId={}: {}", event.rutaId(),ex.getMessage(),ex);
-        }
+        publicar("logistica.ruta.iniciada", event, "InicioRuta rutaId=" + event.rutaId());
     }
 
     public void publicarEntregaExitosa(EntregaExitosaEvent event) {
-        try {
-            rabbitTemplate.convertAndSend(exchange, "logistica.entrega.exitosa", event);
-            log.info("Evento EntregaExitosa publicado: donacionId={}", event.donacionId());
-        } catch (AmqpException ex) {
-            log.error("Error publicando EntregaExitosa para donacionId={}: {}", event.donacionId(), ex.getMessage(), ex);
-        }
+        publicar("logistica.entrega.exitosa", event, "EntregaExitosa donacionId=" + event.donacionId());
     }
+
     public void publicarEntregaFallida(EntregaFallidaEvent event) {
+        publicar("logistica.entrega.fallida", event, "EntregaFallida donacionId=" + event.donacionId());
+    }
+
+    /**
+     * Cada evento sale con un message-id único. Los consumidores lo usan para no procesar dos veces
+     * el mismo evento si RabbitMQ lo reentrega (la entrega es "al menos una vez").
+     */
+    private void publicar(String routingKey, Object event, String descripcion) {
+        String messageId = UUID.randomUUID().toString();
         try {
-            rabbitTemplate.convertAndSend(exchange, "logistica.entrega.fallida", event);
-            log.info("Evento EntregaFallida publicado: donacionId={}", event.donacionId());
+            rabbitTemplate.convertAndSend(exchange, routingKey, event, mensaje -> {
+                mensaje.getMessageProperties().setMessageId(messageId);
+                return mensaje;
+            });
+            log.info("Evento {} publicado (messageId={})", descripcion, messageId);
         } catch (AmqpException ex) {
-            log.error("Error publicando EntregaFallida para donacionId={}: {}", event.donacionId(), ex.getMessage(), ex);
+            log.error("Error publicando {}: {}", descripcion, ex.getMessage(), ex);
         }
     }
 }
