@@ -1,16 +1,17 @@
 package ar.edu.utn.frba.ddsi.notificaciones;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 
 import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
-import ar.edu.utn.frba.ddsi.notificaciones.infrastructure.EmailClient;
+import ar.edu.utn.frba.ddsi.notificaciones.infrastructure.adapters.MensajeriaCliente;
+import ar.edu.utn.frba.ddsi.notificaciones.infrastructure.canales.NotificadorEmail;
+import ar.edu.utn.frba.ddsi.notificaciones.infrastructure.canales.NotificadorSMS;
+import ar.edu.utn.frba.ddsi.notificaciones.infrastructure.canales.NotificadorWhatsapp;
 import ar.edu.utn.frba.ddsi.notificaciones.models.entities.Mensaje;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.notificadores.*;
-import ar.edu.utn.frba.ddsi.notificaciones.infrastructure.TwilioClient;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -20,72 +21,45 @@ import org.mockito.junit.jupiter.MockitoExtension;
 public class NotificadorTests {
 
   @Mock
-  private TwilioClient twilioClient;
+  private MensajeriaCliente cliente;
 
-  @Mock
-  private EmailClient emailClient;
+  @Test
+  void notificadorWhatsapp_enviar_delegaAlClienteSinAsunto() {
+    NotificadorWhatsapp notificador = new NotificadorWhatsapp(cliente);
 
-  private NotificadorWhatsapp notificadorWhatsapp;
-  private NotificadorSMS notificadorSMS;
-  private NotificadorEmail notificadorEmail;
+    notificador.enviar(new Mensaje("", "Tu donación fue entregada"),
+        new MedioDeContacto(TipoMedioDeContacto.WHATSAPP, "+541121679676"));
 
-  @BeforeEach
-  void setUp() {
-    notificadorWhatsapp = new NotificadorWhatsapp(twilioClient);
-    notificadorSMS = new NotificadorSMS(twilioClient);
-    notificadorEmail = new NotificadorEmail(emailClient);
+    verify(cliente).enviar("+541121679676", "", "Tu donación fue entregada");
   }
 
   @Test
-  void notificadorWhatsapp_enviarMensaje_delegaATwilioClient() {
-    Mensaje mensaje = new Mensaje("", "Tu donación fue entregada");
-    MedioDeContacto contacto = new MedioDeContacto(
-        TipoMedioDeContacto.WHATSAPP, "+541121679676"
-    );
+  void notificadorSMS_enviar_delegaAlClienteSinAsunto() {
+    NotificadorSMS notificador = new NotificadorSMS(cliente);
 
-    assertDoesNotThrow(() -> notificadorWhatsapp.enviar(mensaje, contacto));
+    notificador.enviar(new Mensaje("", "Tu donación fue asignada"),
+        new MedioDeContacto(TipoMedioDeContacto.TELEFONO, "+5411555555"));
 
-    verify(twilioClient).enviarWhatsapp("+541121679676", "Tu donación fue entregada");
+    verify(cliente).enviar("+5411555555", "", "Tu donación fue asignada");
   }
 
   @Test
-  void notificadorSMS_enviarMensaje_delegaATwilioClient() {
-    Mensaje mensaje = new Mensaje("", "Tu donación fue asignada");
-    MedioDeContacto contacto = new MedioDeContacto(
-        TipoMedioDeContacto.TELEFONO, "+5411555555"
-    );
+  void notificadorEmail_enviar_delegaAlClienteConAsunto() {
+    NotificadorEmail notificador = new NotificadorEmail(cliente);
 
-    assertDoesNotThrow(() -> notificadorSMS.enviar(mensaje, contacto));
+    notificador.enviar(new Mensaje("Donación entregada", "Tu donación fue entregada"),
+        new MedioDeContacto(TipoMedioDeContacto.EMAIL, "facu@gmail.com"));
 
-    verify(twilioClient).enviarSMS("+5411555555", "Tu donación fue asignada");
+    verify(cliente).enviar("facu@gmail.com", "Donación entregada", "Tu donación fue entregada");
   }
 
   @Test
-  void notificadorWhatsapp_fallaAlEnviar_lanzaExcepcion() {
-    Mensaje mensaje = new Mensaje("", "Texto");
-    MedioDeContacto contacto = new MedioDeContacto(
-        TipoMedioDeContacto.WHATSAPP, "+5411000000"
-    );
-
+  void notificadorWhatsapp_siElClienteFalla_propagaLaExcepcion() {
+    NotificadorWhatsapp notificador = new NotificadorWhatsapp(cliente);
     doThrow(new RuntimeException("Twilio no disponible"))
-        .when(twilioClient).enviarWhatsapp(anyString(), anyString());
+        .when(cliente).enviar(anyString(), anyString(), anyString());
 
-    assertThrows(RuntimeException.class,
-        () -> notificadorWhatsapp.enviar(mensaje, contacto)
-    );
-  }
-
-  @Test
-  void notificadorEmail_enviarMensaje_delegaAEmailClient() {
-    Mensaje mensaje = new Mensaje("Donación entregada", "Tu donación fue entregada");
-    MedioDeContacto contacto = new MedioDeContacto(
-        TipoMedioDeContacto.EMAIL, "facu@gmail.com"
-    );
-
-    assertDoesNotThrow(() -> notificadorEmail.enviar(mensaje, contacto));
-
-    verify(emailClient).enviarEmail(
-        "facu@gmail.com", "Donación entregada", "Tu donación fue entregada"
-    );
+    assertThrows(RuntimeException.class, () -> notificador.enviar(new Mensaje("", "Texto"),
+        new MedioDeContacto(TipoMedioDeContacto.WHATSAPP, "+5411000000")));
   }
 }

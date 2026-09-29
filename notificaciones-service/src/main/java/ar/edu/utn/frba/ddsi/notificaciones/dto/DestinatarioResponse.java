@@ -1,9 +1,10 @@
 package ar.edu.utn.frba.ddsi.notificaciones.dto;
 
-import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.TipoDestinatario;
+import java.util.List;
 
 public record DestinatarioResponse(
-    Long id,
-    TipoMedioDeContacto medio,
-    String contacto
+    TipoDestinatario tipo,
+    Long idExterno,
+    List<ContactoDto> contactos
 ) {}

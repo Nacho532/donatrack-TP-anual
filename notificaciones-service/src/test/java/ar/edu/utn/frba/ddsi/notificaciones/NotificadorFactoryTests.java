@@ -4,10 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
 import ar.edu.utn.frba.ddsi.notificaciones.exceptions.DatoInvalidoException;
-import ar.edu.utn.frba.ddsi.notificaciones.infrastructure.factory.NotificadorFactory;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils.Notificador;
+import ar.edu.utn.frba.ddsi.notificaciones.infrastructure.canales.NotificadorFactory;
+import ar.edu.utn.frba.ddsi.notificaciones.infrastructure.canales.Notificador;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -26,12 +25,6 @@ public class NotificadorFactoryTests {
 
   @Mock
   private Notificador notificadorWhatsapp;
-
-  private NotificadorFactory factory;
-
-  @BeforeEach
-  void setUp() {
-  }
 
   @Test
   void obtenerNotificador_conEmail_devuelveNotificadorEmail() {

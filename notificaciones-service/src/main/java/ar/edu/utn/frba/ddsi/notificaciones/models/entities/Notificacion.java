@@ -2,7 +2,6 @@ package ar.edu.utn.frba.ddsi.notificaciones.models.entities;
 
 import ar.edu.utn.frba.ddsi.notificaciones.exceptions.DatoInvalidoException;
 import ar.edu.utn.frba.ddsi.notificaciones.exceptions.TransicionInvalidaException;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils.EstadoDeNotificacion;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -11,11 +10,15 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,8 +32,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Notificacion {
 
+  /** UUID generado por Hibernate al persistir: así save() hace un INSERT directo (sin SELECT previo). */
   @Id
+  @GeneratedValue(strategy = GenerationType.UUID)
+  @Column(length = 36)
   private String id;
+
+  /** Evita que dos reintentos concurrentes de la misma notificación se pisen. */
+  @Version
+  private Long version;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "destinatario_id", nullable = false)
@@ -40,16 +50,17 @@ public class Notificacion {
   private Mensaje mensaje;
 
   @Enumerated(EnumType.STRING)
-  @Column(name = "estado", nullable = false)
+  @Column(name = "estado", nullable = false, length = 20)
   private EstadoDeNotificacion estado;
 
-  @Column(name = "intentos_realizados")
+  /** Cantidad de intentos de envío realizados (el primero cuenta). */
+  @Column(name = "intentos_realizados", nullable = false)
   private Integer intentosRealizados;
 
   @Embedded
   private PoliticaReintento politicaReintento;
 
-  @Column(name = "fecha_creacion")
+  @Column(name = "fecha_creacion", nullable = false)
   private LocalDateTime fechaCreacion;
 
   @ElementCollection(fetch = FetchType.EAGER)
@@ -58,10 +69,7 @@ public class Notificacion {
   @OrderColumn(name = "orden")
   private List<CambioDeEstado> historialEstados;
 
-  public Notificacion(String id,
-                      Destinatario destinatario,
-                      Mensaje mensaje,
-                      PoliticaReintento politicaReintento) {
+  public Notificacion(Destinatario destinatario, Mensaje mensaje, PoliticaReintento politicaReintento) {
     if (destinatario == null) {
       throw new DatoInvalidoException("El destinatario es obligatorio.");
     }
@@ -71,8 +79,6 @@ public class Notificacion {
     if (politicaReintento == null) {
       throw new DatoInvalidoException("La política de reintento es obligatoria.");
     }
-
-    this.id = id;
     this.destinatario = destinatario;
     this.mensaje = mensaje;
     this.politicaReintento = politicaReintento;
@@ -82,8 +88,10 @@ public class Notificacion {
     this.historialEstados = new ArrayList<>();
   }
 
+  /** Comienza un intento de envío. Cada intento suma uno a {@code intentosRealizados}. */
   public void marcarEnProceso() {
     registrarCambioEstado(EstadoDeNotificacion.EN_PROCESO, null);
+    this.intentosRealizados++;
   }
 
   public void marcarEnviada() {
@@ -96,13 +104,30 @@ public class Notificacion {
 
   public void marcarReintentando(String motivo) {
     registrarCambioEstado(EstadoDeNotificacion.REINTENTANDO, motivo);
-    this.intentosRealizados++;
+  }
+
+  /**
+   * Registra que el intento en curso falló y decide qué sigue según la política.
+   *
+   * @return {@code true} si quedó en REINTENTANDO (hay que programar otro intento),
+   *         {@code false} si se agotaron los intentos y quedó FALLIDA.
+   */
+  public boolean registrarFalloDeEnvio(String motivo) {
+    if (deberiaReintentar()) {
+      marcarReintentando(motivo);
+      return true;
+    }
+    registrarFallo(motivo);
+    return false;
   }
 
   public boolean deberiaReintentar() {
-    return this.estado != EstadoDeNotificacion.ENVIADA
-        && this.estado != EstadoDeNotificacion.FALLIDA
+    return !this.estado.esEstadoFinal()
         && this.politicaReintento.permiteReintento(this.intentosRealizados);
+  }
+
+  public Duration getEsperaParaReintento() {
+    return this.politicaReintento.getEsperaEntreIntentos();
   }
 
   private void registrarCambioEstado(EstadoDeNotificacion nuevoEstado, String motivo) {

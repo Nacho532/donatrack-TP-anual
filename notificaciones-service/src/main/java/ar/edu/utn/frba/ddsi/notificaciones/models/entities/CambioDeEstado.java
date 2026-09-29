@@ -2,7 +2,7 @@ package ar.edu.utn.frba.ddsi.notificaciones.models.entities;
 
 import ar.edu.utn.frba.ddsi.notificaciones.exceptions.DatoInvalidoException;
 import ar.edu.utn.frba.ddsi.notificaciones.exceptions.TransicionInvalidaException;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils.EstadoDeNotificacion;
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.EstadoDeNotificacion;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
@@ -17,18 +17,21 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class CambioDeEstado {
 
+  public static final int MAX_MOTIVO = 1000;
+
   @Enumerated(EnumType.STRING)
-  @Column(name = "estado_anterior")
+  @Column(name = "estado_anterior", length = 20)
   private EstadoDeNotificacion estadoAnterior;
 
   @Enumerated(EnumType.STRING)
-  @Column(name = "estado_nuevo")
+  @Column(name = "estado_nuevo", length = 20)
   private EstadoDeNotificacion estadoNuevo;
 
   @Column(name = "fecha_cambio")
   private LocalDateTime fechaCambio;
 
-  @Column(name = "motivo")
+  /** Los rebotes reales de SMTP/Twilio superan fácilmente los 255 caracteres. */
+  @Column(name = "motivo", length = MAX_MOTIVO)
   private String motivo;
 
   public CambioDeEstado(EstadoDeNotificacion estadoAnterior,
@@ -45,6 +48,14 @@ public class CambioDeEstado {
     this.estadoAnterior = estadoAnterior;
     this.estadoNuevo = estadoNuevo;
     this.fechaCambio = LocalDateTime.now();
-    this.motivo = motivo;
+    this.motivo = recortar(motivo);
+  }
+
+  /** Nunca dejamos que un motivo largo impida guardar la notificación. */
+  private static String recortar(String motivo) {
+    if (motivo == null || motivo.length() <= MAX_MOTIVO) {
+      return motivo;
+    }
+    return motivo.substring(0, MAX_MOTIVO - 3) + "...";
   }
 }

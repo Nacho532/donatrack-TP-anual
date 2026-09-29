@@ -1,4 +1,4 @@
-package ar.edu.utn.frba.ddsi.notificaciones.models.entities.utils;
+package ar.edu.utn.frba.ddsi.notificaciones.models.entities;
 
 public enum EstadoDeNotificacion {
 

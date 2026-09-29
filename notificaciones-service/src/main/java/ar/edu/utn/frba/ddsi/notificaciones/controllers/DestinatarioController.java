@@ -1,15 +1,20 @@
 package ar.edu.utn.frba.ddsi.notificaciones.controllers;
 
-import ar.edu.utn.frba.ddsi.notificaciones.dto.DestinatarioRequest;
+import ar.edu.utn.frba.ddsi.notificaciones.dto.ContactosDestinatarioRequest;
 import ar.edu.utn.frba.ddsi.notificaciones.dto.DestinatarioResponse;
+import ar.edu.utn.frba.ddsi.notificaciones.models.entities.TipoDestinatario;
 import ar.edu.utn.frba.ddsi.notificaciones.services.DestinatarioService;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Contactos de cada destinatario. El recurso se identifica por tipo + id externo
+ * (por ejemplo /destinatarios/ENTIDAD_BENEFICIARIA/7).
+ */
 @RestController
 @RequestMapping("/api/v1/destinatarios")
 public class DestinatarioController {
@@ -20,9 +25,16 @@ public class DestinatarioController {
     this.destinatarioService = destinatarioService;
   }
 
-  @PostMapping
-  public ResponseEntity<DestinatarioResponse> registrar(@RequestBody DestinatarioRequest request) {
-    DestinatarioResponse response = destinatarioService.registrar(request);
-    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  /** Reemplaza la lista completa de contactos. Repetir el mismo PUT no cambia nada (idempotente). */
+  @PutMapping("/{tipo}/{idExterno}")
+  public DestinatarioResponse reemplazarContactos(@PathVariable TipoDestinatario tipo,
+                                                  @PathVariable Long idExterno,
+                                                  @RequestBody ContactosDestinatarioRequest request) {
+    return destinatarioService.reemplazarContactos(tipo, idExterno, request.contactos());
+  }
+
+  @GetMapping("/{tipo}/{idExterno}")
+  public DestinatarioResponse obtener(@PathVariable TipoDestinatario tipo, @PathVariable Long idExterno) {
+    return destinatarioService.obtener(tipo, idExterno);
   }
 }

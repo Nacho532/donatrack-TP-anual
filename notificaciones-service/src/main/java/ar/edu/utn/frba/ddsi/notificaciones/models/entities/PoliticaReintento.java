@@ -5,8 +5,10 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.time.Duration;
 import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+@Getter
 @Embeddable
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PoliticaReintento {
@@ -17,6 +19,10 @@ public class PoliticaReintento {
   @Column(name = "espera_entre_intentos")
   private Duration esperaEntreIntentos;
 
+  /**
+   * @param maxIntentos         cantidad total de intentos de envío permitidos (el primero incluido)
+   * @param esperaEntreIntentos cuánto esperar antes de volver a intentar
+   */
   public PoliticaReintento(int maxIntentos, Duration esperaEntreIntentos) {
     if (maxIntentos < 0) {
       throw new DatoInvalidoException("La cantidad máxima de intentos no puede ser negativa.");

@@ -1,8 +1,0 @@
-package ar.edu.utn.frba.ddsi.notificaciones.exceptions;
-
-public class MedioDeContactoNoEncontradoException extends RuntimeException {
-  public MedioDeContactoNoEncontradoException(String mensaje) {
-    super(mensaje);
-  }
-}
-

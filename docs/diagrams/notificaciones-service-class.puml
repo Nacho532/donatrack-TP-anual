@@ -4,42 +4,39 @@ skinparam linetype ortho
 skinparam classAttributeIconSize 0
 hide empty members
 
+' Modelo de dominio de notificaciones-service (Entrega 4, rama fix/notificaciones-refact).
+' Los canales de envío (Notificador y sus estrategias) quedaron en infraestructura y no se dibujan acá.
+
 class Notificacion {
     - id : String
-    - destinatario : Destinatario
-    - mensaje : Mensaje
     - estado : EstadoDeNotificacion
     - intentosRealizados : Integer
-    - politicaReintento : PoliticaReintento
     - fechaCreacion : LocalDateTime
-    - historialEstados : List<CambioDeEstado>
     + marcarEnProceso() : void
     + marcarEnviada() : void
     + registrarFallo(motivo: String) : void
     + marcarReintentando(motivo: String) : void
+    + registrarFalloDeEnvio(motivo: String) : boolean
     + deberiaReintentar() : boolean
+    + getEsperaParaReintento() : Duration
     + getUltimoMotivo() : String
     - registrarCambioEstado(nuevoEstado: EstadoDeNotificacion, motivo: String) : void
 }
 
 class Destinatario {
     - id : Long
-    - medioDeContacto : MedioDeContacto
+    - idExterno : Long
+    - activo : boolean
+    + getMedioDeContacto() : MedioDeContacto
+    + tieneContacto(otro: MedioDeContacto) : boolean
+    + activar() : void
+    + desactivar() : void
 }
 
-class NotificadorSMS implements Notificador {
-    + getTipo() : TipoMedioDeContacto
-    + enviar(mensaje: Mensaje, contacto: MedioDeContacto) : void
-}
-
-class NotificadorWhatsapp implements Notificador {
-    + getTipo() : TipoMedioDeContacto
-    + enviar(mensaje: Mensaje, contacto: MedioDeContacto) : void
-}
-
-class NotificadorEmail implements Notificador {
-    + getTipo() : TipoMedioDeContacto
-    + enviar(mensaje: Mensaje, contacto: MedioDeContacto) : void
+enum TipoDestinatario {
+    DONANTE
+    ENTIDAD_BENEFICIARIA
+    ADMINISTRADOR
 }
 
 enum EstadoDeNotificacion {
@@ -52,8 +49,6 @@ enum EstadoDeNotificacion {
 }
 
 class CambioDeEstado {
-    - estadoAnterior : EstadoDeNotificacion
-    - estadoNuevo : EstadoDeNotificacion
     - fechaCambio : LocalDateTime
     - motivo : String
 }
@@ -69,35 +64,47 @@ class Mensaje {
     - texto : String
 }
 
-class MedioDeContacto {
-    - medio : TipoMedioDeContacto
+class MedioDeContacto <<common-lib>> {
     - contacto : String
 }
 
-enum TipoMedioDeContacto {
+enum TipoMedioDeContacto <<common-lib>> {
     EMAIL
     TELEFONO
     WHATSAPP
 }
 
-interface Notificador {
-    + getTipo() : TipoMedioDeContacto
-    + enviar(mensaje: Mensaje, contacto: MedioDeContacto) : void
+class EventoProcesado <<idempotencia>> {
+    - clave : String
+    - tipoEvento : String
+    - fechaProcesado : LocalDateTime
 }
 
-' --- Relaciones domain ---
+' --- Relaciones ---
 Notificacion ..> EstadoDeNotificacion
-Notificacion --> "1" Mensaje
-Notificacion --> "1" PoliticaReintento
+Notificacion --> "1" Mensaje : mensaje
+Notificacion --> "1" PoliticaReintento : politicaReintento
 Notificacion --> "*" CambioDeEstado : historialEstados
 Notificacion --> "1" Destinatario : destinatario
 
-Destinatario --> "1" MedioDeContacto : medioDeContacto
+Destinatario ..> TipoDestinatario : tipo
+Destinatario ..> TipoMedioDeContacto : medio
+Destinatario ..> MedioDeContacto : crea
 
-CambioDeEstado ..> EstadoDeNotificacion
-
-Notificador ..> Mensaje : usa
-Notificador ..> MedioDeContacto : usa
+CambioDeEstado ..> EstadoDeNotificacion : estadoAnterior / estadoNuevo
 MedioDeContacto ..> TipoMedioDeContacto
+
+note right of Destinatario
+  Identidad de negocio: (tipo, idExterno).
+  Un mismo destinatario puede tener varios
+  contactos (p. ej. los representantes de
+  una entidad beneficiaria).
+end note
+
+note bottom of EventoProcesado
+  clave = messageId | tipoDestinatario | idExterno.
+  Evita notificar dos veces si RabbitMQ
+  reentrega el mismo evento.
+end note
 
 @enduml

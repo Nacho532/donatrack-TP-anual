@@ -2,63 +2,185 @@ package ar.edu.utn.frba.ddsi.notificaciones.config;
 
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
-import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * Topología RabbitMQ de notificaciones-service.
+ *
+ * <pre>
+ *  logistica ──► donatrack.exchange (topic)
+ *                   ├─ logistica.ruta.iniciada   ─► q.logistica.inicio-ruta ──┐
+ *                   ├─ logistica.entrega.exitosa ─► q.logistica.entrega-exitosa ├─► LogisticaEventListener
+ *                   └─ logistica.entrega.fallida ─► q.logistica.entrega-fallida ┘
+ *
+ *  Si un mensaje falla después de los reintentos del listener (o no se puede leer),
+ *  se rechaza sin requeue y Rabbit lo mueve por donatrack.dlx a &lt;cola&gt;.dlq.
+ *
+ *  Reintentos de envío (mail/SMS caído):
+ *    NotificacionService ─► q.notificaciones.reintentos.espera  (sin consumidor, TTL = espera)
+ *                              └─ al vencer el TTL ─► q.notificaciones.reintentos ─► ReintentoListener
+ * </pre>
+ *
+ * <p>Ojo al migrar desde la versión anterior: Rabbit no permite cambiar los argumentos de una
+ * cola existente (PRECONDITION_FAILED). Hay que borrar las colas q.logistica.* antes de levantar
+ * esta versión.</p>
+ */
 @Configuration
 public class RabbitMqConfig {
-    @Value("${donatrack.events.queues.inicio-ruta}")
-    private String queueInicioRuta;
 
-    @Value("${donatrack.events.queues.entrega-exitosa}")
-    private String queueEntregaExitosa;
+  @Value("${donatrack.events.exchange}")
+  private String exchangeName;
 
-    @Value("${donatrack.events.queues.entrega-fallida}")
-    private String queueEntregaFallida;
+  @Value("${donatrack.events.dead-letter-exchange}")
+  private String dlxName;
 
-    @Value("${donatrack.events.exchange}")
-    private String exchangeName;
+  @Value("${donatrack.events.queues.inicio-ruta}")
+  private String queueInicioRuta;
 
-    @Bean
-    public Queue queueInicioRuta() {
-        return new Queue(queueInicioRuta, true);
-    }
+  @Value("${donatrack.events.queues.entrega-exitosa}")
+  private String queueEntregaExitosa;
 
-    @Bean
-    public Queue queueEntregaExitosa() {
-        return new Queue(queueEntregaExitosa, true);
-    }
+  @Value("${donatrack.events.queues.entrega-fallida}")
+  private String queueEntregaFallida;
 
-    @Bean
-    public Queue queueEntregaFallida() {
-        return new Queue(queueEntregaFallida, true);
-    }
+  @Value("${notificaciones.reintentos.cola}")
+  private String queueReintentos;
 
-    @Bean
-    public Binding bindingInicioRuta(Queue queueInicioRuta, TopicExchange donaTrackExchange) {
-        return BindingBuilder.bind(queueInicioRuta).to(donaTrackExchange).with("logistica.ruta.iniciada");
-    }
+  @Value("${notificaciones.reintentos.cola-espera}")
+  private String queueEspera;
 
-    @Bean
-    public Binding bindingEntregaExitosa(Queue queueEntregaExitosa, TopicExchange donaTrackExchange) {
-        return BindingBuilder.bind(queueEntregaExitosa).to(donaTrackExchange).with("logistica.entrega.exitosa");
-    }
+  // ------------------------------------------------------------------ exchanges
 
-    @Bean
-    public Binding bindingEntregaFallida(Queue queueEntregaFallida, TopicExchange donaTrackExchange) {
-        return BindingBuilder.bind(queueEntregaFallida).to(donaTrackExchange).with("logistica.entrega.fallida");
-    }
-    @Bean
-    public MessageConverter jsonMessageConverter() {
-        return new Jackson2JsonMessageConverter();
-    }
-    @Bean
-    public TopicExchange donatrackExchange() {
-        return new TopicExchange(exchangeName);
-    }
+  @Bean
+  public TopicExchange donatrackExchange() {
+    return new TopicExchange(exchangeName, true, false);
+  }
+
+  @Bean
+  public DirectExchange deadLetterExchange() {
+    return new DirectExchange(dlxName, true, false);
+  }
+
+  // ------------------------------------------------------------------ eventos de logística
+
+  @Bean
+  public Queue queueInicioRuta() {
+    return colaConDlq(queueInicioRuta);
+  }
+
+  @Bean
+  public Queue queueEntregaExitosa() {
+    return colaConDlq(queueEntregaExitosa);
+  }
+
+  @Bean
+  public Queue queueEntregaFallida() {
+    return colaConDlq(queueEntregaFallida);
+  }
+
+  @Bean
+  public Binding bindingInicioRuta() {
+    return BindingBuilder.bind(queueInicioRuta()).to(donatrackExchange()).with("logistica.ruta.iniciada");
+  }
+
+  @Bean
+  public Binding bindingEntregaExitosa() {
+    return BindingBuilder.bind(queueEntregaExitosa()).to(donatrackExchange()).with("logistica.entrega.exitosa");
+  }
+
+  @Bean
+  public Binding bindingEntregaFallida() {
+    return BindingBuilder.bind(queueEntregaFallida()).to(donatrackExchange()).with("logistica.entrega.fallida");
+  }
+
+  // ------------------------------------------------------------------ reintentos de envío
+
+  /** Cola "sala de espera": nadie la consume. Cuando vence el TTL del mensaje, Rabbit lo reenvía a la cola de reintentos. */
+  @Bean
+  public Queue queueEsperaReintentos() {
+    return QueueBuilder.durable(queueEspera)
+        .deadLetterExchange("")               // exchange por defecto: rutea por nombre de cola
+        .deadLetterRoutingKey(queueReintentos)
+        .build();
+  }
+
+  @Bean
+  public Queue queueReintentos() {
+    return colaConDlq(queueReintentos);
+  }
+
+  // ------------------------------------------------------------------ DLQs
+
+  @Bean
+  public Queue dlqInicioRuta() {
+    return dlq(queueInicioRuta);
+  }
+
+  @Bean
+  public Queue dlqEntregaExitosa() {
+    return dlq(queueEntregaExitosa);
+  }
+
+  @Bean
+  public Queue dlqEntregaFallida() {
+    return dlq(queueEntregaFallida);
+  }
+
+  @Bean
+  public Queue dlqReintentos() {
+    return dlq(queueReintentos);
+  }
+
+  @Bean
+  public Binding bindingDlqInicioRuta() {
+    return BindingBuilder.bind(dlqInicioRuta()).to(deadLetterExchange()).with(queueInicioRuta);
+  }
+
+  @Bean
+  public Binding bindingDlqEntregaExitosa() {
+    return BindingBuilder.bind(dlqEntregaExitosa()).to(deadLetterExchange()).with(queueEntregaExitosa);
+  }
+
+  @Bean
+  public Binding bindingDlqEntregaFallida() {
+    return BindingBuilder.bind(dlqEntregaFallida()).to(deadLetterExchange()).with(queueEntregaFallida);
+  }
+
+  @Bean
+  public Binding bindingDlqReintentos() {
+    return BindingBuilder.bind(dlqReintentos()).to(deadLetterExchange()).with(queueReintentos);
+  }
+
+  // ------------------------------------------------------------------ conversión
+
+  /**
+   * JSON con Jackson 3. El Jackson2JsonMessageConverter anterior está deprecado "for removal"
+   * en Spring AMQP 4. El tipo de destino se infiere del parámetro del @RabbitListener, así que
+   * no hace falta compartir clases con logistica.
+   */
+  @Bean
+  public MessageConverter jsonMessageConverter() {
+    return new JacksonJsonMessageConverter();
+  }
+
+  // ------------------------------------------------------------------ helpers
+
+  private Queue colaConDlq(String nombre) {
+    return QueueBuilder.durable(nombre)
+        .deadLetterExchange(dlxName)
+        .deadLetterRoutingKey(nombre)   // cada cola rebota a su propia DLQ
+        .build();
+  }
+
+  private Queue dlq(String nombreCola) {
+    return QueueBuilder.durable(nombreCola + ".dlq").build();
+  }
 }
