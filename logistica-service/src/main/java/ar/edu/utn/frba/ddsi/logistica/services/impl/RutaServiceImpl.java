@@ -5,6 +5,7 @@ import ar.edu.utn.frba.ddsi.logistica.dto.eventos.InicioRutaEvent;
 import ar.edu.utn.frba.ddsi.logistica.infrastructure.DonacionesServiceClient;
 import ar.edu.utn.frba.ddsi.logistica.infrastructure.LogisticaEventPublisher;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.EstadoRuta;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
 import ar.edu.utn.frba.ddsi.logistica.repositories.RutaRepository;
 import ar.edu.utn.frba.ddsi.logistica.services.RutaService;
@@ -76,5 +77,17 @@ public class RutaServiceImpl implements RutaService {
                 ruta.getCamion().getUbicacionActual(),
                 ruta.calcularAvance()
         );
+    }
+
+    @Override
+    public Ruta finalizarRuta(ObjectId id) {
+        Ruta ruta = obtenerPorId(id);
+        ruta.finalizar();
+        return rutaRepository.save(ruta);
+    }
+
+    @Override
+    public List<Ruta> obtenerPorEstado(EstadoRuta estado) {
+        return rutaRepository.findByEstado(estado);
     }
 }

@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.logistica.services;
 
 import ar.edu.utn.frba.ddsi.logistica.dto.SeguimientoRutaResponse;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.EstadoRuta;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
 import org.bson.types.ObjectId;
 
@@ -11,4 +12,6 @@ public interface RutaService {
     Ruta obtenerPorId(ObjectId id);
     Ruta iniciarRecorrido(ObjectId id, String chofer);
     SeguimientoRutaResponse obtenerSeguimiento(ObjectId id);
+    Ruta finalizarRuta(ObjectId id);
+    List<Ruta> obtenerPorEstado(EstadoRuta estado);
 }

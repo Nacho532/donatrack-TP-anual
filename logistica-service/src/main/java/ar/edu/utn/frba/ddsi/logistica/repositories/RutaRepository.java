@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.logistica.repositories;
 
+import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.EstadoRuta;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
 import org.bson.types.ObjectId;
 
@@ -10,4 +11,6 @@ public interface RutaRepository {
     Ruta save(Ruta ruta);
     List<Ruta> findAll();
     Optional<Ruta> findById(ObjectId id);
+    List<Ruta> findByEstado(EstadoRuta estado);
+    Optional<Ruta> findByEntregaId(ObjectId entregaId);
 }

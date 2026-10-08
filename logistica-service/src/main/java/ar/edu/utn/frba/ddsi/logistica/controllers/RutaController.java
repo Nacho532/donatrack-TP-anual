@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.logistica.controllers;
 
 import ar.edu.utn.frba.ddsi.logistica.dto.ActualizarEstadoRutaRequest;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.EstadoRuta;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
 import ar.edu.utn.frba.ddsi.logistica.services.RutaService;
 import org.bson.types.ObjectId;
@@ -21,7 +22,15 @@ public class RutaController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Ruta>> obtenerTodas() {
+    public ResponseEntity<List<Ruta>> obtenerTodas(@RequestParam(required = false) String estado) {
+        if (estado != null) {
+            try {
+                EstadoRuta estadoRuta = EstadoRuta.valueOf(estado.toUpperCase());
+                return ResponseEntity.ok(rutaService.obtenerPorEstado(estadoRuta));
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().build();
+            }
+        }
         return ResponseEntity.ok(rutaService.obtenerTodas());
     }
 
@@ -54,6 +63,16 @@ public class RutaController {
             return ResponseEntity.ok(rutaService.obtenerSeguimiento(new ObjectId(id)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
+        }
+    }
+    @PatchMapping("/{id}/finalizar")
+    public ResponseEntity<?> finalizarRuta(@PathVariable String id) {
+        try {
+            return ResponseEntity.ok(rutaService.finalizarRuta(new ObjectId(id)));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
         }
     }
 }
