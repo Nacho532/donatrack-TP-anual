@@ -112,7 +112,7 @@ public class PlanificacionServiceImpl implements PlanificacionService {
                 }
 
 
-                Entrega entrega = new Entrega(donacion, donacion.getEntidadBeneficiariaId(), donacion.getDonanteId(), donacion.getDireccionDestino(), parada.stopNumber());
+                Entrega entrega = new Entrega(donacion, donacion.getEntidadBeneficiariaId(), donacion.getDonanteId(), donacion.getDireccionDestino(), parada.stopNumber(), camion.getPatente());
                 ruta.agregarEntrega(entrega);
 
 

@@ -15,6 +15,7 @@ public interface DonacionService {
     public DonacionResumidaDTO obtenerPorId(Long id);
     public DonacionResumidaDTO actualizar(Long id, DonacionIndependiente actualizacion);
     public DonacionResumidaDTO actualizarParcial(Long id, PatchDonacionDTO patchData);
+    //void marcarEnTraslado(Long donacionId, String linkSeguimiento);
     void marcarEntregada(Long donacionId, String patenteCamion, LocalDateTime fechaEntrega);
     void marcarEntregaFallida(Long donacionId, String motivo);
 }

@@ -19,15 +19,13 @@ import java.util.List;
 public class RutaServiceImpl implements RutaService {
 
     private final RutaRepository rutaRepository;
-    private final DonacionesServiceClient donacionesServiceClient;
     private final LogisticaEventPublisher eventPublisher;
 
     @Value("${logistica.seguimiento.base-url}")
     private String seguimientoBaseUrl;
 
-    public RutaServiceImpl(RutaRepository rutaRepository, DonacionesServiceClient donacionesServiceClient, LogisticaEventPublisher eventPublisher) {
+    public RutaServiceImpl(RutaRepository rutaRepository, LogisticaEventPublisher eventPublisher) {
         this.rutaRepository = rutaRepository;
-        this.donacionesServiceClient = donacionesServiceClient;
         this.eventPublisher = eventPublisher;
     }
 
@@ -53,9 +51,7 @@ public class RutaServiceImpl implements RutaService {
         List<Long> entidadesIds = guardada.getEntregas().stream().map(Entrega::getEntidadBeneficiariaId).toList();
         List<Long> donantesIds = guardada.getEntregas().stream().map(Entrega::getDonanteId).toList();
 
-        for (Entrega entrega : guardada.getEntregas()) {
-            donacionesServiceClient.marcarEnTraslado(entrega.getDonacion().getDonacionId(), linkSeguimiento);
-        }
+
 
         eventPublisher.publicarInicioRuta(new InicioRutaEvent(
                 guardada.getId().toString(),

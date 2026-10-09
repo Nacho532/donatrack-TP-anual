@@ -1,65 +1,71 @@
 CAMIONES
 {
-  "_id": 101,
-  "patente": "AF123CD",
-  "capacidadVolumen": 15.5,
-  "altura": 2.5,
-  "capacidadCarga": 3000.0,
+  "_id": ObjectId("6ac82a9a8badcd178e8b5ba9"),
+  "_t": "Camion",
+  "patente": "AB123CD",
+  "capacidadVolumen": 25.5,
+  "altura": 2.8,
+  "capacidadCarga": 3500.0,
   "estado": "EN_RUTA",
   "ubicacionActual": {
     "latitud": -34.6037,
     "longitud": -58.3816,
     "velocidad": 45.0,
-    "fechaHora": "2026-09-04T14:30:00"
+    "fechaHora": ISODate("2026-10-09T14:30:00.000Z")
   },
   "historialUbicaciones": [
     {
       "latitud": -34.6030,
       "longitud": -58.3810,
       "velocidad": 40.0,
-      "fechaHora": "2026-09-04T14:25:00"
+      "fechaHora": ISODate("2026-10-09T14:25:00.000Z")
     }
   ]
 }
 
 ENTREGAS
 {
-  "_id": 505,
-  "entidadBeneficiariaId": 80,
-  "donanteId": 12,
-  "direccionDestino": "Av. Corrientes 1234",
-  "orden": 1,
-  "fechaEntrega": null,
-  "estado": "EN_TRASLADO",
+  "_id": ObjectId("6ac82e64b46a55354a1e30ca"),
+  "_t": "Entrega",
   "donacion": {
-      "donacionId": 909,
-      "subcategoria": "Colchones",
-      "cantidad": 5.0,
-      "volumenM3": 2.5,
-      "latitud": null,
-      "longitud": null,
-      "intentosFallidos": 0,
-      "ultimoMotivoFallo": null,
-      "requiereRevisionManual": false
+    "_id": ObjectId("6ac82c1fef780e7d7496cbc6"),
+    "_t": "DonacionAEntregar",
+    "donacionId": NumberLong("1001"),
+    "entidadBeneficiariaId": NumberLong("10"),
+    "donanteId": NumberLong("23"),
+    "direccionDestino": "Calle Falsa 123",
+    "subcategoria": "Fideos",
+    "cantidad": 50.0,
+    "volumenM3": 2.0,
+    "intentosFallidos": 0,
+    "requiereRevisionManual": false
   },
+  "entidadBeneficiariaId": NumberLong("10"),
+  "donanteId": NumberLong("23"),
+  "direccionDestino": "Calle Falsa 123",
+  "orden": 1,
+  "estado": "EN_TRASLADO",
+  "patenteCamion": "AB123CD",
   "fotosRecepcion": [],
   "historial": [
     {
-      "id": 1,
       "estadoAnterior": "PENDIENTE",
       "estadoNuevo": "EN_TRASLADO",
-      "fecha": "2026-09-04T10:00:00",
-      "motivo": "Inicio de ruta",
-      "usuarioResponsable": "Chofer_Juan"
+      "fecha": ISODate("2026-10-09T10:00:00.000Z"),
+      "motivo": null,
+      "usuarioResponsable": "Ignacio"
     }
   ]
 }
 RUTAS
 {
-  "_id": 1001,
-  "fecha": "2026-09-04",
+  "_id": ObjectId("6ac82e64b46a55354a1e30cb"),
+  "_t": "Ruta",
+  "fecha": ISODate("2026-10-09T00:00:00.000Z"),
   "estado": "INICIADA",
-  "camion": 101,
-  "depositoOrigen": 5,
-  "entregas": [505, 506, 507]
+  "camion": DBRef("camiones", ObjectId("6ac82a9a8badcd178e8b5ba9")),
+  "depositoOrigen": DBRef("depositos", ObjectId("6ac82a7d8badcd178e8b5ba8")),
+  "entregas": [
+    DBRef("entregas", ObjectId("6ac82e64b46a55354a1e30ca"))
+  ]
 }

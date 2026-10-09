@@ -11,8 +11,13 @@ import lombok.Getter;
 import lombok.Setter;
 import org.bson.types.ObjectId;
 
+@Entity("donaciones_pendientes")
 @Getter @Setter
 public class DonacionAEntregar {
+
+    @Id
+    @JsonIgnore
+    private ObjectId id;
 
     private static final int MAX_INTENTOS_FALLIDOS = 3;
     private Long donacionId;

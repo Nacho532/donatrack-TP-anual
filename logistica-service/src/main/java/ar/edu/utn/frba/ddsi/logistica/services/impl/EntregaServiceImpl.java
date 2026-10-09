@@ -9,6 +9,7 @@ import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Foto;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.pendientes.DonacionAEntregar;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
 import ar.edu.utn.frba.ddsi.logistica.repositories.DonacionPendienteRepository;
+import ar.edu.utn.frba.ddsi.logistica.repositories.EntregaRepository;
 import ar.edu.utn.frba.ddsi.logistica.repositories.RutaRepository;
 import ar.edu.utn.frba.ddsi.logistica.services.EntregaService;
 import org.bson.types.ObjectId;
@@ -19,43 +20,47 @@ import java.util.List;
 @Service
 public class EntregaServiceImpl implements EntregaService {
 
-    private final RutaRepository rutaRepository;
+    private final EntregaRepository entregaRepository;
     private final LogisticaEventPublisher eventPublisher;
     private final DonacionPendienteRepository donacionPendienteRepository;
 
-    public EntregaServiceImpl(RutaRepository rutaRepository, LogisticaEventPublisher eventPublisher, DonacionPendienteRepository donacionPendienteRepository) {
-        this.rutaRepository = rutaRepository;
+    public EntregaServiceImpl(EntregaRepository entregaRepository, LogisticaEventPublisher eventPublisher, DonacionPendienteRepository donacionPendienteRepository) {
+        this.entregaRepository = entregaRepository;
         this.eventPublisher = eventPublisher;
         this.donacionPendienteRepository = donacionPendienteRepository;
     }
 
     @Override
-    public Entrega obtenerPorId(ObjectId entregaId) { // Cambiado a ObjectId
-        return buscarRutaYEntrega(entregaId).entrega();
+    public Entrega obtenerPorId(ObjectId entregaId) {
+        return entregaRepository.findById(entregaId)
+                .orElseThrow(() -> new IllegalArgumentException("La entrega con ID " + entregaId + " no existe."));
+
     }
+
+
     @Override
     public Entrega confirmarRecepcion(ObjectId entregaId, List<Foto> fotos, String usuarioResponsable) { // Cambiado a ObjectId
-        RutaConEntrega rutaConEntrega = buscarRutaYEntrega(entregaId);
-        Entrega entrega = rutaConEntrega.entrega();
+        Entrega entrega = entregaRepository.findById(entregaId)
+                .orElseThrow(() -> new IllegalArgumentException("La entrega no existe."));
         entrega.confirmarRecepcion(fotos, usuarioResponsable);
-        rutaRepository.save(rutaConEntrega.ruta());
+        entregaRepository.save(entrega);
 
         eventPublisher.publicarEntregaExitosa(new EntregaExitosaEvent(
                 entrega.getDonacion().getDonacionId(),
                 entrega.getEntidadBeneficiariaId(),
                 entrega.getDonanteId(),
-                rutaConEntrega.ruta().getCamion().getPatente(),
+                entrega.getPatenteCamion(),
                 entrega.getFechaEntrega().toString()
         ));
-        return rutaConEntrega.entrega();
+        return entrega;
     }
     @Override
     public Entrega registrarNoRecibida(ObjectId entregaId, String motivo, String usuarioResponsable) {
-        RutaConEntrega rutaConEntrega = buscarRutaYEntrega(entregaId);
-        Entrega entrega = rutaConEntrega.entrega();
+        Entrega entrega = entregaRepository.findById(entregaId)
+                .orElseThrow(() -> new IllegalArgumentException("La entrega no existe."));
 
         entrega.registrarNoRecibida(motivo, usuarioResponsable);
-        rutaRepository.save(rutaConEntrega.ruta());
+        entregaRepository.save(entrega);
 
         DonacionAEntregar donacion = entrega.getDonacion();
         donacion.registrarFallo(motivo);
@@ -69,18 +74,6 @@ public class EntregaServiceImpl implements EntregaService {
         ));
 
         return entrega;
-    }
-
-    private RutaConEntrega buscarRutaYEntrega(ObjectId entregaId) {
-        Ruta ruta = rutaRepository.findByEntregaId(entregaId)
-                .orElseThrow(() -> new IllegalArgumentException("La entrega con ID " + entregaId + " no existe."));
-
-        Entrega entrega = ruta.getEntregas().stream()
-                .filter(e -> e.getId().equals(entregaId))
-                .findFirst()
-                .orElseThrow(); // Ya sabemos que está adentro
-
-        return new RutaConEntrega(ruta, entrega);
     }
 
     private record RutaConEntrega(Ruta ruta, Entrega entrega) {}

@@ -49,15 +49,4 @@ public class RutaRepositoryImpl implements RutaRepository {
                 .filter(Filters.eq("estado", estado))
                 .iterator().toList();
     }
-
-    @Override
-    public Optional<Ruta> findByEntregaId(ObjectId entregaId) {
-        Entrega entregaRef = datastore.find(Entrega.class).filter(Filters.eq("_id", entregaId)).first();
-        if (entregaRef == null) {
-            return Optional.empty();
-        }
-        return Optional.ofNullable(
-                datastore.find(Ruta.class).filter(Filters.in("entregas", entregaRef)).first()
-        );
-    }
 }

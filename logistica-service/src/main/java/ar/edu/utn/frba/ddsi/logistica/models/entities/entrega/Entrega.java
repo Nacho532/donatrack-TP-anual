@@ -30,6 +30,7 @@ public class Entrega {
     private Long donanteId;
     private String direccionDestino;
     private int orden;
+    private String patenteCamion;
 
     @Setter(AccessLevel.NONE)
     private EstadoEntrega estado;
@@ -41,7 +42,7 @@ public class Entrega {
     public Entrega() {
     }
 
-    public Entrega(DonacionAEntregar donacion, Long entidadBeneficiariaId, Long donanteId, String direccionDestino, int orden) {
+    public Entrega(DonacionAEntregar donacion, Long entidadBeneficiariaId, Long donanteId, String direccionDestino, int orden, String patenteCamion) {
         this.donacion = donacion;
         this.entidadBeneficiariaId = entidadBeneficiariaId;
         this.donanteId = donanteId;
@@ -50,6 +51,7 @@ public class Entrega {
         this.estado = EstadoEntrega.PENDIENTE;
         this.fotosRecepcion = new ArrayList<>();
         this.historial = new ArrayList<>();
+        this.patenteCamion = patenteCamion;
     }
 
     public void marcarEnTraslado(String usuarioResponsable) {

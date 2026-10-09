@@ -90,6 +90,11 @@ public class DonacionServiceImpl implements DonacionService {
     }
 
     @Override
+    public void marcarEnTraslado(Long donacionId, String linkSeguimiento) {
+
+    }
+
+    @Override
     public void marcarEntregada(Long donacionId, String patenteCamion, LocalDateTime fechaEntrega) {
         DonacionIndependiente d = donacionRepository.findById(donacionId)
                 .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + donacionId + " no existe."));

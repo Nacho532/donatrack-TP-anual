@@ -2,6 +2,7 @@ package ar.edu.utn.frba.ddsi.donaciones.infrastructure;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.eventos.EntregaFallidaEvent;
 import ar.edu.utn.frba.ddsi.donaciones.dto.eventos.EntregaExitosaEvent;
+import ar.edu.utn.frba.ddsi.donaciones.dto.eventos.InicioRutaEvent;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonacionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,4 +51,20 @@ public class LogisticaEventListener {
             log.error("Error al procesar el fallo de entrega para la donación {}: {}", event.donacionId(), e.getMessage());
         }
     }
+
+    /*
+    @RabbitListener(queues = "${donatrack.queues.ruta-iniciada}")
+    public void handleInicioRuta(InicioRutaEvent event) {
+        if (event == null) return;
+        log.info("Evento RabbitMQ recibido en Donaciones - InicioRuta: rutaId={}", event.rutaId());
+
+        try {
+            // Asumiendo que agregás la lista de donacionIds al InicioRutaEvent en tu publisher
+            donacionService.marcarEnTrasladoBatch(event.donacionIds(), event.linkSeguimiento());
+            log.info("Donaciones asociadas a la ruta {} actualizadas a EN_TRASLADO con éxito.", event.rutaId());
+        } catch (Exception e) {
+            log.error("Error al procesar el inicio de ruta {}: {}", event.rutaId(), e.getMessage());
+        }
+    }
+    */
 }
