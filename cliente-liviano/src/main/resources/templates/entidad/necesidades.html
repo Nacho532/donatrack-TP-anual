@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Necesidades — DonaTrack</title>
+  <meta name="description" content="Registrá las necesidades materiales concretas de tu entidad para que la comunidad de donantes pueda ayudarte." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+  <div class="dashboard-shell entity-portal">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+      <div class="dashboard-sidebar__brand">
+        <a href="index.html" class="brand" aria-label="DonaTrack, ir al inicio">
+          <svg class="brand__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 21s-7.5-4.6-10-9.1C0.4 8.6 1.8 4.8 5.4 4.1 7.7 3.6 9.9 4.6 12 7c2.1-2.4 4.3-3.4 6.6-2.9 3.6 0.7 5 4.5 3.4 7.8C19.5 16.4 12 21 12 21z" fill="#10B981"/>
+          </svg>
+          DonaTrack
+        </a>
+      </div>
+
+      <p class="dashboard-sidebar__section-label">Entidad Beneficiaria</p>
+
+      <nav aria-label="Menú de la entidad beneficiaria">
+        <ul class="dashboard-nav__list">
+          <li>
+            <a href="necesidades.html" class="dashboard-nav__link" aria-current="page">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="6" y="4" width="12" height="17" rx="1.5" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M9 3.5h6v2H9z" fill="currentColor"/>
+                <path d="M9 11h6M9 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              Necesidades
+            </a>
+          </li>
+          <li>
+            <a href="mis-asignaciones.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 20V10l4-3v13" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M8 20V6l4-2.5v16.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M12 20V9l4-2.5V20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M16 20v-9l4-2v11" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M2 20h20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              Mis Asignaciones
+            </a>
+          </li>
+          <li>
+            <a href="confirmar-entrega.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="7" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M8 7 9.5 4h5L16 7" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <circle cx="12" cy="13.5" r="3.2" stroke="currentColor" stroke-width="1.8"/>
+              </svg>
+              Confirmar Entrega
+            </a>
+          </li>
+          <li>
+            <a href="entidad-tracking.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="8" width="12" height="9" rx="1" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M14 11h4l3 3v3h-7v-6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <circle cx="6" cy="19" r="1.6" stroke="currentColor" stroke-width="1.6"/>
+                <circle cx="17" cy="19" r="1.6" stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+              Tracking
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Columna principal -->
+    <div class="dashboard-main">
+      <header class="dashboard-topbar">
+        <h2 class="dashboard-topbar__title">Necesidades</h2>
+        <div class="dashboard-topbar__actions">
+                    <div class="entity-chip" aria-label="Cuenta de Escuela N°10">
+            <span class="entity-chip-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3 3 8l9 5 9-5-9-5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M6 11v5c0 1.2 2.7 3 6 3s6-1.8 6-3v-5" stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+            </span>
+            <span class="entity-chip__name">Escuela N°10</span>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" class="dashboard-content">
+        <div class="dashboard-page-header">
+          <h1 class="dashboard-page-header__title">Registrar Nueva Necesidad</h1>
+        </div>
+
+        <div class="necesidad-form-card">
+          <form novalidate>
+            <div class="form-two-col">
+              <!-- Tipo de necesidad -->
+              <fieldset class="radio-option-group">
+                <legend class="radio-option-group__legend">Tipo de Necesidad</legend>
+
+                <label class="radio-option-card">
+                  <input type="radio" name="tipo-necesidad" id="tipo-extraordinaria" checked />
+                  <span class="radio-option-card__text">Extraordinaria (Emergencia)</span>
+                </label>
+
+                <label class="radio-option-card">
+                  <input type="radio" name="tipo-necesidad" id="tipo-recurrente" />
+                  <span class="radio-option-card__text">Recurrente (Mensual)</span>
+                </label>
+              </fieldset>
+
+              <!-- Categoría / Subcategoría -->
+              <div>
+                <div class="form-group">
+                  <label for="necesidad-categoria" class="form-label">Categoría</label>
+                  <select id="necesidad-categoria" name="necesidad-categoria" class="form-select">
+                    <option value="mobiliario" selected>Mobiliario</option>
+                    <option value="alimentos">Alimentos</option>
+                    <option value="abrigo">Abrigo</option>
+                    <option value="utiles">Útiles Escolares</option>
+                  </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="necesidad-subcategoria" class="form-label">Subcategoría</label>
+                  <select id="necesidad-subcategoria" name="necesidad-subcategoria" class="form-select">
+                    <option value="bancos-sillas" selected>Bancos y Sillas</option>
+                    <option value="escritorios">Escritorios</option>
+                    <option value="estanterias">Estanterías</option>
+                    <option value="pizarrones">Pizarrones</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-two-col">
+              <div class="form-group">
+                <label for="necesidad-cantidad" class="form-label">Cantidad Requerida</label>
+                <input
+                  type="number"
+                  id="necesidad-cantidad"
+                  name="necesidad-cantidad"
+                  class="form-input"
+                  value="30"
+                  min="1"
+                  inputmode="numeric"
+                />
+              </div>
+              <div class="form-group">
+                <label for="necesidad-unidad" class="form-label">Unidad de Medida</label>
+                <select id="necesidad-unidad" name="necesidad-unidad" class="form-select">
+                  <option value="unidades" selected>Unidades</option>
+                  <option value="kilogramos">Kilogramos</option>
+                  <option value="litros">Litros</option>
+                  <option value="metros">Metros</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="necesidad-vencimiento" class="form-label">Fecha Límite (opcional)</label>
+              <input
+                type="date"
+                id="necesidad-vencimiento"
+                name="necesidad-vencimiento"
+                class="form-input"
+              />
+              <p class="form-hint-note">Si la necesidad deja de tener sentido después de una fecha (ej. antes del inicio de clases), indicala acá.</p>
+            </div>
+
+            <div class="form-group">
+              <label for="necesidad-descripcion" class="form-label">Descripción / Motivo</label>
+              <textarea
+                id="necesidad-descripcion"
+                name="necesidad-descripcion"
+                class="form-input"
+                rows="3"
+              >Debido a la reciente inundación, el aula principal perdió gran parte de su mobiliario afectando el dictado de clases.</textarea>
+            </div>
+
+            <hr class="entity-card__divider" />
+
+            <button type="submit" class="btn btn--solid-green">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M21 3 3 10.5l7 2.5 2 7L21 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+              Publicar Necesidad
+            </button>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var categorySelect = document.getElementById('necesidad-categoria');
+      var subcategorySelect = document.getElementById('necesidad-subcategoria');
+      if (!categorySelect || !subcategorySelect) return;
+
+      // Mapeo Categoría -> Subcategorías disponibles.
+      // En la integración real (Entrega 5) esto probablemente venga de una API/BD
+      // en vez de estar hardcodeado acá.
+      var subcategoriasPorCategoria = {
+        mobiliario: [
+          { value: 'bancos-sillas', label: 'Bancos y Sillas' },
+          { value: 'escritorios', label: 'Escritorios' },
+          { value: 'estanterias', label: 'Estanterías' },
+          { value: 'pizarrones', label: 'Pizarrones' }
+        ],
+        alimentos: [
+          { value: 'no-perecederos', label: 'No Perecederos' },
+          { value: 'perecederos', label: 'Perecederos' },
+          { value: 'bebidas', label: 'Bebidas' }
+        ],
+        abrigo: [
+          { value: 'ropa-invierno', label: 'Ropa de Invierno' },
+          { value: 'calzado', label: 'Calzado' },
+          { value: 'mantas', label: 'Mantas' }
+        ],
+        utiles: [
+          { value: 'cuadernos-lapices', label: 'Cuadernos y Lápices' },
+          { value: 'mochilas', label: 'Mochilas' },
+          { value: 'libros', label: 'Libros' }
+        ]
+      };
+
+      function actualizarSubcategorias() {
+        var categoriaActual = categorySelect.value;
+        var opciones = subcategoriasPorCategoria[categoriaActual] || [];
+
+        subcategorySelect.innerHTML = '';
+        opciones.forEach(function (opcion) {
+          var optionEl = document.createElement('option');
+          optionEl.value = opcion.value;
+          optionEl.textContent = opcion.label;
+          subcategorySelect.appendChild(optionEl);
+        });
+      }
+
+      categorySelect.addEventListener('change', actualizarSubcategorias);
+    })();
+  </script>
+</body>
+</html>

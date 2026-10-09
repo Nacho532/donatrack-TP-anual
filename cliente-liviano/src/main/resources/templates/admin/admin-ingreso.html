@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ingreso — DonaTrack Admin</title>
+  <meta name="description" content="Registrá el ingreso de donaciones al depósito, asociándolas a la persona donante correspondiente." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+  <div class="dashboard-shell admin-portal">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+      <div class="dashboard-sidebar__brand">
+        <a href="admin-ingreso.html" class="brand" aria-label="DonaTrack Admin, ir al inicio">
+          <svg class="brand__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 2 4 5v6c0 5.2 3.4 9.4 8 11 4.6-1.6 8-5.8 8-11V5l-8-3Z" fill="#5B4FE9"/>
+            <path d="M8.5 12.2 11 14.7l4.5-5.4" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          DonaTrack Admin
+        </a>
+      </div>
+
+      <p class="dashboard-sidebar__section-label">Gestión Central</p>
+
+      <nav aria-label="Menú de administración">
+        <ul class="dashboard-nav__list">
+          <li>
+            <a href="admin-ingreso.html" class="dashboard-nav__link" aria-current="page">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M10 17 15 12 10 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M15 12H3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M20 4v16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              Ingreso
+            </a>
+          </li>
+          <li>
+            <a href="admin-inventario.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3 9 12 4l9 5-9 5-9-5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M3 9v7l9 5 9-5V9" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M12 14v9" stroke="currentColor" stroke-width="1.8"/>
+              </svg>
+              Inventario
+            </a>
+          </li>
+          <li>
+            <a href="admin-asignacion.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="6" cy="6" r="2.4" stroke="currentColor" stroke-width="1.8"/>
+                <circle cx="18" cy="6" r="2.4" stroke="currentColor" stroke-width="1.8"/>
+                <circle cx="12" cy="18" r="2.4" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M7.8 7.6 10.5 16M16.2 7.6 13.5 16M8.4 6h7.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              Asignación
+            </a>
+          </li>
+          <li>
+            <a href="admin-logistica.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="8" width="12" height="9" rx="1" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M14 11h4l3 3v3h-7v-6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <circle cx="6" cy="19" r="1.6" stroke="currentColor" stroke-width="1.6"/>
+                <circle cx="17" cy="19" r="1.6" stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+              Logística
+            </a>
+          </li>
+          <li>
+            <a href="admin-ranking.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M12 14v4M9 21h6M10 18h4v3h-4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+              Ranking
+            </a>
+          </li>
+          <li>
+            <a href="admin-importar-csv.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 2h9l4 4v16H6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M15 2v4h4" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M12 12v6M9.5 15.5 12 18l2.5-2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Importar CSV
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Columna principal -->
+    <div class="dashboard-main">
+      <header class="dashboard-topbar">
+        <h2 class="dashboard-topbar__title">Ingreso</h2>
+        <div class="dashboard-topbar__actions">
+          <div class="admin-chip" aria-label="Cuenta de Administrador General">
+            <span class="admin-chip__avatar" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="admin-chip__name">Administrador General</span>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" class="dashboard-content">
+        <div class="dashboard-page-header">
+          <h1 class="dashboard-page-header__title">Registrar Ingreso en Depósito</h1>
+        </div>
+
+        <div class="necesidad-form-card">
+          <div class="form-group">
+            <label for="admin-buscar-donante" class="form-label">Identificar Donante (DNI / CUIT / Email)</label>
+            <div class="search-row">
+              <input
+                type="text"
+                id="admin-buscar-donante"
+                name="admin-buscar-donante"
+                class="form-input"
+                value="12345678"
+                placeholder="DNI, CUIT o email"
+              />
+              <button type="button" class="btn btn--dark">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/>
+                  <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                Buscar
+              </button>
+            </div>
+
+            <div class="success-alert">
+              <div class="success-alert__left">
+                <span class="success-alert__icon" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                    <path d="M4 12l5 5L20 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <span class="success-alert__text">Donante Encontrado: Juan Pérez (Humana)</span>
+              </div>
+              <a href="#" class="success-alert__change-link">Cambiar</a>
+            </div>
+          </div>
+
+          <hr class="entity-card__divider" />
+
+          <h2 style="font-size: var(--fs-lg); color: var(--color-text-dark); margin: 0 0 var(--space-2);">Declaración de Bienes Entregados</h2>
+          <p class="form-hint-note">Agregá cada bien por separado. Si es perecedero, indicá su fecha de vencimiento; si la categoría lo requiere (Mobiliario, Abrigo), indicá si es nuevo o usado.</p>
+
+          <div class="bienes-list" id="bienes-list">
+            <div class="bien-row">
+              <div class="form-group">
+                <label class="sr-only">Categoría del bien</label>
+                <select class="form-select bien-row__categoria">
+                  <option value="mobiliario">Mobiliario</option>
+                  <option value="alimentos">Alimentos</option>
+                  <option value="abrigo">Abrigo</option>
+                  <option value="utiles">Útiles Escolares</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="sr-only">Subcategoría del bien</label>
+                <select class="form-select bien-row__subcategoria" data-default="bancos-sillas"></select>
+              </div>
+              <div class="form-group">
+                <label class="sr-only">Descripción adicional (opcional)</label>
+                <input type="text" class="form-input bien-row__descripcion" placeholder="Ej: usadas" value="usadas" />
+              </div>
+              <div class="form-group bien-row__estado-group">
+                <label class="sr-only">¿Es nuevo o usado?</label>
+                <select class="form-select bien-row__estado">
+                  <option value="nuevo">Nuevo</option>
+                  <option value="usado" selected>Usado</option>
+                </select>
+              </div>
+              <div class="form-group bien-row__cantidad-group">
+                <label class="sr-only">Cantidad</label>
+                <input type="number" min="1" class="form-input bien-row__cantidad" placeholder="Cant." value="50" />
+              </div>
+              <div class="form-group bien-row__unidad-group">
+                <label class="sr-only">Unidad de medida</label>
+                <select class="form-select bien-row__unidad">
+                  <option value="unidades" selected>Unidades</option>
+                  <option value="kilogramos">Kg</option>
+                  <option value="litros">Litros</option>
+                  <option value="metros">Metros</option>
+                </select>
+              </div>
+              <div class="form-group bien-row__vencimiento-group">
+                <label class="sr-only">Fecha de vencimiento (si aplica)</label>
+                <input type="date" class="form-input bien-row__vencimiento" />
+              </div>
+              <button type="button" class="bien-row__remove" aria-label="Quitar este bien">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="bien-row">
+              <div class="form-group">
+                <label class="sr-only">Categoría del bien</label>
+                <select class="form-select bien-row__categoria">
+                  <option value="mobiliario">Mobiliario</option>
+                  <option value="alimentos">Alimentos</option>
+                  <option value="abrigo">Abrigo</option>
+                  <option value="utiles">Útiles Escolares</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="sr-only">Subcategoría del bien</label>
+                <select class="form-select bien-row__subcategoria" data-default="mesas"></select>
+              </div>
+              <div class="form-group">
+                <label class="sr-only">Descripción adicional (opcional)</label>
+                <input type="text" class="form-input bien-row__descripcion" placeholder="Ej: nuevas de madera" value="nuevas de madera" />
+              </div>
+              <div class="form-group bien-row__estado-group">
+                <label class="sr-only">¿Es nuevo o usado?</label>
+                <select class="form-select bien-row__estado">
+                  <option value="nuevo" selected>Nuevo</option>
+                  <option value="usado">Usado</option>
+                </select>
+              </div>
+              <div class="form-group bien-row__cantidad-group">
+                <label class="sr-only">Cantidad</label>
+                <input type="number" min="1" class="form-input bien-row__cantidad" placeholder="Cant." value="20" />
+              </div>
+              <div class="form-group bien-row__unidad-group">
+                <label class="sr-only">Unidad de medida</label>
+                <select class="form-select bien-row__unidad">
+                  <option value="unidades" selected>Unidades</option>
+                  <option value="kilogramos">Kg</option>
+                  <option value="litros">Litros</option>
+                  <option value="metros">Metros</option>
+                </select>
+              </div>
+              <div class="form-group bien-row__vencimiento-group">
+                <label class="sr-only">Fecha de vencimiento (si aplica)</label>
+                <input type="date" class="form-input bien-row__vencimiento" />
+              </div>
+              <button type="button" class="bien-row__remove" aria-label="Quitar este bien">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn--add-row" id="agregar-bien-btn">+ Agregar Otro Bien</button>
+
+          <!-- Template usado por JS para clonar nuevas filas -->
+          <template id="bien-row-template">
+            <div class="bien-row">
+              <div class="form-group">
+                <label class="sr-only">Categoría del bien</label>
+                <select class="form-select bien-row__categoria">
+                  <option value="mobiliario">Mobiliario</option>
+                  <option value="alimentos">Alimentos</option>
+                  <option value="abrigo">Abrigo</option>
+                  <option value="utiles">Útiles Escolares</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="sr-only">Subcategoría del bien</label>
+                <select class="form-select bien-row__subcategoria"></select>
+              </div>
+              <div class="form-group">
+                <label class="sr-only">Descripción adicional (opcional)</label>
+                <input type="text" class="form-input bien-row__descripcion" placeholder="Ej: usadas, nuevas de madera" />
+              </div>
+              <div class="form-group bien-row__estado-group">
+                <label class="sr-only">¿Es nuevo o usado?</label>
+                <select class="form-select bien-row__estado">
+                  <option value="nuevo">Nuevo</option>
+                  <option value="usado">Usado</option>
+                </select>
+              </div>
+              <div class="form-group bien-row__cantidad-group">
+                <label class="sr-only">Cantidad</label>
+                <input type="number" min="1" class="form-input bien-row__cantidad" placeholder="Cant." />
+              </div>
+              <div class="form-group bien-row__unidad-group">
+                <label class="sr-only">Unidad de medida</label>
+                <select class="form-select bien-row__unidad">
+                  <option value="unidades" selected>Unidades</option>
+                  <option value="kilogramos">Kg</option>
+                  <option value="litros">Litros</option>
+                  <option value="metros">Metros</option>
+                </select>
+              </div>
+              <div class="form-group bien-row__vencimiento-group">
+                <label class="sr-only">Fecha de vencimiento (si aplica)</label>
+                <input type="date" class="form-input bien-row__vencimiento" />
+              </div>
+              <button type="button" class="bien-row__remove" aria-label="Quitar este bien">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+          </template>
+
+          <div style="display: flex; justify-content: flex-end;">
+            <button type="submit" class="btn btn--solid">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M3 9h18" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M8 14h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              Procesar y Guardar en Depósito
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Coincide con Categoria.requiereEstado / Categoria.esPerecedero del backend:
+      // sólo Mobiliario y Abrigo piden nuevo/usado; sólo Alimentos pide vencimiento.
+      var configCategoria = {
+        mobiliario: { requiereEstado: true, esPerecedero: false },
+        alimentos: { requiereEstado: false, esPerecedero: true },
+        abrigo: { requiereEstado: true, esPerecedero: false },
+        utiles: { requiereEstado: false, esPerecedero: false }
+      };
+
+      var subcategoriasPorCategoria = {
+        mobiliario: [
+          { value: 'bancos-sillas', label: 'Bancos y Sillas' },
+          { value: 'mesas', label: 'Mesas' },
+          { value: 'escritorios', label: 'Escritorios' },
+          { value: 'estanterias', label: 'Estanterías' },
+          { value: 'pizarrones', label: 'Pizarrones' }
+        ],
+        alimentos: [
+          { value: 'no-perecederos', label: 'No Perecederos' },
+          { value: 'perecederos', label: 'Perecederos' },
+          { value: 'bebidas', label: 'Bebidas' }
+        ],
+        abrigo: [
+          { value: 'ropa-invierno', label: 'Ropa de Invierno' },
+          { value: 'calzado', label: 'Calzado' },
+          { value: 'mantas', label: 'Mantas' }
+        ],
+        utiles: [
+          { value: 'cuadernos-lapices', label: 'Cuadernos y Lápices' },
+          { value: 'mochilas', label: 'Mochilas' },
+          { value: 'libros', label: 'Libros' }
+        ]
+      };
+
+      function poblarSubcategorias(row) {
+        var catSelect = row.querySelector('.bien-row__categoria');
+        var subSelect = row.querySelector('.bien-row__subcategoria');
+        if (!catSelect || !subSelect) return;
+
+        var opciones = subcategoriasPorCategoria[catSelect.value] || [];
+        var valorDefault = subSelect.getAttribute('data-default');
+
+        subSelect.innerHTML = '';
+        opciones.forEach(function (opcion) {
+          var optionEl = document.createElement('option');
+          optionEl.value = opcion.value;
+          optionEl.textContent = opcion.label;
+          subSelect.appendChild(optionEl);
+        });
+
+        if (valorDefault) {
+          subSelect.value = valorDefault;
+          subSelect.removeAttribute('data-default');
+        }
+      }
+
+      function actualizarCamposCondicionales(row) {
+        var catSelect = row.querySelector('.bien-row__categoria');
+        var estadoGroup = row.querySelector('.bien-row__estado-group');
+        var vencimientoGroup = row.querySelector('.bien-row__vencimiento-group');
+        if (!catSelect) return;
+
+        var config = configCategoria[catSelect.value] || { requiereEstado: false, esPerecedero: false };
+
+        if (estadoGroup) {
+          estadoGroup.style.display = config.requiereEstado ? '' : 'none';
+          var estadoSelect = estadoGroup.querySelector('.bien-row__estado');
+          if (estadoSelect) estadoSelect.required = config.requiereEstado;
+        }
+        if (vencimientoGroup) {
+          vencimientoGroup.style.display = config.esPerecedero ? '' : 'none';
+          var vencimientoInput = vencimientoGroup.querySelector('.bien-row__vencimiento');
+          if (vencimientoInput) vencimientoInput.required = config.esPerecedero;
+        }
+      }
+
+      function wireRow(row) {
+        poblarSubcategorias(row);
+        actualizarCamposCondicionales(row);
+
+        row.querySelector('.bien-row__categoria').addEventListener('change', function () {
+          poblarSubcategorias(row);
+          actualizarCamposCondicionales(row);
+        });
+
+        row.querySelector('.bien-row__remove').addEventListener('click', function () {
+          var lista = document.getElementById('bienes-list');
+          if (lista.children.length > 1) {
+            row.remove();
+          }
+        });
+      }
+
+      document.querySelectorAll('.bien-row').forEach(wireRow);
+
+      var template = document.getElementById('bien-row-template');
+      var agregarBtn = document.getElementById('agregar-bien-btn');
+      if (template && agregarBtn) {
+        agregarBtn.addEventListener('click', function () {
+          var clone = template.content.cloneNode(true);
+          var lista = document.getElementById('bienes-list');
+          lista.appendChild(clone);
+          wireRow(lista.lastElementChild);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

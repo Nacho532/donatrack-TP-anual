@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Donaciones — DonaTrack</title>
+  <meta name="description" content="Panel de control de donante: consultá y filtrá tus donaciones realizadas." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+  <div class="dashboard-shell">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+      <div class="dashboard-sidebar__brand">
+        <a href="index.html" class="brand" aria-label="DonaTrack, ir al inicio">
+          <svg class="brand__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 21s-7.5-4.6-10-9.1C0.4 8.6 1.8 4.8 5.4 4.1 7.7 3.6 9.9 4.6 12 7c2.1-2.4 4.3-3.4 6.6-2.9 3.6 0.7 5 4.5 3.4 7.8C19.5 16.4 12 21 12 21z" fill="#5B4FE9"/>
+          </svg>
+          DonaTrack
+        </a>
+      </div>
+
+      <p class="dashboard-sidebar__section-label">Menú Donante</p>
+
+      <nav aria-label="Menú del donante">
+        <ul class="dashboard-nav__list">
+          <li>
+            <a href="donaciones.html" class="dashboard-nav__link" aria-current="page">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 8l8-4 8 4-8 4-8-4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M4 8v8l8 4 8-4V8" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+              Donaciones
+            </a>
+          </li>
+          <li>
+            <a href="entidades.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="3" width="10" height="18" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M14 21v-6h6v6" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M7 7h1M10 7h1M7 11h1M10 11h1M7 15h1M10 15h1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              Entidades
+            </a>
+          </li>
+          <li>
+            <a href="incentivos.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="9" r="5" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M9 13.5 8 21l4-2 4 2-1-7.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+              Incentivos
+            </a>
+          </li>
+          <li>
+            <a href="tracking.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="8" width="12" height="9" rx="1" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M14 11h4l3 3v3h-7v-6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <circle cx="6" cy="19" r="1.6" stroke="currentColor" stroke-width="1.6"/>
+                <circle cx="17" cy="19" r="1.6" stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+              Tracking
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Columna principal -->
+    <div class="dashboard-main">
+      <header class="dashboard-topbar">
+        <h2 class="dashboard-topbar__title">Donaciones</h2>
+        <div class="dashboard-topbar__actions">
+                    <button type="button" class="user-chip" aria-label="Cuenta de Ana López">
+            <span class="user-chip__avatar" aria-hidden="true">AL</span>
+            <span class="user-chip__name">Ana López</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="dashboard-content">
+        <div class="page-header-row">
+          <h1 class="page-header-row__title">Mis Donaciones</h1>
+        </div>
+
+        <!-- Filtros -->
+        <form class="filter-bar" aria-label="Filtrar donaciones">
+          <div class="filter-group">
+            <label for="filtro-estado" class="filter-group__label">Estado</label>
+            <select id="filtro-estado" name="filtro-estado" class="form-select">
+              <option value="asignadas" selected>Asignadas</option>
+              <option value="entregadas">Entregadas</option>
+              <option value="pendientes">Pendientes</option>
+              <option value="todas">Todas</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filtro-categoria" class="filter-group__label">Categoría</label>
+            <select id="filtro-categoria" name="filtro-categoria" class="form-select">
+              <option value="todas" selected>Todas</option>
+              <option value="mobiliario">Mobiliario</option>
+              <option value="alimentos">Alimentos</option>
+              <option value="abrigo">Abrigo</option>
+              <option value="utiles">Útiles Escolares</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn--outline">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 5h18l-7 8v6l-4-2v-4L3 5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+            Aplicar Filtros
+          </button>
+        </form>
+
+        <!-- Tabla de donaciones -->
+        <div class="data-table-card">
+          <table class="data-table">
+            <caption class="sr-only">Listado de tus donaciones realizadas, filtrado por estado y categoría</caption>
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Bien Donado</th>
+                <th scope="col">Categoría</th>
+                <th scope="col">Destino Asignado</th>
+                <th scope="col">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>25 Oct 2026</td>
+                <td>50 Sillas Universitarias</td>
+                <td>Mobiliario</td>
+                <td>Escuela Rural N°10</td>
+                <td><span class="status-badge status-badge--success">Entregada</span></td>
+              </tr>
+              <tr>
+                <td>23 Oct 2026</td>
+                <td>20 kg Arroz</td>
+                <td>Alimentos</td>
+                <td class="data-table__cell--muted">Por definir</td>
+                <td><span class="status-badge status-badge--info">Asignada</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

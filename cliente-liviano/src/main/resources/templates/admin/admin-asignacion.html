@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asignación — DonaTrack Admin</title>
+  <meta name="description" content="Seleccioná la entidad beneficiaria final de una donación pendiente, a partir de las sugerencias del algoritmo." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+  <div class="dashboard-shell admin-portal">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+      <div class="dashboard-sidebar__brand">
+        <a href="admin-ingreso.html" class="brand" aria-label="DonaTrack Admin, ir al inicio">
+          <svg class="brand__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 2 4 5v6c0 5.2 3.4 9.4 8 11 4.6-1.6 8-5.8 8-11V5l-8-3Z" fill="#5B4FE9"/>
+            <path d="M8.5 12.2 11 14.7l4.5-5.4" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          DonaTrack Admin
+        </a>
+      </div>
+
+      <p class="dashboard-sidebar__section-label">Gestión Central</p>
+
+      <nav aria-label="Menú de administración">
+        <ul class="dashboard-nav__list">
+          <li>
+            <a href="admin-ingreso.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M10 17 15 12 10 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M15 12H3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M20 4v16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              Ingreso
+            </a>
+          </li>
+          <li>
+            <a href="admin-inventario.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3 9 12 4l9 5-9 5-9-5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M3 9v7l9 5 9-5V9" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M12 14v9" stroke="currentColor" stroke-width="1.8"/>
+              </svg>
+              Inventario
+            </a>
+          </li>
+          <li>
+            <a href="admin-asignacion.html" class="dashboard-nav__link" aria-current="page">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="6" cy="6" r="2.4" stroke="currentColor" stroke-width="1.8"/>
+                <circle cx="18" cy="6" r="2.4" stroke="currentColor" stroke-width="1.8"/>
+                <circle cx="12" cy="18" r="2.4" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M7.8 7.6 10.5 16M16.2 7.6 13.5 16M8.4 6h7.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              Asignación
+            </a>
+          </li>
+          <li>
+            <a href="admin-logistica.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="8" width="12" height="9" rx="1" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M14 11h4l3 3v3h-7v-6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <circle cx="6" cy="19" r="1.6" stroke="currentColor" stroke-width="1.6"/>
+                <circle cx="17" cy="19" r="1.6" stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+              Logística
+            </a>
+          </li>
+          <li>
+            <a href="admin-ranking.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M12 14v4M9 21h6M10 18h4v3h-4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+              Ranking
+            </a>
+          </li>
+          <li>
+            <a href="admin-importar-csv.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 2h9l4 4v16H6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M15 2v4h4" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M12 12v6M9.5 15.5 12 18l2.5-2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Importar CSV
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Columna principal -->
+    <div class="dashboard-main">
+      <header class="dashboard-topbar">
+        <h2 class="dashboard-topbar__title">Asignación</h2>
+        <div class="dashboard-topbar__actions">
+          <div class="admin-chip" aria-label="Cuenta de Administrador General">
+            <span class="admin-chip__avatar" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="admin-chip__name">Administrador General</span>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" class="dashboard-content">
+        <div class="dashboard-page-header">
+          <h1 class="dashboard-page-header__title">Asignación a Beneficiarios</h1>
+          <p class="dashboard-page-header__desc">El algoritmo sugiere destinos basados en el tipo de necesidad y su urgencia.</p>
+        </div>
+
+        <div class="pending-donation-card">
+          <p class="pending-donation-card__label">Donación Pendiente</p>
+          <p class="pending-donation-card__title">30 Sillas Nuevas (Mobiliario)</p>
+          <p class="pending-donation-card__meta">Lote #DON-904 • Ingresado hace 2 días</p>
+        </div>
+
+        <h2 class="suggestions-title">Sugerencias del Algoritmo</h2>
+
+        <div class="suggestion-card">
+          <span class="suggestion-card__score suggestion-card__score--high" aria-hidden="true">95%</span>
+          <div class="suggestion-card__content">
+            <p class="suggestion-card__name">Escuela Rural N°10</p>
+            <span class="suggestion-card__tag suggestion-card__tag--extraordinaria">Necesidad Extraordinaria</span>
+            <p class="suggestion-card__desc">Requiere 30 bancos y sillas por inundación del aula.</p>
+          </div>
+          <button type="button" class="btn btn--solid" data-entidad="Escuela Rural N°10">Aprobar Asignación</button>
+        </div>
+
+        <div class="suggestion-card">
+          <span class="suggestion-card__score suggestion-card__score--medium" aria-hidden="true">60%</span>
+          <div class="suggestion-card__content">
+            <p class="suggestion-card__name">Centro Comunitario Sur</p>
+            <span class="suggestion-card__tag suggestion-card__tag--recurrente">Necesidad Recurrente</span>
+            <p class="suggestion-card__desc">Necesidad general de actualización de mobiliario.</p>
+          </div>
+          <button type="button" class="btn btn--outline" data-entidad="Centro Comunitario Sur">Seleccionar Alternativa</button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    function mostrarNotificacion(mensaje) {
+      var contenedor = document.getElementById('toast-container');
+      if (!contenedor) return;
+
+      var toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.setAttribute('role', 'status');
+      toast.innerHTML =
+        '<svg class="toast__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+        '<path d="M6 9a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' +
+        '<path d="M10 19a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+        '</svg>' +
+        '<p class="toast__text"></p>' +
+        '<button type="button" class="toast__close" aria-label="Cerrar notificación">' +
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
+        '</button>';
+      toast.querySelector('.toast__text').textContent = mensaje;
+
+      function quitar() {
+        toast.classList.add('toast--leaving');
+        setTimeout(function () { toast.remove(); }, 200);
+      }
+
+      toast.querySelector('.toast__close').addEventListener('click', quitar);
+      contenedor.appendChild(toast);
+      setTimeout(quitar, 5000);
+    }
+
+    document.querySelectorAll('.suggestion-card .btn').forEach(function (boton) {
+      boton.addEventListener('click', function () {
+        var entidad = boton.getAttribute('data-entidad');
+        mostrarNotificacion('Se notificó por email a la donante y a ' + entidad + ' que la donación fue asignada.');
+      });
+    });
+  </script>
+</body>
+</html>

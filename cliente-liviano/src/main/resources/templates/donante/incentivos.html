@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Incentivos — DonaTrack</title>
+  <meta name="description" content="Consultá tus misiones activas e insignias obtenidas como donante de UTN Solidaria." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+  <div class="dashboard-shell">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+      <div class="dashboard-sidebar__brand">
+        <a href="index.html" class="brand" aria-label="DonaTrack, ir al inicio">
+          <svg class="brand__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 21s-7.5-4.6-10-9.1C0.4 8.6 1.8 4.8 5.4 4.1 7.7 3.6 9.9 4.6 12 7c2.1-2.4 4.3-3.4 6.6-2.9 3.6 0.7 5 4.5 3.4 7.8C19.5 16.4 12 21 12 21z" fill="#5B4FE9"/>
+          </svg>
+          DonaTrack
+        </a>
+      </div>
+
+      <p class="dashboard-sidebar__section-label">Menú Donante</p>
+
+      <nav aria-label="Menú del donante">
+        <ul class="dashboard-nav__list">
+          <li>
+            <a href="donaciones.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 8l8-4 8 4-8 4-8-4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M4 8v8l8 4 8-4V8" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+              Donaciones
+            </a>
+          </li>
+          <li>
+            <a href="entidades.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="3" width="10" height="18" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M14 21v-6h6v6" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M7 7h1M10 7h1M7 11h1M10 11h1M7 15h1M10 15h1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              Entidades
+            </a>
+          </li>
+          <li>
+            <a href="incentivos.html" class="dashboard-nav__link" aria-current="page">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="9" r="5" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M9 13.5 8 21l4-2 4 2-1-7.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+              Incentivos
+            </a>
+          </li>
+          <li>
+            <a href="tracking.html" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="8" width="12" height="9" rx="1" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M14 11h4l3 3v3h-7v-6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <circle cx="6" cy="19" r="1.6" stroke="currentColor" stroke-width="1.6"/>
+                <circle cx="17" cy="19" r="1.6" stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+              Tracking
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Columna principal -->
+    <div class="dashboard-main">
+      <header class="dashboard-topbar">
+        <h2 class="dashboard-topbar__title">Incentivos</h2>
+        <div class="dashboard-topbar__actions">
+                    <button type="button" class="user-chip" aria-label="Cuenta de Ana López">
+            <span class="user-chip__avatar" aria-hidden="true">AL</span>
+            <span class="user-chip__name">Ana López</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="dashboard-content">
+        <div class="dashboard-page-header">
+          <h1 class="dashboard-page-header__title">Mis Incentivos</h1>
+        </div>
+
+        <div class="info-alert" style="margin-bottom: var(--space-5);">
+          <span class="info-alert__icon" aria-hidden="true">i</span>
+          <div>
+            <p class="info-alert__title">Te avisamos por email</p>
+            <p class="info-alert__text">
+              Cuando completás una misión o subís de categoría, el sistema te envía una notificación por email automáticamente.
+            </p>
+          </div>
+        </div>
+
+        <div class="incentives-top-row">
+          <!-- Categoría actual -->
+          <section class="incentive-category-card" aria-label="Tu categoría actual de donante">
+            <div>
+              <p class="incentive-category-card__label">Categoría Actual</p>
+              <p class="incentive-category-card__level">Donante Plata</p>
+              <p class="incentive-category-card__points">Misiones completadas: 8</p>
+            </div>
+            <svg class="incentive-category-card__icon" width="64" height="64" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M8 3h8l-1.5 6L18 12l-6 3-6-3 3.5-3L8 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <circle cx="12" cy="16" r="5" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 13.7 13 16l2 .2-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L9 16.2l2-.2.9-2.1Z" fill="currentColor"/>
+            </svg>
+          </section>
+
+          <!-- Misión activa -->
+          <section class="mission-card" aria-label="Misión activa">
+            <div class="mission-card__header">
+              <h2 class="mission-card__title">Misión Activa: Super Donante</h2>
+              <span class="status-badge status-badge--success">En curso</span>
+            </div>
+            <p class="mission-card__desc">
+              Dona 3 veces este mes para completar la misión y desbloquear la insignia de nivel Experto.
+            </p>
+            <div
+              class="mission-progress__track"
+              role="progressbar"
+              aria-valuenow="2"
+              aria-valuemin="0"
+              aria-valuemax="3"
+              aria-label="Progreso de la misión Super Donante: 2 de 3 donaciones"
+            >
+              <div class="mission-progress__fill" style="width: 66%;"></div>
+            </div>
+            <div class="mission-progress__row">
+              <span>Progreso</span>
+              <span>2 de 3 donaciones</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- Insignias -->
+        <h2 class="badges-section-title">Mis Insignias Desbloqueadas</h2>
+        <div class="badges-card">
+          <div class="badge-item">
+            <div class="badge-item__icon-circle badge-item__icon-circle--yellow" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 20.5s-7.5-4.6-9.5-9.2C1.3 8.3 2.7 5 6 4.4c2-.4 3.9.5 6 2.7 2.1-2.2 4-3.1 6-2.7 3.3.6 4.7 3.9 3.5 6.9-2 4.6-9.5 9.2-9.5 9.2Z"/>
+              </svg>
+            </div>
+            <p class="badge-item__label">1ra Donación</p>
+          </div>
+
+          <div class="badge-item">
+            <div class="badge-item__icon-circle badge-item__icon-circle--purple" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2 5 5v6c0 5 3 8.5 7 11 4-2.5 7-6 7-11V5l-7-3Z"/>
+              </svg>
+            </div>
+            <p class="badge-item__label">Constante</p>
+          </div>
+
+          <div class="badge-item">
+            <div class="badge-item__icon-circle badge-item__icon-circle--locked" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                <rect x="2" y="9" width="12" height="8" rx="1" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M14 12h4l3 3v2h-7v-5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <circle cx="6.5" cy="18.5" r="1.5" stroke="currentColor" stroke-width="1.6"/>
+                <circle cx="17.5" cy="18.5" r="1.5" stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+            </div>
+            <p class="badge-item__label badge-item__label--locked">
+              Logístico <span class="sr-only">(insignia bloqueada, aún no obtenida)</span>
+            </p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>
