@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="es">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DonaTrack — Conectando Solidaridad y Transparencia</title>
   <meta name="description" content="DonaTrack asegura que cada aporte llegue al lugar correcto, brindando trazabilidad en tiempo real a las donaciones de UTN Solidaria." />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
 </head>
 <body>
 
@@ -23,10 +24,10 @@
 
       <nav class="main-nav" aria-label="Navegación principal">
         <ul class="main-nav__list">
-          <li><a class="main-nav__link" href="index.html" aria-current="page">Inicio</a></li>
-          <li><a class="main-nav__link" href="mapa-impacto.html">Impacto</a></li>
-          <li><a class="main-nav__link" href="registrarse.html">Registrarse</a></li>
-          <li><a class="main-nav__link" href="iniciar-sesion.html">Iniciar Sesión</a></li>
+          <li><a class="main-nav__link" th:href="@{/}" aria-current="page">Inicio</a></li>
+          <li><a class="main-nav__link" th:href="@{/mapa-impacto}">Impacto</a></li>
+          <li><a class="main-nav__link" th:href="@{/auth/registro}">Registrarse</a></li>
+          <li><a class="main-nav__link" th:href="@{/auth/login}">Iniciar Sesión</a></li>
         </ul>
       </nav>
     </div>
@@ -42,8 +43,8 @@
           trazabilidad en tiempo real a las donaciones de UTN Solidaria.
         </p>
         <div class="hero__actions">
-          <a href="registrarse.html" class="btn btn--primary">Quiero Donar</a>
-          <a href="registrarse.html#tipo-entidad" class="btn btn--secondary">Soy una Entidad</a>
+          <a th:href="@{/auth/registro}" class="btn btn--primary">Quiero Donar</a>
+          <a th:href="@{/auth/registro(tipo='entidad')}" class="btn btn--secondary">Soy una Entidad</a>
         </div>
       </div>
     </section>
@@ -53,18 +54,22 @@
       <h2 id="campaigns-title" class="campaigns__title">Nuestras Últimas Campañas Exitosas</h2>
 
       <div class="campaigns__grid">
-        <article class="campaign-card">
+        <div th:if="${#lists.isEmpty(donacionesDestacadas)}">
+          <p>No hay campañas destacadas en este momento. ¡Sé el primero en donar!</p>
+        </div>
+
+        <article class="campaign-card" th:each="donacion : ${donacionesDestacadas}">
           <div class="campaign-card__image-wrap">
             <img
-              class="campaign-card__image"
-              src="https://images.unsplash.com/photo-1509099836639-18ba1795216d?w=600&q=80"
-              alt="Grupo de niños sonriendo, beneficiarios de la campaña de abrigo"
-              loading="lazy"
+                    class="campaign-card__image"
+                    th:src="${donacion.imagenUrl != null ? donacion.imagenUrl : 'https://images.unsplash.com/photo-1593113598332-cd288d649433?w=600&q=80'}"
+                    th:alt="${'Foto de ' + donacion.categoria}"
+                    loading="lazy"
             />
           </div>
           <div class="campaign-card__body">
-            <h3 class="campaign-card__title">Campaña Abrigo 2026</h3>
-            <p class="campaign-card__desc">Entregamos 500 camperas a familias del barrio Medrano.</p>
+            <h3 class="campaign-card__title" th:text="${donacion.categoria}">Categoría de Ejemplo</h3>
+            <p class="campaign-card__desc" th:text="${donacion.descripcion}">Descripción de ejemplo de la donación.</p>
           </div>
         </article>
 
