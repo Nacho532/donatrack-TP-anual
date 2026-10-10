@@ -45,6 +45,9 @@ build/
 ### Mac OS ###
 .DS_Store
 
+### Fotos de evidencia que suben las entidades en el cliente liviano ###
+uploads/
+
 ### Enunciado del TP (no debe subirse al repo) ###
 *.pdf
 !docs/**/*.pdf

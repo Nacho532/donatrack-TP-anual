@@ -2100,6 +2100,33 @@ textarea.form-input {
   line-height: var(--lh-base);
 }
 
+/* Variantes para los mensajes de resultado que devuelve el servidor tras un formulario */
+.info-alert--success {
+  background-color: #DCFCE7;
+}
+
+.info-alert--success .info-alert__icon {
+  background-color: #15803D;
+}
+
+.info-alert--success .info-alert__title,
+.info-alert--success .info-alert__text {
+  color: #166534;
+}
+
+.info-alert--error {
+  background-color: #FEE2E2;
+}
+
+.info-alert--error .info-alert__icon {
+  background-color: #DC2626;
+}
+
+.info-alert--error .info-alert__title,
+.info-alert--error .info-alert__text {
+  color: #991B1B;
+}
+
 /* Dropzone de carga de evidencia */
 .dropzone {
   border: 2px dashed var(--color-border);

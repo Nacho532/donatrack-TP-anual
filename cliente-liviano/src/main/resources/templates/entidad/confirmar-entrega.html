@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Confirmar Entrega — DonaTrack</title>
   <meta name="description" content="Confirmá la recepción de una donación asignada, adjuntando fotos como evidencia." />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
 </head>
 <body>
 
@@ -15,7 +15,7 @@
     <!-- Sidebar -->
     <aside class="dashboard-sidebar">
       <div class="dashboard-sidebar__brand">
-        <a href="index.html" class="brand" aria-label="DonaTrack, ir al inicio">
+        <a th:href="@{/}" class="brand" aria-label="DonaTrack, ir al inicio">
           <svg class="brand__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <path d="M12 21s-7.5-4.6-10-9.1C0.4 8.6 1.8 4.8 5.4 4.1 7.7 3.6 9.9 4.6 12 7c2.1-2.4 4.3-3.4 6.6-2.9 3.6 0.7 5 4.5 3.4 7.8C19.5 16.4 12 21 12 21z" fill="#10B981"/>
           </svg>
@@ -28,7 +28,7 @@
       <nav aria-label="Menú de la entidad beneficiaria">
         <ul class="dashboard-nav__list">
           <li>
-            <a href="necesidades.html" class="dashboard-nav__link">
+            <a th:href="@{/entidad/necesidades}" class="dashboard-nav__link">
               <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <rect x="6" y="4" width="12" height="17" rx="1.5" stroke="currentColor" stroke-width="1.8"/>
                 <path d="M9 3.5h6v2H9z" fill="currentColor"/>
@@ -38,7 +38,7 @@
             </a>
           </li>
           <li>
-            <a href="mis-asignaciones.html" class="dashboard-nav__link">
+            <a th:href="@{/entidad/mis-asignaciones}" class="dashboard-nav__link">
               <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M4 20V10l4-3v13" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
                 <path d="M8 20V6l4-2.5v16.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
@@ -50,7 +50,7 @@
             </a>
           </li>
           <li>
-            <a href="confirmar-entrega.html" class="dashboard-nav__link" aria-current="page">
+            <a th:href="@{/entidad/confirmar-entrega}" class="dashboard-nav__link" aria-current="page">
               <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <rect x="3" y="7" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/>
                 <path d="M8 7 9.5 4h5L16 7" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
@@ -60,7 +60,7 @@
             </a>
           </li>
           <li>
-            <a href="entidad-tracking.html" class="dashboard-nav__link">
+            <a th:href="@{/entidad/tracking}" class="dashboard-nav__link">
               <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <rect x="2" y="8" width="12" height="9" rx="1" stroke="currentColor" stroke-width="1.8"/>
                 <path d="M14 11h4l3 3v3h-7v-6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
@@ -78,130 +78,139 @@
     <div class="dashboard-main">
       <header class="dashboard-topbar">
         <h2 class="dashboard-topbar__title">Confirmar Entrega</h2>
-        <div class="dashboard-topbar__actions">
-                    <div class="entity-chip" aria-label="Cuenta de Escuela N°10">
+        <div class="dashboard-topbar__actions"
+             th:with="nombreEntidad=${entidadActual != null ? entidadActual.razonSocial : 'Entidad beneficiaria'}">
+          <div class="entity-chip" th:aria-label="|Cuenta de ${nombreEntidad}|">
             <span class="entity-chip-icon" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                 <path d="M12 3 3 8l9 5 9-5-9-5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
                 <path d="M6 11v5c0 1.2 2.7 3 6 3s6-1.8 6-3v-5" stroke="currentColor" stroke-width="1.6"/>
               </svg>
             </span>
-            <span class="entity-chip__name">Escuela N°10</span>
+            <span class="entity-chip__name" th:text="${nombreEntidad}">Escuela N°10</span>
           </div>
         </div>
       </header>
 
       <main id="main-content" class="dashboard-content">
         <div class="page-breadcrumb">
-          <a href="mis-asignaciones.html" class="page-breadcrumb__back">← Volver</a>
+          <a th:href="@{/entidad/mis-asignaciones}" class="page-breadcrumb__back">← Volver</a>
           <span class="page-breadcrumb__divider" aria-hidden="true">|</span>
           <h1 class="page-breadcrumb__title">Confirmar Recepción</h1>
         </div>
 
-        <div class="necesidad-form-card">
+        <div class="info-alert info-alert--error" role="alert" th:if="${mensajeError}">
+          <span class="info-alert__icon" aria-hidden="true">!</span>
+          <div>
+            <p class="info-alert__title">No se pudo completar la acción</p>
+            <p class="info-alert__text" th:text="${mensajeError}">Adjuntá al menos una foto.</p>
+          </div>
+        </div>
+
+        <!-- Sin entregas en camino: no hay nada para confirmar -->
+        <div class="necesidad-form-card" th:if="${entrega == null}">
+          <div class="info-alert" style="margin-bottom: 0;">
+            <span class="info-alert__icon" aria-hidden="true">i</span>
+            <div>
+              <p class="info-alert__title">No hay entregas para confirmar</p>
+              <p class="info-alert__text">
+                Por ahora no hay camiones en traslado hacia tu sede. Podés ver el estado de todas tus donaciones en
+                <a th:href="@{/entidad/mis-asignaciones}">Mis Asignaciones</a>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="necesidad-form-card" th:if="${entrega != null}">
+          <!-- Si hay más de una entrega en camino, se elige cuál confirmar -->
+          <form th:if="${#lists.size(entregasEnTraslado) > 1}" th:action="@{/entidad/confirmar-entrega}" method="get" class="form-group">
+            <label for="entrega-seleccionada" class="form-label">Entrega a confirmar</label>
+            <select id="entrega-seleccionada" name="entregaId" class="form-select" onchange="this.form.submit()">
+              <option th:each="e : ${entregasEnTraslado}"
+                      th:value="${e.id()}"
+                      th:selected="${e.id() == entrega.id()}"
+                      th:text="|${e.descripcionCarga()} — Camión ${e.patenteCamion()}|">30 Sillas Escolares — Camión AB123CD</option>
+            </select>
+            <noscript><button type="submit" class="btn btn--outline" style="margin-top: var(--space-2);">Ver entrega</button></noscript>
+          </form>
+
           <div class="info-alert">
             <span class="info-alert__icon" aria-hidden="true">i</span>
             <div>
               <p class="info-alert__title">Acuse de Recibo</p>
               <p class="info-alert__text">
-                Estás por confirmar la entrega de <strong>30 Sillas Escolares</strong> enviada mediante el <strong>Camión #204</strong>. Para mantener la transparencia del sistema, por favor adjunta fotografías de los bienes recibidos.
+                Estás por confirmar la entrega de <strong th:text="${entrega.descripcionCarga()}">30 Sillas Escolares</strong>
+                enviada mediante el <strong th:text="|Camión ${entrega.patenteCamion()}|">Camión #204</strong>. Para mantener la transparencia del sistema, por favor adjunta fotografías de los bienes recibidos.
               </p>
             </div>
           </div>
 
-          <div class="form-group">
-            <label for="evidencia-input" class="form-label">Evidencia Fotográfica (Obligatorio)</label>
+          <form th:action="@{/entidad/confirmar-entrega/{id}(id=${entrega.id()})}" method="post" enctype="multipart/form-data">
+            <div class="form-group">
+              <label for="evidencia-input" class="form-label">Evidencia Fotográfica (Obligatorio)</label>
 
-            <div class="dropzone" id="dropzone">
-              <label for="evidencia-input" class="dropzone__inner">
-                <span class="dropzone__icon" aria-hidden="true">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                    <path d="M7 18a4.5 4.5 0 0 1-.6-8.96A5.5 5.5 0 0 1 17.4 8.1 4 4 0 0 1 17 16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-                    <path d="M12 11v7M9 14l3-3 3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </span>
-                <p class="dropzone__text">Haz clic o arrastra imágenes aquí</p>
-                <p class="dropzone__hint">Soporta JPG, PNG (Max 5MB)</p>
-              </label>
-              <input
-                type="file"
-                id="evidencia-input"
-                name="evidencia"
-                accept="image/png, image/jpeg"
-                multiple
-                class="sr-only"
-              />
+              <div class="dropzone" id="dropzone">
+                <label for="evidencia-input" class="dropzone__inner">
+                  <span class="dropzone__icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                      <path d="M7 18a4.5 4.5 0 0 1-.6-8.96A5.5 5.5 0 0 1 17.4 8.1 4 4 0 0 1 17 16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                      <path d="M12 11v7M9 14l3-3 3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  <p class="dropzone__text">Haz clic o arrastra imágenes aquí</p>
+                  <p class="dropzone__hint">Soporta JPG, PNG (Max 5MB)</p>
+                </label>
+                <input
+                  type="file"
+                  id="evidencia-input"
+                  name="evidencia"
+                  accept="image/png, image/jpeg"
+                  multiple
+                  required
+                  class="sr-only"
+                />
+              </div>
+
+              <ul class="dropzone__file-list" id="dropzone-file-list" aria-live="polite"></ul>
             </div>
 
-            <ul class="dropzone__file-list" id="dropzone-file-list" aria-live="polite"></ul>
-          </div>
+            <hr class="entity-card__divider" />
 
-          <hr class="entity-card__divider" />
+            <div style="display: flex; gap: var(--space-3); flex-wrap: wrap;">
+              <button type="submit" class="btn btn--solid-green" id="confirmar-recepcion-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 12l5 5L20 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Confirmar Recepción Final
+              </button>
+              <button type="button" class="btn btn--outline" id="marcar-no-recibida-btn" aria-expanded="false" aria-controls="motivo-no-recibida-panel">
+                Marcar como No Recibida
+              </button>
+            </div>
+          </form>
 
-          <div style="display: flex; gap: var(--space-3); flex-wrap: wrap;">
-            <button type="button" class="btn btn--solid-green" id="confirmar-recepcion-btn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M4 12l5 5L20 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              Confirmar Recepción Final
-            </button>
-            <button type="button" class="btn btn--outline" id="marcar-no-recibida-btn" aria-expanded="false" aria-controls="motivo-no-recibida-panel">
-              Marcar como No Recibida
-            </button>
-          </div>
-
-          <div class="form-subpanel" id="motivo-no-recibida-panel" style="margin-top: var(--space-4);">
+          <form class="form-subpanel" id="motivo-no-recibida-panel" style="margin-top: var(--space-4);"
+                th:action="@{/entidad/confirmar-entrega/{id}/no-recibida(id=${entrega.id()})}" method="post">
             <hr class="entity-card__divider" />
             <div class="form-group">
               <label for="motivo-no-recibida" class="form-label">Motivo por el que no se recibió la donación</label>
               <textarea
                 id="motivo-no-recibida"
-                name="motivo-no-recibida"
+                name="motivo"
                 class="form-input"
                 rows="3"
                 placeholder="Ej: El camión llegó fuera del horario acordado y no había personal para recibir la carga."
+                required
               ></textarea>
             </div>
             <button type="submit" class="btn btn--outline" id="confirmar-no-recibida-btn" style="border-color: #DC2626; color: #DC2626;">
               Confirmar No Recibida
             </button>
-          </div>
+          </form>
         </div>
       </main>
     </div>
   </div>
-
-  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
-
-  <script>
-    function mostrarNotificacion(mensaje) {
-      var contenedor = document.getElementById('toast-container');
-      if (!contenedor) return;
-
-      var toast = document.createElement('div');
-      toast.className = 'toast';
-      toast.setAttribute('role', 'status');
-      toast.innerHTML =
-        '<svg class="toast__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
-        '<path d="M6 9a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' +
-        '<path d="M10 19a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
-        '</svg>' +
-        '<p class="toast__text"></p>' +
-        '<button type="button" class="toast__close" aria-label="Cerrar notificación">' +
-        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
-        '</button>';
-      toast.querySelector('.toast__text').textContent = mensaje;
-
-      function quitar() {
-        toast.classList.add('toast--leaving');
-        setTimeout(function () { toast.remove(); }, 200);
-      }
-
-      toast.querySelector('.toast__close').addEventListener('click', quitar);
-      contenedor.appendChild(toast);
-      setTimeout(quitar, 5000);
-    }
-  </script>
 
   <script>
     (function () {
@@ -214,23 +223,6 @@
         panel.style.display = abierto ? 'none' : 'block';
         toggleBtn.setAttribute('aria-expanded', String(!abierto));
       });
-    })();
-
-    (function () {
-      var confirmarBtn = document.getElementById('confirmar-recepcion-btn');
-      if (confirmarBtn) {
-        confirmarBtn.addEventListener('click', function () {
-          mostrarNotificacion('Se notificó por email a la donante que su donación fue recibida, y se envió el acuse de recibo a esta entidad.');
-        });
-      }
-
-      var noRecibidaBtn = document.getElementById('confirmar-no-recibida-btn');
-      if (noRecibidaBtn) {
-        noRecibidaBtn.addEventListener('click', function (event) {
-          event.preventDefault();
-          mostrarNotificacion('Se notificó por email al equipo de logística que la entrega no fue recibida.');
-        });
-      }
     })();
   </script>
 
