@@ -22,7 +22,7 @@ public class Usuario {
     private String mail;
 
     @Setter
-    @Column(name = "hashPassword",nullable = false)
+    @Column(name = "hash_password",nullable = false)
     private String hashPassword;
 
     @Column(name = "rol",nullable = false)
@@ -33,7 +33,7 @@ public class Usuario {
     @Column(name = "activo", nullable = false)
     private boolean activo;
 
-    @Column(name = "fechaCreacion", nullable = false, updatable = false)
+    @Column(name = "fecha_creacion", nullable = false, updatable = false)
     private Instant fechaCreacion;
 
     public Usuario(String mail, String hashPassword, Rol rol) {
