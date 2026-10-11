@@ -2,6 +2,7 @@ package ar.edu.utn.frba.ddsi.incentivos.controllers;
 
 import ar.edu.utn.frba.ddsi.incentivos.dtos.CrearDonacionRequest;
 import ar.edu.utn.frba.ddsi.incentivos.dtos.DonacionReponse;
+import ar.edu.utn.frba.ddsi.incentivos.dtos.PerfilIncentivoDTO;
 import ar.edu.utn.frba.ddsi.incentivos.models.donantes.Donante;
 import ar.edu.utn.frba.ddsi.incentivos.models.donantes.Insignia;
 import ar.edu.utn.frba.ddsi.incentivos.repositories.DonanteRepository;
@@ -38,5 +39,9 @@ public class IncentivosController {
     public Donante getDonante(@PathVariable Long id) {
         return donanteRepository.buscarPorId(id)
                 .orElseThrow(() -> new RuntimeException("Donante no encontrado"));
+    }
+    @GetMapping("incentives-service/donantes/{id}/perfil")
+    public PerfilIncentivoDTO getPerfilDonante(@PathVariable Long id) {
+        return incentivosService.obtenerPerfilParaFrontend(id);
     }
 }

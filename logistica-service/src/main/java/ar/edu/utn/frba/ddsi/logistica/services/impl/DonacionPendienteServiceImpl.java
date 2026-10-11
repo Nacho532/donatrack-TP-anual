@@ -40,4 +40,9 @@ public class DonacionPendienteServiceImpl implements DonacionPendienteService {
     public List<DonacionAEntregar> obtenerPorRevisionManual(boolean requiereRevisionManual) {
         return donacionPendienteRepository.findByRequiereRevisionManual(requiereRevisionManual);
     }
+
+    @Override
+    public List<DonacionAEntregar> obtenerPendientesDeEntidad(Long entidadId) {
+        return donacionPendienteRepository.findByEntidad(entidadId);
+    }
 }

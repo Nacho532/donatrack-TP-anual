@@ -1,189 +1,45 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mapa de Impacto — DonaTrack</title>
-  <meta name="description" content="Explorá visualmente hacia dónde han llegado las donaciones gestionadas por la comunidad de UTN Solidaria." />
-  <link rel="stylesheet" href="styles.css" />
+  <meta name="description" content="Explorá visualmente hacia dónde llegaron las donaciones gestionadas por la comunidad de UTN Solidaria." />
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body>
 
-  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+<a href="#main-content" class="skip-link">Saltar al contenido principal</a>
 
-  <!-- Header -->
-  <header class="site-header">
-    <div class="site-header__inner">
-      <a href="index.html" class="brand" aria-label="DonaTrack, ir al inicio">
-        <svg class="brand__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M12 21s-7.5-4.6-10-9.1C0.4 8.6 1.8 4.8 5.4 4.1 7.7 3.6 9.9 4.6 12 7c2.1-2.4 4.3-3.4 6.6-2.9 3.6 0.7 5 4.5 3.4 7.8C19.5 16.4 12 21 12 21z" fill="#5B4FE9"/>
-        </svg>
-        DonaTrack
-      </a>
+<header th:replace="~{fragments/publico :: header('impacto')}"></header>
 
-      <nav class="main-nav" aria-label="Navegación principal">
-        <ul class="main-nav__list">
-          <li><a class="main-nav__link" href="index.html">Inicio</a></li>
-          <li><a class="main-nav__link" href="mapa-impacto.html" aria-current="page">Impacto</a></li>
-          <li><a class="main-nav__link" href="registrarse.html">Registrarse</a></li>
-          <li><a class="main-nav__link" href="iniciar-sesion.html">Iniciar Sesión</a></li>
-        </ul>
-      </nav>
+<main id="main-content">
+  <div class="page-intro">
+    <h1 class="page-intro__title">Mapa de Impacto</h1>
+    <p class="page-intro__desc">
+      Explorá hacia dónde llegaron las donaciones gestionadas por la comunidad de UTN Solidaria.
+      Tocá un marcador para ver qué recibió cada entidad.
+    </p>
+  </div>
+
+  <div class="info-alert" id="sin-entregas" hidden>
+    <span class="info-alert__icon" aria-hidden="true">i</span>
+    <div>
+      <p class="info-alert__title">Todavía no hay entregas para mostrar</p>
+      <p class="info-alert__text">Cuando las entidades confirmen la recepción de donaciones, van a aparecer en este mapa.</p>
     </div>
-  </header>
+  </div>
 
-  <main id="main-content">
-    <div class="page-intro">
-      <h1 class="page-intro__title">Mapa de Impacto en Tiempo Real</h1>
-      <p class="page-intro__desc">
-        Explorá visualmente hacia dónde han llegado las donaciones gestionadas por la comunidad de UTN Solidaria.
-      </p>
-    </div>
+  <section class="map-section" aria-label="Mapa interactivo de donaciones entregadas">
+    <div id="mapa" style="height: 520px; border-radius: 12px;"
+         th:data-url="@{/mapa-impacto/datos}"></div>
+  </section>
+</main>
 
-    <section class="map-section" aria-label="Mapa interactivo de donaciones entregadas">
-      <div class="map-wrapper">
-        <span class="sr-only">Mapa estilizado de la zona de cobertura en Argentina, utilizado como base visual para ubicar las entregas de donaciones.</span>
-        <svg
-          class="map-wrapper__image"
-          viewBox="0 0 1000 500"
-          preserveAspectRatio="xMidYMid slice"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <rect width="1000" height="500" fill="#EAE7E1"/>
-          <path d="M760 0 L1000 0 L1000 500 L820 500 L760 250 Z" fill="#A9D6F5"/>
-          <text x="878" y="118" font-family="Arial, sans-serif" font-size="15" fill="#4A6B85" opacity="0.85">Océano</text>
-          <text x="873" y="138" font-family="Arial, sans-serif" font-size="15" fill="#4A6B85" opacity="0.85">Atlántico</text>
-          <defs>
-            <pattern id="calles" width="36" height="36" patternUnits="userSpaceOnUse">
-              <path d="M36 0 L0 0 0 36" fill="none" stroke="#FFFFFF" stroke-width="2"/>
-            </pattern>
-          </defs>
-          <rect x="0" y="0" width="760" height="500" fill="url(#calles)" opacity="0.7"/>
-          <rect x="90" y="70" width="120" height="90" rx="10" fill="#C9E4CA"/>
-          <rect x="330" y="330" width="110" height="90" rx="10" fill="#C9E4CA"/>
-          <rect x="560" y="90" width="100" height="70" rx="10" fill="#C9E4CA"/>
-          <rect x="370" y="0" width="16" height="500" fill="#FBD98B"/>
-          <text x="60" y="460" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#374151">ARGENTINA</text>
-        </svg>
+<footer th:replace="~{fragments/publico :: footer('')}"></footer>
 
-        <!-- Controles de zoom: mockup visual (funcionalidad real en Entrega 5) -->
-        <div class="map-zoom" role="group" aria-label="Controles de zoom del mapa">
-          <button type="button" class="map-zoom__btn" aria-label="Acercar mapa">+</button>
-          <button type="button" class="map-zoom__btn" aria-label="Alejar mapa">−</button>
-        </div>
-
-        <!-- Pin con popup abierto por defecto: Comedor Los Pibes -->
-        <details class="map-pin map-pin--primary" style="top: 45%; left: 27%;" open>
-          <summary class="map-pin__marker" aria-label="Ver detalle de entrega: Comedor Los Pibes">
-            <span class="map-pin__dot" aria-hidden="true"></span>
-          </summary>
-          <div class="map-pin__popup" role="dialog" aria-label="Detalle de entrega a Comedor Los Pibes">
-            <div class="map-pin__popup-header">
-              <svg class="map-pin__popup-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M12 21s-7.5-4.6-10-9.1C0.4 8.6 1.8 4.8 5.4 4.1 7.7 3.6 9.9 4.6 12 7c2.1-2.4 4.3-3.4 6.6-2.9 3.6 0.7 5 4.5 3.4 7.8C19.5 16.4 12 21 12 21z" fill="#5B4FE9"/>
-              </svg>
-              <div>
-                <p class="map-pin__popup-title">Comedor Los Pibes</p>
-                <p class="map-pin__popup-location">📍 Avellaneda, Buenos Aires</p>
-              </div>
-            </div>
-
-            <p class="map-pin__popup-subtitle">Última entrega:</p>
-            <ul class="map-pin__popup-list">
-              <li>50 Paquetes de Fideos</li>
-              <li>20 Abrigos de Invierno</li>
-            </ul>
-
-            <span class="map-pin__popup-status">Entregado Hoy a las 14:30hs</span>
-          </div>
-        </details>
-
-        <!-- Pin secundario con su propio popup -->
-        <details class="map-pin" style="top: 52%; left: 47%;">
-          <summary class="map-pin__marker" aria-label="Ver detalle de entrega: Escuela Rural N°10">
-            <span class="map-pin__dot" aria-hidden="true"></span>
-          </summary>
-          <div class="map-pin__popup" role="dialog" aria-label="Detalle de entrega a Escuela Rural N°10">
-            <div class="map-pin__popup-header">
-              <svg class="map-pin__popup-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M12 21s-7.5-4.6-10-9.1C0.4 8.6 1.8 4.8 5.4 4.1 7.7 3.6 9.9 4.6 12 7c2.1-2.4 4.3-3.4 6.6-2.9 3.6 0.7 5 4.5 3.4 7.8C19.5 16.4 12 21 12 21z" fill="#5B4FE9"/>
-              </svg>
-              <div>
-                <p class="map-pin__popup-title">Escuela Rural N°10</p>
-                <p class="map-pin__popup-location">📍 Córdoba, Argentina</p>
-              </div>
-            </div>
-
-            <p class="map-pin__popup-subtitle">Última entrega:</p>
-            <ul class="map-pin__popup-list">
-              <li>5 Aulas equipadas</li>
-              <li>30 Sillas escolares</li>
-            </ul>
-
-            <span class="map-pin__popup-status">Entregado ayer a las 09:15hs</span>
-          </div>
-        </details>
-
-        <!-- Pines decorativos: representan actividad general de la red, sin popup de detalle -->
-        <details class="map-pin map-pin--small map-pin--green" style="top: 30%; left: 22%;">
-          <summary class="map-pin__marker" aria-label="Ver detalle de entrega en Rosario, Santa Fe">
-            <span class="map-pin__dot" aria-hidden="true"></span>
-          </summary>
-          <div class="map-pin__popup" role="dialog" aria-label="Detalle de entrega en Rosario">
-            <p class="map-pin__popup-title">Merendero El Sol</p>
-            <p class="map-pin__popup-location">📍 Rosario, Santa Fe</p>
-            <span class="map-pin__popup-status">Entregado hace 2 días</span>
-          </div>
-        </details>
-
-        <details class="map-pin map-pin--small" style="top: 60%; left: 30%;">
-          <summary class="map-pin__marker" aria-label="Ver detalle de entrega en La Plata, Buenos Aires">
-            <span class="map-pin__dot" aria-hidden="true"></span>
-          </summary>
-          <div class="map-pin__popup" role="dialog" aria-label="Detalle de entrega en La Plata">
-            <p class="map-pin__popup-title">Hogar San José</p>
-            <p class="map-pin__popup-location">📍 La Plata, Buenos Aires</p>
-            <span class="map-pin__popup-status">Entregado hace 3 días</span>
-          </div>
-        </details>
-
-        <details class="map-pin map-pin--small" style="top: 38%; left: 58%;">
-          <summary class="map-pin__marker" aria-label="Ver detalle de entrega en Mar del Plata, Buenos Aires">
-            <span class="map-pin__dot" aria-hidden="true"></span>
-          </summary>
-          <div class="map-pin__popup" role="dialog" aria-label="Detalle de entrega en Mar del Plata">
-            <p class="map-pin__popup-title">Centro Comunitario Sur</p>
-            <p class="map-pin__popup-location">📍 Mar del Plata, Buenos Aires</p>
-            <span class="map-pin__popup-status">Entregado hace 1 semana</span>
-          </div>
-        </details>
-
-        <details class="map-pin map-pin--small" style="top: 20%; left: 40%;">
-          <summary class="map-pin__marker" aria-label="Ver detalle de entrega en Córdoba Capital">
-            <span class="map-pin__dot" aria-hidden="true"></span>
-          </summary>
-          <div class="map-pin__popup" role="dialog" aria-label="Detalle de entrega en Córdoba">
-            <p class="map-pin__popup-title">Merendero San Cayetano</p>
-            <p class="map-pin__popup-location">📍 Córdoba Capital, Córdoba</p>
-            <span class="map-pin__popup-status">Entregado hace 5 días</span>
-          </div>
-        </details>
-      </div>
-    </section>
-  </main>
-
-  <!-- Footer -->
-  <footer class="site-footer">
-    <nav aria-label="Enlaces de pie de página">
-      <ul class="footer-nav">
-        <li><a class="footer-nav__link" href="fotos-donaciones.html">Fotos de Donaciones (Público)</a></li>
-        <li><a class="footer-nav__link" href="registrarse.html">Registro / Inicio de Sesión</a></li>
-        <li><a class="footer-nav__link" href="legal.html">Información Legal y de Privacidad</a></li>
-      </ul>
-    </nav>
-    <p class="site-footer__copy">© 2026 DonaTrack - UTN Solidaria. Todos los derechos reservados.</p>
-  </footer>
-
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script th:src="@{/js/mapa-impacto.js}"></script>
 </body>
 </html>

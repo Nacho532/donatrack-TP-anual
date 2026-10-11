@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.logistica.repositories.impl;
 
+import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.EstadoRuta;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
@@ -48,5 +49,20 @@ public class RutaRepositoryImpl implements RutaRepository {
         return datastore.find(Ruta.class)
                 .filter(Filters.eq("estado", estado))
                 .iterator().toList();
+    }
+
+    @Override
+    public List<Ruta> findIniciadasConEntregas(List<Entrega> entregas) {
+        return datastore.find(Ruta.class)
+                .filter(Filters.eq("estado", EstadoRuta.INICIADA),
+                        Filters.in("entregas", entregas))
+                .iterator().toList();
+    }
+
+    @Override
+    public boolean existeConCamion(Camion camion) {
+        return datastore.find(Ruta.class)
+                .filter(Filters.eq("camion", camion))
+                .first() != null;
     }
 }

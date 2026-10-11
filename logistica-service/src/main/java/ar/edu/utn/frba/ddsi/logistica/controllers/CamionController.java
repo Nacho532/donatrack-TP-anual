@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.logistica.controllers;
 
 import ar.edu.utn.frba.ddsi.logistica.dto.ActualizarUbicacionRequest;
+import ar.edu.utn.frba.ddsi.logistica.exception.UbicacionInvalidaException;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.EstadoCamion;
 import ar.edu.utn.frba.ddsi.logistica.services.CamionService;
@@ -64,16 +65,23 @@ public class CamionController {
             return ResponseEntity.noContent().build();
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
         }
     }
 
     @PostMapping("/{id}/ubicaciones")
     public ResponseEntity<?> actualizarUbicacion(@PathVariable String id, @RequestBody ActualizarUbicacionRequest request) {
         try {
-            Camion camion = camionService.actualizarUbicacion(new ObjectId(id), request.latitud(), request.longitud(), request.velocidad());
+            Camion camion = camionService.actualizarUbicacion(new ObjectId(id),
+                    request.latitud(), request.longitud(), request.velocidad());
             return ResponseEntity.ok(camion);
+        } catch (UbicacionInvalidaException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
         }
     }
 }

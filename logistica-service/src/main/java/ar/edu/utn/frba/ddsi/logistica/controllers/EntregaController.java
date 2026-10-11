@@ -1,7 +1,9 @@
 package ar.edu.utn.frba.ddsi.logistica.controllers;
 
 import ar.edu.utn.frba.ddsi.logistica.dto.ActualizarEstadoEntregaRequest;
+import ar.edu.utn.frba.ddsi.logistica.dto.EntregaDTO;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.EstadoEntrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Foto;
 import ar.edu.utn.frba.ddsi.logistica.services.EntregaService;
 import org.bson.types.ObjectId;
@@ -59,5 +61,32 @@ public class EntregaController {
 
     private String usuarioODefault(String usuarioResponsable) {
         return (usuarioResponsable == null || usuarioResponsable.isBlank()) ? "Entidad Beneficiaria" : usuarioResponsable;
+    }
+    @GetMapping("/entidades/{id}")
+    public ResponseEntity<List<EntregaDTO>> obtenerEntregasDeEntidad(
+            @PathVariable Long id,
+            @RequestParam(required = false) String estado) {
+        try {
+            List<Entrega> entregas = entregaService.obtenerPorEntidad(id, aEstado(estado));
+            return ResponseEntity.ok(entregas.stream().map(EntregaDTO::new).toList());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @GetMapping
+    public ResponseEntity<List<EntregaDTO>> obtenerTodasFiltradas(
+            @RequestParam(required = false) String estado,
+            @RequestParam(required = false) Boolean conFotos) {
+        try {
+            List<Entrega> entregas = entregaService.obtenerFiltradas(aEstado(estado), conFotos);
+            return ResponseEntity.ok(entregas.stream().map(EntregaDTO::new).toList());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    private EstadoEntrega aEstado(String estado) {
+        return estado == null ? null : EstadoEntrega.valueOf(estado.toUpperCase());
     }
 }

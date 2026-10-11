@@ -69,4 +69,15 @@ public class EntidadClientService {
                 .body(new ParameterizedTypeReference<List<SubcategoriaDTO>>() {});
         return subcategorias != null ? subcategorias : Collections.emptyList();
     }
+    public List<EntidadBeneficiariaDTO> obtenerTodasLasEntidades() {
+        try {
+            return restClient.get()
+                    .uri("/entidades-beneficiarias")
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<EntidadBeneficiariaDTO>>() {});
+        } catch (RestClientException e) {
+            System.err.println("Error al obtener entidades: " + e.getMessage());
+            return Collections.emptyList();
+        }
+    }
 }

@@ -67,6 +67,9 @@ public class Ruta {
     }
 
     public void finalizar() {
+        if (this.estado != EstadoRuta.INICIADA) {
+            throw new IllegalStateException("La ruta " + id + " no puede finalizarse porque su estado es " + estado);
+        }
         this.estado = EstadoRuta.FINALIZADA;
         this.camion.finalizarViaje();
     }
@@ -75,10 +78,10 @@ public class Ruta {
         if (entregas.isEmpty()) {
             return 0.0;
         }
-        long entregadas = entregas.stream()
-                .filter(e -> e.getEstado() == EstadoEntrega.ENTREGADA)
+        long visitadas  = entregas.stream()
+                .filter(e -> e.getEstado() != EstadoEntrega.EN_TRASLADO && e.getEstado() != EstadoEntrega.PENDIENTE)
                 .count();
-        return (double) entregadas / entregas.size();
+        return (double) visitadas  / entregas.size();
     }
     @JsonProperty("id")
     public String getIdAsString() {

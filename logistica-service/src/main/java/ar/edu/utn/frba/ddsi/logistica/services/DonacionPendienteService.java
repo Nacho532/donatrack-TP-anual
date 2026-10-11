@@ -9,4 +9,5 @@ public interface DonacionPendienteService {
     void recibirDonacionAsignada(LogisticaDonacionRequest request);
     List<DonacionAEntregar> obtenerPendientes();
     List<DonacionAEntregar> obtenerPorRevisionManual(boolean requiereRevisionManual);
+    List<DonacionAEntregar> obtenerPendientesDeEntidad(Long entidadId);
 }

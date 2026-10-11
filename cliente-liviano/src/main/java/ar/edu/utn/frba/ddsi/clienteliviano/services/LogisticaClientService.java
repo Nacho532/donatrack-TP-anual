@@ -1,11 +1,6 @@
 package ar.edu.utn.frba.ddsi.clienteliviano.services;
 
-import ar.edu.utn.frba.ddsi.clienteliviano.dto.ActualizarEstadoEntregaRequest;
-import ar.edu.utn.frba.ddsi.clienteliviano.dto.CamionEnRutaDTO;
-import ar.edu.utn.frba.ddsi.clienteliviano.dto.DonacionAEntregarDTO;
-import ar.edu.utn.frba.ddsi.clienteliviano.dto.EntregaDTO;
-import ar.edu.utn.frba.ddsi.clienteliviano.dto.FotoDTO;
-import ar.edu.utn.frba.ddsi.clienteliviano.dto.RutaDTO;
+import ar.edu.utn.frba.ddsi.clienteliviano.dto.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
@@ -21,7 +16,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// logistica-service no tiene endpoints "por entidad": se traen rutas/pendientes y se filtra acá
+
 @Service
 public class LogisticaClientService {
 
@@ -34,55 +29,58 @@ public class LogisticaClientService {
     }
 
     public List<EntregaDTO> obtenerEntregasDeEntidad(Long entidadId) {
-        return obtenerRutas(null).stream()
-                .flatMap(r -> entregasDe(r).stream())
-                .filter(e -> entidadId.equals(e.entidadBeneficiariaId()))
-                .toList();
+        try {
+            return restClient.get()
+                    .uri("/entregas/entidades/{id}", entidadId)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<EntregaDTO>>() {});
+        } catch (RestClientException e) {
+            return Collections.emptyList();
+        }
     }
-
     public List<EntregaDTO> obtenerEntregasEnTraslado(Long entidadId) {
-        return obtenerEntregasDeEntidad(entidadId).stream()
-                .filter(EntregaDTO::estaEnTraslado)
-                .toList();
+        try {
+            return restClient.get()
+                    .uri("/entregas/entidades/{id}?estado=EN_TRASLADO", entidadId)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<EntregaDTO>>() {});
+        } catch (RestClientException e) {
+            return Collections.emptyList();
+        }
     }
-
-    // Donaciones asignadas a la entidad que todavía esperan en el depósito.
-    // Logística no borra la pendiente al planificarla, así que se descartan las que ya tienen entrega.
-    public List<DonacionAEntregarDTO> obtenerPendientesDeEntidad(Long entidadId, List<EntregaDTO> entregasDeEntidad) {
-        Set<Long> donacionesConEntrega = entregasDeEntidad.stream()
-                .map(EntregaDTO::donacion)
-                .filter(Objects::nonNull)
-                .map(DonacionAEntregarDTO::donacionId)
-                .collect(Collectors.toSet());
-
-        return obtenerPendientes().stream()
-                .filter(d -> entidadId.equals(d.entidadBeneficiariaId()))
-                .filter(d -> !donacionesConEntrega.contains(d.donacionId()))
-                .toList();
+    public List<DonacionAEntregarDTO> obtenerPendientesDeEntidad(Long entidadId) {
+        try {
+            return restClient.get()
+                    .uri("/donaciones/entidades/{id}/pendientes", entidadId)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<DonacionAEntregarDTO>>() {});
+        } catch (RestClientException e) {
+            return Collections.emptyList();
+        }
     }
 
     public List<CamionEnRutaDTO> obtenerCamionesEnRutaHacia(Long entidadId) {
-        return obtenerRutas("INICIADA").stream()
-                .flatMap(ruta -> entregasDe(ruta).stream()
-                        .filter(e -> entidadId.equals(e.entidadBeneficiariaId()) && e.estaEnTraslado())
-                        .map(e -> new CamionEnRutaDTO(
-                                ruta.camion() != null ? ruta.camion().patente() : e.patenteCamion(),
-                                e.descripcionCarga(),
-                                paradasAntes(ruta, e),
-                                avancePorcentaje(ruta))))
-                .toList();
+        try {
+            return restClient.get()
+                    .uri("/rutas/entidades/{id}/activas", entidadId)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<CamionEnRutaDTO>>() {});
+        } catch (RestClientException e) {
+            return Collections.emptyList();
+        }
     }
 
     // Entregas confirmadas con evidencia, las más recientes primero
     public List<EntregaDTO> obtenerEntregasConFotos() {
-        return obtenerRutas(null).stream()
-                .flatMap(r -> entregasDe(r).stream())
-                .filter(e -> "ENTREGADA".equals(e.estado()) && e.tieneFotos())
-                .sorted(Comparator.comparing(EntregaDTO::fechaEntrega,
-                        Comparator.nullsLast(Comparator.<LocalDateTime>reverseOrder())))
-                .toList();
+        try {
+            return restClient.get()
+                    .uri("/entregas?estado=ENTREGADA&conFotos=true")
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<EntregaDTO>>() {});
+        } catch (RestClientException e) {
+            return Collections.emptyList();
+        }
     }
-
     public void confirmarRecepcion(String entregaId, List<FotoDTO> fotos, String usuarioResponsable) {
         actualizarEstadoEntrega(entregaId, new ActualizarEstadoEntregaRequest("ENTREGADA", fotos, null, usuarioResponsable));
     }
@@ -90,7 +88,6 @@ public class LogisticaClientService {
     public void registrarNoRecibida(String entregaId, String motivo, String usuarioResponsable) {
         actualizarEstadoEntrega(entregaId, new ActualizarEstadoEntregaRequest("NO_RECIBIDA", null, motivo, usuarioResponsable));
     }
-
     // Si falla se propaga para que el controller avise al usuario
     private void actualizarEstadoEntrega(String entregaId, ActualizarEstadoEntregaRequest request) {
         restClient.patch()
@@ -100,48 +97,34 @@ public class LogisticaClientService {
                 .toBodilessEntity();
     }
 
-    private List<RutaDTO> obtenerRutas(String estado) {
+    public List<CamionEnRutaDTO> obtenerEntregasActivasDelDonante(Long donanteId) {
         try {
-            List<RutaDTO> rutas = restClient.get()
-                    .uri(uriBuilder -> uriBuilder.path("/rutas")
-                            .queryParamIfPresent("estado", Optional.ofNullable(estado))
-                            .build())
+            return restClient.get()
+                    .uri("/rutas/donantes/{id}/activas", donanteId)
                     .retrieve()
-                    .body(new ParameterizedTypeReference<List<RutaDTO>>() {});
-            return rutas != null ? rutas : Collections.emptyList();
+                    .body(new ParameterizedTypeReference<List<CamionEnRutaDTO>>() {});
         } catch (RestClientException e) {
-            System.err.println("Error al obtener rutas: " + e.getMessage());
             return Collections.emptyList();
         }
     }
-
-    private List<DonacionAEntregarDTO> obtenerPendientes() {
+    public SeguimientoRutaDTO obtenerSeguimiento(String rutaId) {
         try {
-            List<DonacionAEntregarDTO> pendientes = restClient.get()
-                    .uri("/donaciones")
+            return restClient.get()
+                    .uri("/rutas/{id}/seguimiento", rutaId)
                     .retrieve()
-                    .body(new ParameterizedTypeReference<List<DonacionAEntregarDTO>>() {});
-            return pendientes != null ? pendientes : Collections.emptyList();
+                    .body(SeguimientoRutaDTO.class);
         } catch (RestClientException e) {
-            System.err.println("Error al obtener donaciones pendientes: " + e.getMessage());
-            return Collections.emptyList();
+            return null;
         }
     }
-
-    private List<EntregaDTO> entregasDe(RutaDTO ruta) {
-        return ruta.entregas() != null ? ruta.entregas() : Collections.emptyList();
-    }
-
-    private long paradasAntes(RutaDTO ruta, EntregaDTO entrega) {
-        return entregasDe(ruta).stream()
-                .filter(e -> e.estaEnTraslado() && e.orden() < entrega.orden())
-                .count();
-    }
-
-    private int avancePorcentaje(RutaDTO ruta) {
-        List<EntregaDTO> entregas = entregasDe(ruta);
-        if (entregas.isEmpty()) return 0;
-        long entregadas = entregas.stream().filter(e -> "ENTREGADA".equals(e.estado())).count();
-        return (int) Math.round(100.0 * entregadas / entregas.size());
+    public List<EntregaDTO> obtenerEntregasEntregadas() {
+        try {
+            return restClient.get()
+                    .uri("/entregas?estado=ENTREGADA")
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<EntregaDTO>>() {});
+        } catch (RestClientException e) {
+            return Collections.emptyList();
+        }
     }
 }

@@ -12,4 +12,5 @@ public interface DonacionPendienteRepository {
     List<DonacionAEntregar> findByRequiereRevisionManual(boolean requiereRevisionManual);
     Optional<DonacionAEntregar> findByDonacionId(Long donacionId);
     void eliminar(Long donacionId);
+    List<DonacionAEntregar> findByEntidad(Long entidadId);
 }

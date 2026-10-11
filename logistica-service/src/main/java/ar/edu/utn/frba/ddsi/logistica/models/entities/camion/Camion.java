@@ -28,7 +28,7 @@ public class Camion {
     private EstadoCamion estado;
 
     private UbicacionCamion ubicacionActual;
-    private List<UbicacionCamion> historialUbicaciones = new ArrayList<>();
+
 
     public Camion() {}
 
@@ -38,7 +38,6 @@ public class Camion {
         this.altura = altura;
         this.capacidadCarga = capacidadCarga;
         this.estado = EstadoCamion.DISPONIBLE;
-        this.historialUbicaciones = new ArrayList<>();
     }
     @JsonProperty("id")
     public String getIdAsString() {
@@ -58,8 +57,10 @@ public class Camion {
     }
 
     public void actualizarUbicacion(UbicacionCamion nuevaUbicacion) {
+        if (this.estado != EstadoCamion.EN_RUTA) {
+            throw new IllegalStateException("El camión " + patente + " no está en ruta; se ignora el reporte de ubicación.");
+        }
         this.ubicacionActual = nuevaUbicacion;
-        this.historialUbicaciones.add(nuevaUbicacion);
     }
 
 }

@@ -1,6 +1,9 @@
 package ar.edu.utn.frba.ddsi.incentivos.services;
 
 import ar.edu.utn.frba.ddsi.incentivos.dtos.CrearDonacionRequest;
+import ar.edu.utn.frba.ddsi.incentivos.dtos.InsigniaDTO;
+import ar.edu.utn.frba.ddsi.incentivos.dtos.MisionDTO;
+import ar.edu.utn.frba.ddsi.incentivos.dtos.PerfilIncentivoDTO;
 import ar.edu.utn.frba.ddsi.incentivos.models.categorias.Categoria;
 import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.ContextoDonacion;
 import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.Donacion;
@@ -19,6 +22,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -99,4 +103,42 @@ public class IncentivosService {
         }
     }
 
+    public PerfilIncentivoDTO obtenerPerfilParaFrontend(Long id) {
+        Donante donante = donanteRepository.buscarPorId(id)
+                .orElseThrow(() -> new RuntimeException("Donante no encontrado"));
+
+        String nombreCategoria = donante.getCategoriaActual() != null
+                ? donante.getCategoriaActual().getNombre()
+                : "Sin Categoría";
+
+        List<InsigniaDTO> insigniasDTO = donante.getInsignias().stream()
+                .map(insignia -> {
+                    Mision misionDeInsignia = insignia.getMision();
+                    return new InsigniaDTO(
+                            misionDeInsignia.getNombre(),
+                            "",
+                            null
+                    );
+                })
+                .toList();
+
+        List<MisionDTO> misionesDTO = new ArrayList<>();
+        Mision misionActual = donante.getMisionActual();
+
+        if (misionActual != null && !donante.completoTodasLasMisiones()) {
+            double progresoValor = donante.getProgresoActual() != null
+                    ? donante.getProgresoActual().getAcumulado()
+                    : 0.0;
+
+            double objetivoValor = 100.0;
+
+            misionesDTO.add(new MisionDTO(
+                    misionActual.getNombre(),
+                    "",
+                    progresoValor,
+                    objetivoValor
+            ));
+        }
+        return new PerfilIncentivoDTO(nombreCategoria, insigniasDTO, misionesDTO);
+    }
 }

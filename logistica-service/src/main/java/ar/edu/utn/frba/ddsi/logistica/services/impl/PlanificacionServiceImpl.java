@@ -102,24 +102,29 @@ public class PlanificacionServiceImpl implements PlanificacionService {
 
 
             Ruta ruta = new Ruta(camion, depositoOrigen, LocalDate.now().plusDays(1));
+            List<Long> asignadas = new ArrayList<>();
 
             for (StopWebhookDto parada : rutaResultado.stops()) {
                 Long donacionId = Long.valueOf(parada.deliveryCode());
                 DonacionAEntregar donacion = donacionPendienteRepository.findByDonacionId(donacionId).orElse(null);
-
                 if (donacion == null) {
+                    log.warn("Donacion {} ya no esta pendiente, se omite la parada", donacionId);
                     continue;
                 }
 
 
                 Entrega entrega = new Entrega(donacion, donacion.getEntidadBeneficiariaId(), donacion.getDonanteId(), donacion.getDireccionDestino(), parada.stopNumber(), camion.getPatente());
                 ruta.agregarEntrega(entrega);
+                asignadas.add(donacionId);
 
-
-                donacionesServiceClient.marcarListaParaEntregar(donacionId);
             }
-
+            if (asignadas.isEmpty()) {
+                log.warn("Ruta {} sin paradas validas, no se guarda", rutaResultado.assignedRouteId());
+                continue;
+            }
             rutaRepository.save(ruta);
+            asignadas.forEach(donacionPendienteRepository::eliminar);
+            asignadas.forEach(donacionesServiceClient::marcarListaParaEntregar);
         }
 
         payload.data().unassignedDeliveries().forEach(u -> {

@@ -51,4 +51,11 @@ public class DonacionPendienteRepositoryImpl implements DonacionPendienteReposit
     public void eliminar(Long donacionId) {
         datastore.find(DonacionAEntregar.class).filter(Filters.eq("donacionId", donacionId)).delete();
     }
+
+    @Override
+    public List<DonacionAEntregar> findByEntidad(Long entidadId) {
+        return datastore.find(DonacionAEntregar.class)
+                .filter(Filters.eq("entidadBeneficiariaId", entidadId))
+                .iterator().toList();
+    }
 }

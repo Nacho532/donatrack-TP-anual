@@ -52,6 +52,7 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
                 datos.representantes() != null ? new ArrayList<>(datos.representantes()) : new ArrayList<>(),
                 new ArrayList<>()
         );
+        nueva.ubicarEn(datos.latitud(), datos.longitud());
         EntidadBeneficiaria guardada = repository.save(nueva);
         observadoresRegistro.forEach(o -> o.entidadRegistrada(guardada));
         return mapToResponse(guardada);
@@ -69,6 +70,7 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
         if (datos.representantes() != null) {
             existente.getRepresentantes().addAll(datos.representantes());
         }
+        existente.ubicarEn(datos.latitud(), datos.longitud());
         EntidadBeneficiaria guardada = repository.save(existente);
         observadoresRegistro.forEach(o -> o.entidadRegistrada(guardada));
         return mapToResponse(guardada);
@@ -91,6 +93,11 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
             throw new BusinessException("La razón social es obligatoria");
         if (datos.direccion() == null || datos.direccion().isBlank())
             throw new BusinessException("La dirección es obligatoria");
+        if ((datos.latitud() == null) != (datos.longitud() == null))
+            throw new BusinessException("La ubicación debe incluir latitud y longitud");
+        if (datos.latitud() != null && (datos.latitud() < -90 || datos.latitud() > 90
+                || datos.longitud() < -180 || datos.longitud() > 180))
+            throw new BusinessException("La ubicación no es válida");
     }
 
     private EntidadBeneficiariaResponse mapToResponse(EntidadBeneficiaria entidad) {

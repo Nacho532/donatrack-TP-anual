@@ -77,7 +77,9 @@ public class EntidadController {
         List<EntregaDTO> entregas = logisticaClientService.obtenerEntregasDeEntidad(entidadActualId);
 
         model.addAttribute("entregas", entregas);
-        model.addAttribute("pendientes", logisticaClientService.obtenerPendientesDeEntidad(entidadActualId, entregas));
+
+        model.addAttribute("pendientes", logisticaClientService.obtenerPendientesDeEntidad(entidadActualId));
+
         return "entidad/mis-asignaciones";
     }
 

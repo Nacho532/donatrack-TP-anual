@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.logistica.controllers;
 
 import ar.edu.utn.frba.ddsi.logistica.dto.LogisticaDonacionRequest;
+import ar.edu.utn.frba.ddsi.logistica.dto.planificador.DonacionAEntregarDTO;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.pendientes.DonacionAEntregar;
 import ar.edu.utn.frba.ddsi.logistica.services.DonacionPendienteService;
 import org.springframework.http.HttpStatus;
@@ -31,5 +32,12 @@ public class DonacionPendienteController {
             return ResponseEntity.ok(donacionPendienteService.obtenerPorRevisionManual(requiereRevisionManual));
         }
         return ResponseEntity.ok(donacionPendienteService.obtenerPendientes());
+    }
+    @GetMapping("/entidades/{id}/pendientes")
+    public ResponseEntity<List<DonacionAEntregarDTO>> obtenerPendientesDeEntidad(@PathVariable Long id) {
+        List<DonacionAEntregarDTO> dtos = donacionPendienteService.obtenerPendientesDeEntidad(id).stream()
+                .map(DonacionAEntregarDTO::new)
+                .toList();
+        return ResponseEntity.ok(dtos);
     }
 }

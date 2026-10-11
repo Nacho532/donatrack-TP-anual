@@ -8,6 +8,8 @@ public record DatosRecibidosEntidadBeneficiaria(
         String razonSocial,
         String direccion,
         String telefono,
-        List<Representante> representantes
+        List<Representante> representantes,
+        Double latitud,
+        Double longitud
 ) {
 }

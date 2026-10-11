@@ -1,9 +1,13 @@
 package ar.edu.utn.frba.ddsi.logistica.services.impl;
 
+import ar.edu.utn.frba.ddsi.logistica.exception.UbicacionInvalidaException;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.EstadoCamion;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.RegistroUbicacion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.UbicacionCamion;
 import ar.edu.utn.frba.ddsi.logistica.repositories.CamionRepository;
+import ar.edu.utn.frba.ddsi.logistica.repositories.RegistroUbicacionRepository;
+import ar.edu.utn.frba.ddsi.logistica.repositories.RutaRepository;
 import ar.edu.utn.frba.ddsi.logistica.services.CamionService;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
@@ -14,9 +18,13 @@ import java.util.List;
 public class CamionServiceImpl implements CamionService {
 
     private final CamionRepository camionRepository;
+    private final RutaRepository rutaRepository;
+    private final RegistroUbicacionRepository registroUbicacionRepository;
 
-    public CamionServiceImpl(CamionRepository camionRepository) {
+    public CamionServiceImpl(CamionRepository camionRepository, RutaRepository rutaRepository, RegistroUbicacionRepository registroUbicacionRepository) {
         this.camionRepository = camionRepository;
+        this.rutaRepository = rutaRepository;
+        this.registroUbicacionRepository = registroUbicacionRepository;
     }
 
     @Override
@@ -40,19 +48,18 @@ public class CamionServiceImpl implements CamionService {
 
     @Override
     public Camion actualizar(ObjectId id, Camion camionActualizado) {
-        Camion camionExistente = obtenerPorId(id);
-
-        camionExistente.setPatente(camionActualizado.getPatente());
-        camionExistente.setCapacidadVolumen(camionActualizado.getCapacidadVolumen());
-        camionExistente.setAltura(camionActualizado.getAltura());
-        camionExistente.setCapacidadCarga(camionActualizado.getCapacidadCarga());
-
-        return camionRepository.save(camionExistente);
+        obtenerPorId(id);
+        camionRepository.actualizarDatos(id, camionActualizado.getPatente(), camionActualizado.getCapacidadVolumen(),
+                camionActualizado.getAltura(), camionActualizado.getCapacidadCarga());
+        return obtenerPorId(id);
     }
 
     @Override
     public void eliminar(ObjectId id) {
         Camion camion = obtenerPorId(id);
+        if (rutaRepository.existeConCamion(camion)) {
+            throw new IllegalStateException("El camión " + camion.getPatente() + " tiene rutas asociadas y no puede eliminarse.");
+        }
         camionRepository.delete(camion);
     }
 
@@ -62,9 +69,16 @@ public class CamionServiceImpl implements CamionService {
     }
 
     @Override
-    public Camion actualizarUbicacion(ObjectId id, double latitud, double longitud, double velocidad) {
+    public Camion actualizarUbicacion(ObjectId id, Double latitud, Double longitud, Double velocidad) {
+        if (latitud == null || longitud == null || velocidad == null) {
+            throw new UbicacionInvalidaException("El reporte debe incluir latitud, longitud y velocidad.");
+        }
         Camion camion = obtenerPorId(id);
-        camion.actualizarUbicacion(new UbicacionCamion(latitud, longitud, velocidad));
-        return camionRepository.save(camion);
+        UbicacionCamion nueva = new UbicacionCamion(latitud, longitud, velocidad);
+        camion.actualizarUbicacion(nueva);
+
+        camionRepository.actualizarUbicacion(id, nueva);
+        registroUbicacionRepository.guardar(new RegistroUbicacion(id, nueva));
+        return camion;
     }
 }

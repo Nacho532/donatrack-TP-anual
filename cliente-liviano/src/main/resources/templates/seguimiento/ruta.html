@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Seguimiento de entrega — DonaTrack</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>.tracking-truck-icon { font-size: 22px; line-height: 28px; text-align: center; }</style>
+</head>
+<body>
+<main id="main-content" class="dashboard-content" style="max-width: 960px; margin: 0 auto;">
+    <div class="dashboard-page-header">
+        <h1 class="dashboard-page-header__title">Seguimiento de la entrega</h1>
+    </div>
+
+    <div class="info-alert" id="sin-camiones" hidden>
+        <span class="info-alert__icon" aria-hidden="true">i</span>
+        <div>
+            <p class="info-alert__title">Este recorrido no está en curso</p>
+            <p class="info-alert__text">La ruta ya finalizó o el enlace no es válido. Podés ver el estado de tus donaciones desde tu panel.</p>
+        </div>
+    </div>
+
+    <section class="map-section" style="padding: 0;" aria-label="Mapa de seguimiento del camión">
+        <div id="mapa" style="height: 480px; border-radius: 12px;"
+             th:data-url="@{/tracking/datos/rutas/{id}(id=${rutaId})}"
+             data-destino="el destino"></div>
+    </section>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script th:src="@{/js/tracking.js}"></script>
+</body>
+</html>

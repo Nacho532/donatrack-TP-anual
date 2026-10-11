@@ -5,6 +5,7 @@ import ar.edu.utn.frba.ddsi.logistica.dto.eventos.EntregaFallidaEvent;
 import ar.edu.utn.frba.ddsi.logistica.infrastructure.DonacionesServiceClient;
 import ar.edu.utn.frba.ddsi.logistica.infrastructure.LogisticaEventPublisher;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.EstadoEntrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Foto;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.pendientes.DonacionAEntregar;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
@@ -74,6 +75,16 @@ public class EntregaServiceImpl implements EntregaService {
         ));
 
         return entrega;
+    }
+
+    @Override
+    public List<Entrega> obtenerPorEntidad(Long entidadId, EstadoEntrega estado) {
+        return entregaRepository.findByEntidad(entidadId, estado);
+    }
+
+    @Override
+    public List<Entrega> obtenerFiltradas(EstadoEntrega estado, Boolean conFotos) {
+        return entregaRepository.findFiltradas(estado, conFotos);
     }
 
     private record RutaConEntrega(Ruta ruta, Entrega entrega) {}

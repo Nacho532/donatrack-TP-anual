@@ -13,5 +13,5 @@ public interface CamionService {
     Camion actualizar(ObjectId id, Camion camion);
     void eliminar(ObjectId id);
     List<Camion> obtenerPorEstado(EstadoCamion estado);
-    Camion actualizarUbicacion(ObjectId id, double latitud, double longitud, double velocidad);
+    Camion actualizarUbicacion(ObjectId id, Double latitud, Double longitud, Double velocidad);
 }

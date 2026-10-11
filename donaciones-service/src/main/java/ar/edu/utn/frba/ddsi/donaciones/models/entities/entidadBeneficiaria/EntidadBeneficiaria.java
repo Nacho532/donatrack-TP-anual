@@ -38,6 +38,12 @@ public class EntidadBeneficiaria implements Contactable {
     @Column(name = "telefono")
     private String telefono;
 
+    @Column(name = "latitud")
+    private Double latitud;
+
+    @Column(name = "longitud")
+    private Double longitud;
+
     // Value objects propios de la entidad: tabla entidad_representante (FK entidad_beneficiaria_id)
     @ElementCollection
     @CollectionTable(name = "entidad_representante", joinColumns = @JoinColumn(name = "entidad_beneficiaria_id"))
@@ -105,6 +111,10 @@ public class EntidadBeneficiaria implements Contactable {
         return obtenerMediosContacto().stream()
             .filter(m -> m.getMedio() == tipo)
             .collect(Collectors.toList());
+    }
+    public void ubicarEn(Double latitud, Double longitud) {
+        this.latitud = latitud;
+        this.longitud = longitud;
     }
 }
 

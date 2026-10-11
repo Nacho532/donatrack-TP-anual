@@ -1,7 +1,3 @@
 package ar.edu.utn.frba.ddsi.logistica.dto;
 
-public record ActualizarUbicacionRequest(
-        double latitud,
-        double longitud,
-        double velocidad
-) {}
+public record ActualizarUbicacionRequest(Double latitud, Double longitud, Double velocidad) {}

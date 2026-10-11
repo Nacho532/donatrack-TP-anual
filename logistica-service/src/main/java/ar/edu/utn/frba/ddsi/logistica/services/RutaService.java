@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.logistica.services;
 
+import ar.edu.utn.frba.ddsi.logistica.dto.CamionEnRutaDTO;
 import ar.edu.utn.frba.ddsi.logistica.dto.SeguimientoRutaResponse;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.EstadoRuta;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
@@ -14,4 +15,6 @@ public interface RutaService {
     SeguimientoRutaResponse obtenerSeguimiento(ObjectId id);
     Ruta finalizarRuta(ObjectId id);
     List<Ruta> obtenerPorEstado(EstadoRuta estado);
+    List<CamionEnRutaDTO> obtenerActivasDelDonante(Long donanteId);
+    List<CamionEnRutaDTO> obtenerActivasDeEntidad(Long entidadId);
 }

@@ -1,6 +1,8 @@
 package ar.edu.utn.frba.ddsi.logistica.controllers;
 
 import ar.edu.utn.frba.ddsi.logistica.dto.ActualizarEstadoRutaRequest;
+import ar.edu.utn.frba.ddsi.logistica.dto.CamionEnRutaDTO;
+import ar.edu.utn.frba.ddsi.logistica.dto.planificador.RutaResumenDTO;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.EstadoRuta;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
 import ar.edu.utn.frba.ddsi.logistica.services.RutaService;
@@ -19,19 +21,6 @@ public class RutaController {
 
     public RutaController(RutaService rutaService) {
         this.rutaService = rutaService;
-    }
-
-    @GetMapping
-    public ResponseEntity<List<Ruta>> obtenerTodas(@RequestParam(required = false) String estado) {
-        if (estado != null) {
-            try {
-                EstadoRuta estadoRuta = EstadoRuta.valueOf(estado.toUpperCase());
-                return ResponseEntity.ok(rutaService.obtenerPorEstado(estadoRuta));
-            } catch (IllegalArgumentException e) {
-                return ResponseEntity.badRequest().build();
-            }
-        }
-        return ResponseEntity.ok(rutaService.obtenerTodas());
     }
 
     @GetMapping("/{id}")
@@ -74,5 +63,36 @@ public class RutaController {
         } catch (IllegalStateException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
         }
+    }
+    @GetMapping
+    public ResponseEntity<List<RutaResumenDTO>> obtenerRutas(
+            @RequestParam(required = false, name = "estado") String estadoStr) {
+
+        List<Ruta> rutas;
+
+        if (estadoStr != null) {
+            try {
+                EstadoRuta estadoEnum = EstadoRuta.valueOf(estadoStr.toUpperCase());
+                rutas = rutaService.obtenerPorEstado(estadoEnum);
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().build();
+            }
+        } else {
+            rutas = rutaService.obtenerTodas();
+        }
+        List<RutaResumenDTO> rutasDTO = rutas.stream()
+                .map(RutaResumenDTO::new)
+                .toList();
+
+        return ResponseEntity.ok(rutasDTO);
+    }
+    @GetMapping("/donantes/{id}/activas")
+    public ResponseEntity<List<CamionEnRutaDTO>> activasDelDonante(@PathVariable Long id) {
+        return ResponseEntity.ok(rutaService.obtenerActivasDelDonante(id));
+    }
+
+    @GetMapping("/entidades/{id}/activas")
+    public ResponseEntity<List<CamionEnRutaDTO>> activasDeEntidad(@PathVariable Long id) {
+        return ResponseEntity.ok(rutaService.obtenerActivasDeEntidad(id));
     }
 }

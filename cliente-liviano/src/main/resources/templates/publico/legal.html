@@ -1,36 +1,19 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Información Legal y Privacidad — DonaTrack</title>
   <meta name="description" content="Políticas de uso y tratamiento de datos de UTN Solidaria." />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
 </head>
 <body>
 
   <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
 
   <!-- Header -->
-  <header class="site-header">
-    <div class="site-header__inner">
-      <a href="index.html" class="brand" aria-label="DonaTrack, ir al inicio">
-        <svg class="brand__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M12 21s-7.5-4.6-10-9.1C0.4 8.6 1.8 4.8 5.4 4.1 7.7 3.6 9.9 4.6 12 7c2.1-2.4 4.3-3.4 6.6-2.9 3.6 0.7 5 4.5 3.4 7.8C19.5 16.4 12 21 12 21z" fill="#5B4FE9"/>
-        </svg>
-        DonaTrack
-      </a>
+  <header th:replace="~{fragments/publico :: header('inicio')}"></header>
 
-      <nav class="main-nav" aria-label="Navegación principal">
-        <ul class="main-nav__list">
-          <li><a class="main-nav__link" href="index.html">Inicio</a></li>
-          <li><a class="main-nav__link" href="mapa-impacto.html">Impacto</a></li>
-          <li><a class="main-nav__link" href="registrarse.html">Registrarse</a></li>
-          <li><a class="main-nav__link" href="iniciar-sesion.html">Iniciar Sesión</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
 
   <main id="main-content">
     <div class="page-intro">
@@ -91,16 +74,7 @@
   </main>
 
   <!-- Footer -->
-  <footer class="site-footer">
-    <nav aria-label="Enlaces de pie de página">
-      <ul class="footer-nav">
-        <li><a class="footer-nav__link" href="fotos-donaciones.html">Fotos de Donaciones (Público)</a></li>
-        <li><a class="footer-nav__link" href="registrarse.html">Registro / Inicio de Sesión</a></li>
-        <li><a class="footer-nav__link" href="legal.html" aria-current="page">Información Legal y de Privacidad</a></li>
-      </ul>
-    </nav>
-    <p class="site-footer__copy">© 2026 DonaTrack - UTN Solidaria. Todos los derechos reservados.</p>
-  </footer>
+  <footer th:replace="~{fragments/publico :: footer('')}"></footer>
 
 </body>
 </html>

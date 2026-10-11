@@ -4,5 +4,7 @@ public record EntidadBeneficiariaDTO(
         Long id,
         String razonSocial,
         String direccion,
-        String telefono
+        String telefono,
+        Double latitud,
+        Double longitud
 ) {}

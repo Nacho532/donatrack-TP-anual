@@ -1,36 +1,18 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Iniciar Sesión — DonaTrack</title>
   <meta name="description" content="Ingresá a tu panel de control de DonaTrack." />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
 </head>
 <body>
 
   <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
 
   <!-- Header -->
-  <header class="site-header">
-    <div class="site-header__inner">
-      <a href="index.html" class="brand" aria-label="DonaTrack, ir al inicio">
-        <svg class="brand__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M12 21s-7.5-4.6-10-9.1C0.4 8.6 1.8 4.8 5.4 4.1 7.7 3.6 9.9 4.6 12 7c2.1-2.4 4.3-3.4 6.6-2.9 3.6 0.7 5 4.5 3.4 7.8C19.5 16.4 12 21 12 21z" fill="#5B4FE9"/>
-        </svg>
-        DonaTrack
-      </a>
-
-      <nav class="main-nav" aria-label="Navegación principal">
-        <ul class="main-nav__list">
-          <li><a class="main-nav__link" href="index.html">Inicio</a></li>
-          <li><a class="main-nav__link" href="mapa-impacto.html">Impacto</a></li>
-          <li><a class="main-nav__link" href="registrarse.html">Registrarse</a></li>
-          <li><a class="main-nav__link" href="iniciar-sesion.html" aria-current="page">Iniciar Sesión</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+  <header th:replace="~{fragments/publico :: header('login')}"></header>
 
   <main id="main-content">
     <div class="form-page">
@@ -46,60 +28,45 @@
           <p class="form-card__subtitle">Ingresa a tu panel de control</p>
         </div>
 
-        <form novalidate>
+        <div class="info-alert" role="alert" th:if="${mensajeError}">
+          <span class="info-alert__icon" aria-hidden="true">!</span>
+          <div><p class="info-alert__text" th:text="${mensajeError}">Mensaje de error</p></div>
+        </div>
+        <div class="info-alert" role="status" th:if="${mensajeExito}">
+          <span class="info-alert__icon" aria-hidden="true">✓</span>
+          <div><p class="info-alert__text" th:text="${mensajeExito}">Mensaje de éxito</p></div>
+        </div>
+
+        <form th:action="@{/auth/login}" method="post">
           <div class="form-group">
             <label for="login-email" class="form-label">Correo Electrónico</label>
-            <input
-              type="email"
-              id="login-email"
-              name="login-email"
-              class="form-input"
-              placeholder="admin@dona.track"
-              autocomplete="email"
-              required
-              aria-required="true"
-            />
+            <input type="email" id="login-email" name="email" class="form-input"
+                   th:value="${email}" placeholder="nombre@correo.com"
+                   autocomplete="email" required aria-required="true" />
           </div>
 
           <div class="form-group">
-            <div class="form-label-row">
-              <label for="login-password" class="form-label">Contraseña</label>
-              <a href="recuperar-clave.html" class="form-link">¿Olvidaste tu clave?</a>
-            </div>
-            <input
-              type="password"
-              id="login-password"
-              name="login-password"
-              class="form-input"
-              placeholder="••••••••"
-              autocomplete="current-password"
-              required
-              aria-required="true"
-            />
+            <label for="login-password" class="form-label">Contraseña</label>
+            <input type="password" id="login-password" name="password" class="form-input"
+                   placeholder="••••••••" autocomplete="current-password"
+                   required aria-required="true" />
           </div>
 
           <div class="form-checkbox-row">
-            <input type="checkbox" id="mantener-sesion" name="mantener-sesion" class="form-checkbox-row__input" />
+            <input type="checkbox" id="mantener-sesion" name="recordar" value="true" class="form-checkbox-row__input" />
             <label for="mantener-sesion" class="form-checkbox-row__label">Mantener sesión iniciada</label>
           </div>
 
           <button type="submit" class="btn form-submit">Entrar</button>
         </form>
+        <p class="form-card__subtitle" style="margin-top: 1rem; text-align: center;">
+          ¿No tenés cuenta? <a th:href="@{/auth/registro}" class="form-link">Registrate</a>
+        </p>
       </div>
     </div>
   </main>
 
   <!-- Footer -->
-  <footer class="site-footer">
-    <nav aria-label="Enlaces de pie de página">
-      <ul class="footer-nav">
-        <li><a class="footer-nav__link" href="fotos-donaciones.html">Fotos de Donaciones (Público)</a></li>
-        <li><a class="footer-nav__link" href="registrarse.html">Registro / Inicio de Sesión</a></li>
-        <li><a class="footer-nav__link" href="legal.html">Información Legal y de Privacidad</a></li>
-      </ul>
-    </nav>
-    <p class="site-footer__copy">© 2026 DonaTrack - UTN Solidaria. Todos los derechos reservados.</p>
-  </footer>
-
+  <footer th:replace="~{fragments/publico :: footer('')}"></footer>
 </body>
 </html>
