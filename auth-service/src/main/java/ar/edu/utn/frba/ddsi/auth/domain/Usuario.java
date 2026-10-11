@@ -1,29 +1,46 @@
 package ar.edu.utn.frba.ddsi.auth.domain;
 
 import ar.edu.utn.frba.ddsi.auth.enums.Rol;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import jakarta.persistence.*;
+import lombok.*;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
-@AllArgsConstructor
-@NoArgsConstructor
-@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Getter
-@Entity(name = "usuario")
+@Table(name = "usuario")
+@Entity
 public class Usuario {
+
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID uuid;
 
+    @Setter
+    @Column(name = "mail",unique = true,nullable = false)
     private String mail;
-    private String hash_password;
+
+    @Setter
+    @Column(name = "hashPassword",nullable = false)
+    private String hashPassword;
+
+    @Column(name = "rol",nullable = false)
+    @Enumerated(EnumType.STRING)
     private Rol rol;
+
+    @Setter
+    @Column(name = "activo", nullable = false)
     private boolean activo;
-    private LocalDateTime fecha_cracion;
+
+    @Column(name = "fechaCreacion", nullable = false, updatable = false)
+    private Instant fechaCreacion;
+
+    public Usuario(String mail, String hashPassword, Rol rol) {
+        this.mail = mail;
+        this.hashPassword = hashPassword;
+        this.rol = rol;
+        this.activo = true;
+        this.fechaCreacion = Instant.now();
+    }
 }
