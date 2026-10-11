@@ -5,9 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Donaciones — DonaTrack</title>
   <meta name="description" content="Panel de control de donante: consultá y filtrá tus donaciones realizadas." />
-
-  <!-- Actualizado con la ruta de Thymeleaf -->
   <link rel="stylesheet" th:href="@{/css/styles.css}" />
+  <style>
+    .filtro-subcategorias { min-width: 220px; }
+    .filtro-subcategorias select { min-height: 6.5rem; }
+    .filtro-resumen { font-size: .9rem; opacity: .75; margin: 0 0 .75rem; }
+  </style>
 </head>
 <body>
 
@@ -17,7 +20,6 @@
   <!-- Sidebar -->
   <aside class="dashboard-sidebar">
     <div class="dashboard-sidebar__brand">
-      <!-- Ruta al inicio -->
       <a th:href="@{/}" class="brand" aria-label="DonaTrack, ir al inicio">
         <svg class="brand__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <path d="M12 21s-7.5-4.6-10-9.1C0.4 8.6 1.8 4.8 5.4 4.1 7.7 3.6 9.9 4.6 12 7c2.1-2.4 4.3-3.4 6.6-2.9 3.6 0.7 5 4.5 3.4 7.8C19.5 16.4 12 21 12 21z" fill="#5B4FE9"/>
@@ -31,18 +33,17 @@
     <nav aria-label="Menú del donante">
       <ul class="dashboard-nav__list">
         <li>
-          <!-- Ruta a mis-donaciones -->
           <a th:href="@{/donante/mis-donaciones}" class="dashboard-nav__link" aria-current="page">
             <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 8l8-4 8 4-8-4-8-4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M4 8l8-4 8 4-8 4-8-4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
               <path d="M4 8v8l8 4 8-4V8" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
             </svg>
             Donaciones
           </a>
         </li>
         <li>
-          <!-- Ruta a necesidades (ejemplo) -->
-          <a th:href="@{/donante/entidades}" class="dashboard-nav__link">            <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <a th:href="@{/donante/entidades}" class="dashboard-nav__link">
+            <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <rect x="4" y="3" width="10" height="18" stroke="currentColor" stroke-width="1.8"/>
               <path d="M14 21v-6h6v6" stroke="currentColor" stroke-width="1.8"/>
               <path d="M7 7h1M10 7h1M7 11h1M10 11h1M7 15h1M10 15h1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
@@ -51,7 +52,6 @@
           </a>
         </li>
         <li>
-          <!-- Ruta a incentivos -->
           <a th:href="@{/donante/incentivos}" class="dashboard-nav__link">
             <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="9" r="5" stroke="currentColor" stroke-width="1.8"/>
@@ -61,7 +61,6 @@
           </a>
         </li>
         <li>
-          <!-- Ruta a tracking -->
           <a th:href="@{/logistica/tracking}" class="dashboard-nav__link">
             <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <rect x="2" y="8" width="12" height="9" rx="1" stroke="currentColor" stroke-width="1.8"/>
@@ -93,88 +92,108 @@
         <h1 class="page-header-row__title">Mis Donaciones</h1>
       </div>
 
-      <!-- Filtros -->
-      <form class="filter-bar" aria-label="Filtrar donaciones">
+      <!-- Filtros: se envían por GET y quedan en la URL -->
+      <form class="filter-bar" th:action="@{/donante/mis-donaciones}" method="get" aria-label="Filtrar donaciones">
         <div class="filter-group">
           <label for="filtro-estado" class="filter-group__label">Estado</label>
-          <select id="filtro-estado" name="filtro-estado" class="form-select">
-            <option value="asignadas" selected>Asignadas</option>
-            <option value="entregadas">Entregadas</option>
-            <option value="pendientes">Pendientes</option>
-            <option value="todas">Todas</option>
+          <select id="filtro-estado" name="estado" class="form-select">
+            <option th:each="f : ${filtros}"
+                    th:value="${f.name()}"
+                    th:text="${f.etiqueta}"
+                    th:selected="${f == filtroElegido}">Todas</option>
           </select>
         </div>
 
         <div class="filter-group">
           <label for="filtro-categoria" class="filter-group__label">Categoría</label>
-          <select id="filtro-categoria" name="filtro-categoria" class="form-select">
-            <option value="todas" selected>Todas</option>
-            <option value="mobiliario">Mobiliario</option>
-            <option value="alimentos">Alimentos</option>
-            <option value="abrigo">Abrigo</option>
-            <option value="utiles">Útiles Escolares</option>
+          <select id="filtro-categoria" name="categoria" class="form-select">
+            <option value="">Todas</option>
+            <option th:each="c : ${categorias}"
+                    th:value="${c.id()}"
+                    th:text="${c.nombre()}"
+                    th:selected="${c.id() == categoriaElegida}">Mobiliario</option>
           </select>
         </div>
 
-        <button type="submit" class="btn btn--outline">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M3 5h18l-7 8v6l-4-2v-4L3 5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-          </svg>
-          Aplicar Filtros
-        </button>
+        <div class="filter-group filtro-subcategorias">
+          <label for="filtro-subcategorias" class="filter-group__label">Subcategorías (opcional)</label>
+          <select id="filtro-subcategorias" name="subcategoria" class="form-select" multiple>
+            <optgroup th:each="c : ${categorias}" th:label="${c.nombre()}" th:attr="data-categoria=${c.id()}">
+              <option th:each="s : ${c.subcategorias()}"
+                      th:value="${s.id()}"
+                      th:text="${s.nombre()}"
+                      th:selected="${#lists.contains(subcategoriasElegidas, s.id())}">Bancos y sillas</option>
+            </optgroup>
+          </select>
+          <p class="form-hint" style="margin: .25rem 0 0;">Ctrl (o Cmd) + clic para elegir varias.</p>
+        </div>
+
+        <div style="display: flex; gap: .5rem; align-items: flex-end;">
+          <button type="submit" class="btn btn--outline">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 5h18l-7 8v6l-4-2v-4L3 5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+            Aplicar Filtros
+          </button>
+          <a th:href="@{/donante/mis-donaciones}" class="btn btn--outline">Limpiar</a>
+        </div>
       </form>
+
+      <div class="info-alert" role="alert" th:if="${mensajeError}" style="margin-bottom: 1rem;">
+        <span class="info-alert__icon" aria-hidden="true">!</span>
+        <div><p class="info-alert__text" th:text="${mensajeError}">Mensaje de error.</p></div>
+      </div>
+
+      <p class="filtro-resumen" th:if="${mensajeError == null}"
+         th:text="${#lists.size(donaciones) == 1} ? '1 donación' : |${#lists.size(donaciones)} donaciones|">3 donaciones</p>
 
       <!-- Tabla de donaciones -->
       <div class="data-table-card">
         <table class="data-table">
-          <caption class="sr-only">Listado de tus donaciones realizadas, filtrado por estado y categoría</caption>
-
-          <!-- Encabezados actualizados para coincidir con tu DTO -->
+          <caption class="sr-only">Tus donaciones realizadas, filtradas por estado, categoría y subcategoría</caption>
           <thead>
           <tr>
             <th scope="col">ID</th>
             <th scope="col">Subcategoría</th>
-            <th scope="col">Cantidad Total</th>
+            <th scope="col">Cantidad</th>
             <th scope="col">Vencimiento</th>
-            <th scope="col">Bienes Asociados</th>
+            <th scope="col">Bienes</th>
             <th scope="col">Estado</th>
           </tr>
           </thead>
 
           <tbody>
-          <!-- Fila mostrada si la lista viene vacía -->
-          <tr th:if="${#lists.isEmpty(donaciones)}">
-            <td colspan="6" style="text-align: center; padding: 2rem;">Aún no has realizado ninguna donación.</td>
+          <tr th:if="${#lists.isEmpty(donaciones) and mensajeError == null}">
+            <td colspan="6" style="text-align: center; padding: 2rem;">
+              <span th:if="${filtroElegido.name() == 'TODAS' and categoriaElegida == null and #lists.isEmpty(subcategoriasElegidas)}">Aún no realizaste ninguna donación.</span>
+              <span th:unless="${filtroElegido.name() == 'TODAS' and categoriaElegida == null and #lists.isEmpty(subcategoriasElegidas)}">Ninguna donación coincide con los filtros elegidos.</span>
+            </td>
           </tr>
 
-          <!-- Iteración sobre los datos reales del DTO -->
           <tr th:each="donacion : ${donaciones}">
+            <td th:text="|#${donacion.id()}|">#1</td>
 
-            <td th:text="${donacion.id}">1</td>
-
-            <td th:text="${donacion.subcategoriaNombre}">Fideos</td>
-
-            <td th:text="${donacion.cantidadTotal + ' ' + donacion.unidad}">10 KG</td>
-
-            <td th:text="${donacion.fechaVencimiento != null ? donacion.fechaVencimiento : 'Sin vto.'}">2026-12-01</td>
-
-            <!-- Iteración anidada para los bienes físicos que componen la donación -->
             <td>
-              <ul th:if="${not #lists.isEmpty(donacion.bienesAsociados)}" style="margin: 0; padding-left: 1.2rem;">
-                <li th:each="bien : ${donacion.bienesAsociados}"
-                    th:text="${bien.descripcion + ' (' + bien.cantidad + ' ' + bien.unidad + ')'}">
-                  Paquete de Moñitos (5 KG)
-                </li>
+              <span th:text="${donacion.subcategoriaNombre()}">Fideos</span>
+              <span th:if="${donacion.esNuevo() != null}" class="data-table__cell--muted"
+                    th:text="${donacion.esNuevo()} ? '(nuevo)' : '(usado)'">(usado)</span>
+            </td>
+
+            <td th:text="|${donacion.cantidadTotal()} ${donacion.unidad()}|">10 KILOGRAMOS</td>
+
+            <td th:text="${donacion.fechaVencimiento() != null ? #temporals.format(donacion.fechaVencimiento(), 'dd/MM/yyyy') : '-'}">01/12/2026</td>
+
+            <td>
+              <ul th:if="${not #lists.isEmpty(donacion.bienesAsociados())}" style="margin: 0; padding-left: 1.2rem;">
+                <li th:each="bien : ${donacion.bienesAsociados()}"
+                    th:text="|${bien.descripcion} (${bien.cantidad} ${bien.unidad})|">Paquete de Moñitos (5 KG)</li>
               </ul>
-              <span th:if="${#lists.isEmpty(donacion.bienesAsociados)}">-</span>
+              <span th:if="${#lists.isEmpty(donacion.bienesAsociados())}">-</span>
             </td>
 
-            <!-- Estado de la donación -->
             <td>
-              <span th:text="${donacion.estado}">PENDIENTE</span>
-              <span th:if="${donacion.esNuevo}" class="badge new-badge" style="margin-left: 5px; color: green;">¡Nuevo!</span>
+              <span class="status-badge" th:classappend="${donacion.estadoCss()}" th:text="${donacion.estadoLegible()}">En depósito</span>
             </td>
-
           </tr>
           </tbody>
         </table>
@@ -182,5 +201,26 @@
     </main>
   </div>
 </div>
+
+<script>
+  // Al elegir una categoría, la lista de subcategorías muestra solo las de esa categoría
+  (function () {
+    var categoria = document.getElementById('filtro-categoria');
+    var subcategorias = document.getElementById('filtro-subcategorias');
+    if (!categoria || !subcategorias) return;
+
+    function actualizar() {
+      var elegida = categoria.value;
+      Array.prototype.forEach.call(subcategorias.querySelectorAll('optgroup'), function (grupo) {
+        var visible = !elegida || grupo.getAttribute('data-categoria') === elegida;
+        grupo.hidden = !visible;
+        grupo.disabled = !visible;
+      });
+    }
+
+    categoria.addEventListener('change', actualizar);
+    actualizar();
+  })();
+</script>
 </body>
 </html>

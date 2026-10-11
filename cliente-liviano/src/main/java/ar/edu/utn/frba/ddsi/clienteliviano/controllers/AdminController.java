@@ -10,6 +10,6 @@ public class AdminController {
 
     @GetMapping
     public String inicio() {
-        return "redirect:/admin/logistica";
+        return "redirect:/admin/ingreso";
     }
 }

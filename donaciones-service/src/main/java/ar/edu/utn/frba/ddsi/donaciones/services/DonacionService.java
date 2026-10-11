@@ -5,6 +5,7 @@ import ar.edu.utn.frba.ddsi.donaciones.dto.DonacionResumidaDTO;
 import ar.edu.utn.frba.ddsi.donaciones.dto.DonacionesResponse;
 import ar.edu.utn.frba.ddsi.donaciones.dto.PatchDonacionDTO;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,4 +19,7 @@ public interface DonacionService {
     //void marcarEnTraslado(Long donacionId, String linkSeguimiento);
     void marcarEntregada(Long donacionId, String patenteCamion, LocalDateTime fechaEntrega);
     void marcarEntregaFallida(Long donacionId, String motivo);
+    List<DonacionResumidaDTO> obtenerPorEstados(List<EstadoDonacion> estados);
+    DonacionResumidaDTO darDeBaja(Long id, String motivo, String usuarioResponsable);
+    List<DonacionResumidaDTO> buscar(Long donanteId, List<EstadoDonacion> estados, Long categoriaId, List<Long> subcategoriaIds);
 }

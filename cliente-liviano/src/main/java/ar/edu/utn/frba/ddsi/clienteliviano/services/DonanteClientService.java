@@ -1,14 +1,19 @@
 package ar.edu.utn.frba.ddsi.clienteliviano.services;
 
+import ar.edu.utn.frba.ddsi.clienteliviano.dto.DonanteDTO;
 import ar.edu.utn.frba.ddsi.clienteliviano.dto.ImportacionDonantesDTO;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 @Service
 public class DonanteClientService {
@@ -31,5 +36,20 @@ public class DonanteClientService {
                 .body(partes)
                 .retrieve()
                 .body(ImportacionDonantesDTO.class);
+    }
+    public List<DonanteDTO> buscar(String termino) {
+        List<DonanteDTO> resultado = restClient.get()
+                .uri(uri -> uri.path("/donantes/buscar").queryParam("q", termino).build())
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<DonanteDTO>>() {});
+        return resultado != null ? resultado : List.of();
+    }
+
+    public DonanteDTO obtener(Long id) {
+        try {
+            return restClient.get().uri("/donantes/{id}", id).retrieve().body(DonanteDTO.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            return null;
+        }
     }
 }

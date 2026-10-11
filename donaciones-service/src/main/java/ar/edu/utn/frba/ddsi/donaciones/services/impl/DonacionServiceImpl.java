@@ -10,12 +10,15 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDon
 import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorDonaciones;
 import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionSpecs;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonacionService;
 import ar.edu.utn.frba.ddsi.donaciones.services.SegmentadorDonacionesService;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -107,6 +110,43 @@ public class DonacionServiceImpl implements DonacionService {
         d.cambiarEstado(EstadoDonacion.ENTREGA_FALLIDA, motivo, "Servicio de Logística");
 
         donacionRepository.save(d);
+    }
+
+    @Override
+    public List<DonacionResumidaDTO> obtenerPorEstados(List<EstadoDonacion> estados) {
+        return donacionRepository.findByEstadoIn(estados).stream()
+                .map(this::mapToResumidaDTO)
+                .toList();
+    }
+
+    @Override
+    public DonacionResumidaDTO darDeBaja(Long id, String motivo, String usuarioResponsable) {
+        DonacionIndependiente d = donacionRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + id + " no existe."));
+
+        if (d.getEstado() != EstadoDonacion.EN_DEPOSITO) {
+            throw new BusinessException("Solo se pueden dar de baja donaciones en depósito sin asignar. Estado actual: " + d.getEstado() + ".");
+        }
+
+        boolean vencida = d.getFechaVencimiento() != null && d.getFechaVencimiento().isBefore(LocalDate.now());
+        EstadoDonacion nuevoEstado = vencida ? EstadoDonacion.VENCIDA : EstadoDonacion.CANCELADA;
+        String motivoFinal = vencida ? "Fecha de vencimiento superada" : motivo;
+
+        return actualizarParcial(id, new PatchDonacionDTO(
+                null, null, null, null,
+                nuevoEstado, motivoFinal, usuarioResponsable,
+                null, null, null));
+    }
+
+    @Override
+    public List<DonacionResumidaDTO> buscar(Long donanteId, List<EstadoDonacion> estados,
+                                            Long categoriaId, List<Long> subcategoriaIds) {
+        return donacionRepository
+                .findAll(DonacionSpecs.conFiltros(donanteId, estados, categoriaId, subcategoriaIds),
+                        Sort.by(Sort.Direction.DESC, "id"))
+                .stream()
+                .map(this::mapToResumidaDTO)
+                .toList();
     }
 
     @Override

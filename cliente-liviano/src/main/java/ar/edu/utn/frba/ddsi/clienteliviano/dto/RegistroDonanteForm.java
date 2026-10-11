@@ -40,8 +40,14 @@ public class RegistroDonanteForm {
         return "HUMANA".equals(tipoPersona);
     }
 
-    // Devuelve el primer error encontrado, o null si el formulario es válido
     public String validar() {
+        String error = validarDatos();
+        return error != null ? error : validarPassword(password, confirmarPassword);
+    }
+
+
+    // Devuelve el primer error encontrado, o null si el formulario es válido
+    public String validarDatos() {
         if (!"HUMANA".equals(tipoPersona) && !"JURIDICA".equals(tipoPersona)) {
             return "Elegí si te registrás como persona humana o jurídica.";
         }
@@ -65,7 +71,7 @@ public class RegistroDonanteForm {
                 || "WHATSAPP".equals(medioPredeterminado) && vacio(whatsapp)) {
             return "Cargá el medio de contacto que elegiste como predeterminado.";
         }
-        return validarPassword(password, confirmarPassword);
+        return null;
     }
 
     public RegistroDonanteRequest toRequest() {
@@ -83,7 +89,7 @@ public class RegistroDonanteForm {
         return new RegistroDonanteRequest(
                 humana ? nombre.trim() : null,
                 humana ? fechaDeNacimiento : null,
-                documento.trim(),
+                documento.replaceAll("[.\\-\\s]", ""),
                 direccion.trim(),
                 humana ? tipoDocumento : "CUIT",
                 humana ? genero : null,

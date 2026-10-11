@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -197,6 +198,22 @@ public class LogisticaClientService {
                     .uri("/rutas/activas")
                     .retrieve()
                     .body(new ParameterizedTypeReference<List<CamionEnRutaDTO>>() {});
+        } catch (RestClientException e) {
+            return Collections.emptyList();
+        }
+    }
+    public List<EntregaDTO> obtenerEntregasDestacadas(LocalDate desde, int limite) {
+        try {
+            List<EntregaDTO> entregas = restClient.get()
+                    .uri(uri -> uri.path("/entregas")
+                            .queryParam("estado", "ENTREGADA")
+                            .queryParam("conFotos", true)
+                            .queryParam("desde", desde)
+                            .queryParam("limite", limite)
+                            .build())
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<EntregaDTO>>() {});
+            return entregas != null ? entregas : List.of();
         } catch (RestClientException e) {
             return Collections.emptyList();
         }

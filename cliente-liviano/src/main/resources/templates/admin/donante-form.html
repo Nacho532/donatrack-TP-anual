@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nuevo Donante — DonaTrack Admin</title>
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
+  <style>
+    .registro-seccion { border: 0; padding: 0; margin: 0 0 1rem; }
+    .registro-seccion legend { font-weight: 600; margin-bottom: .75rem; }
+    .registro-radios { display: flex; gap: 1.5rem; }
+    .registro-radios label { display: flex; align-items: center; gap: .4rem; }
+  </style>
+</head>
+<body>
+
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+  <div class="dashboard-shell admin-portal">
+    <aside th:replace="~{fragments/admin :: sidebar('ingreso')}"></aside>
+
+    <div class="dashboard-main">
+      <header th:replace="~{fragments/admin :: topbar('Ingreso')}"></header>
+
+      <main id="main-content" class="dashboard-content">
+        <div class="page-breadcrumb">
+          <a th:href="@{/admin/ingreso}" class="page-breadcrumb__back">← Volver</a>
+          <span class="page-breadcrumb__divider" aria-hidden="true">|</span>
+          <h1 class="page-breadcrumb__title">Registrar Nuevo Donante</h1>
+        </div>
+
+        <th:block th:replace="~{fragments/admin :: mensajes}"></th:block>
+
+        <div class="necesidad-form-card">
+          <p class="form-hint-note" style="margin-top: 0;">
+            Al guardar, volvés a Ingreso con este donante elegido para cargar su donación.
+            Sus credenciales de acceso las genera el sistema y se le envían por email.
+          </p>
+
+          <form th:action="@{/admin/donantes}" th:object="${donanteForm}" method="post">
+
+            <fieldset class="registro-seccion">
+              <legend>Tipo de donante</legend>
+              <div class="registro-radios">
+                <label><input type="radio" th:field="*{tipoPersona}" value="HUMANA" data-tipo-persona /> Persona humana</label>
+                <label><input type="radio" th:field="*{tipoPersona}" value="JURIDICA" data-tipo-persona /> Persona jurídica</label>
+              </div>
+            </fieldset>
+
+            <!-- Persona humana -->
+            <fieldset class="registro-seccion" data-solo="HUMANA">
+              <legend>Datos personales</legend>
+              <div class="form-two-col">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="nombre" class="form-label">Nombre y apellido</label>
+                  <input type="text" id="nombre" th:field="*{nombre}" class="form-input" />
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="fechaDeNacimiento" class="form-label">Fecha de nacimiento</label>
+                  <input type="date" id="fechaDeNacimiento" th:field="*{fechaDeNacimiento}" class="form-input" />
+                </div>
+              </div>
+              <div class="form-two-col">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="genero" class="form-label">Género</label>
+                  <select id="genero" th:field="*{genero}" class="form-select">
+                    <option value="">Seleccioná una opción</option>
+                    <option value="FEMENINO">Femenino</option>
+                    <option value="MASCULINO">Masculino</option>
+                    <option value="INDEFINIDO">Prefiere no indicarlo</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="tipoDocumento" class="form-label">Tipo de documento</label>
+                  <select id="tipoDocumento" th:field="*{tipoDocumento}" class="form-select">
+                    <option value="DNI">DNI</option>
+                    <option value="CUIT">CUIT</option>
+                  </select>
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- Persona jurídica -->
+            <fieldset class="registro-seccion" data-solo="JURIDICA">
+              <legend>Datos de la organización</legend>
+              <div class="form-two-col">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="razonSocial" class="form-label">Razón social</label>
+                  <input type="text" id="razonSocial" th:field="*{razonSocial}" class="form-input" />
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="tipoEntidad" class="form-label">Tipo de organización</label>
+                  <select id="tipoEntidad" th:field="*{tipoEntidad}" class="form-select">
+                    <option value="">Seleccioná una opción</option>
+                    <option value="GUBERNAMENTAL">Gubernamental</option>
+                    <option value="ONG">ONG</option>
+                    <option value="EMPRESA">Empresa</option>
+                    <option value="INSTITUCION">Institución</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-two-col">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="rubro" class="form-label">Rubro</label>
+                  <input type="text" id="rubro" th:field="*{rubro}" class="form-input" />
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="representanteNombre" class="form-label">Persona representante</label>
+                  <input type="text" id="representanteNombre" th:field="*{representanteNombre}" class="form-input" />
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- Comunes -->
+            <fieldset class="registro-seccion">
+              <legend>Identificación y contacto</legend>
+              <div class="form-two-col">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="documento" class="form-label">Número de documento o CUIT</label>
+                  <input type="text" id="documento" th:field="*{documento}" class="form-input" inputmode="numeric" required />
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="direccion" class="form-label">Dirección</label>
+                  <input type="text" id="direccion" th:field="*{direccion}" class="form-input" required />
+                </div>
+              </div>
+              <div class="form-two-col">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="email" class="form-label">Correo electrónico</label>
+                  <input type="email" id="email" th:field="*{email}" class="form-input" required />
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="telefono" class="form-label">Teléfono (opcional)</label>
+                  <input type="tel" id="telefono" th:field="*{telefono}" class="form-input" />
+                </div>
+              </div>
+              <div class="form-two-col">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="whatsapp" class="form-label">WhatsApp (opcional)</label>
+                  <input type="tel" id="whatsapp" th:field="*{whatsapp}" class="form-input" />
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="medioPredeterminado" class="form-label">Medio preferido para avisos</label>
+                  <select id="medioPredeterminado" th:field="*{medioPredeterminado}" class="form-select">
+                    <option value="EMAIL">Correo electrónico</option>
+                    <option value="TELEFONO">Teléfono</option>
+                    <option value="WHATSAPP">WhatsApp</option>
+                  </select>
+                </div>
+              </div>
+            </fieldset>
+
+            <hr class="entity-card__divider" />
+
+            <button type="submit" class="btn btn--dark">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 12l5 5L20 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Registrar Donante
+            </button>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // Muestra solo los campos del tipo de persona elegido; la sección oculta se desactiva y no se envía
+    (function () {
+      const radios = document.querySelectorAll('[data-tipo-persona]');
+      if (radios.length === 0) return;
+
+      function actualizar() {
+        const elegido = document.querySelector('[data-tipo-persona]:checked')?.value;
+        document.querySelectorAll('[data-solo]').forEach(seccion => {
+          const visible = seccion.dataset.solo === elegido;
+          seccion.hidden = !visible;
+          seccion.disabled = !visible;
+        });
+      }
+
+      radios.forEach(r => r.addEventListener('change', actualizar));
+      actualizar();
+    })();
+  </script>
+</body>
+</html>

@@ -3,10 +3,7 @@ package ar.edu.utn.frba.ddsi.clienteliviano.controllers;
 import ar.edu.utn.frba.ddsi.clienteliviano.dto.EntidadBeneficiariaDTO;
 import ar.edu.utn.frba.ddsi.clienteliviano.dto.FotoEntregaDTO;
 import ar.edu.utn.frba.ddsi.clienteliviano.dto.MarcadorImpactoDTO;
-import ar.edu.utn.frba.ddsi.clienteliviano.services.DonacionClientService;
-import ar.edu.utn.frba.ddsi.clienteliviano.services.EntidadClientService;
-import ar.edu.utn.frba.ddsi.clienteliviano.services.ImpactoService;
-import ar.edu.utn.frba.ddsi.clienteliviano.services.LogisticaClientService;
+import ar.edu.utn.frba.ddsi.clienteliviano.services.*;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,15 +15,15 @@ import java.util.Map;
 
 @Controller
 public class HomeController {
-    private final DonacionClientService donacionClientService;
+    private final LandingService landingService;
     private final EntidadClientService entidadClientService;
     private final LogisticaClientService logisticaClientService;
     private final ImpactoService impactoService;
     
-    public HomeController(DonacionClientService donacionClientService,
+    public HomeController(LandingService landingService,
                           EntidadClientService entidadClientService,
                           LogisticaClientService logisticaClientService, ImpactoService impactoService) {
-        this.donacionClientService = donacionClientService;
+        this.landingService = landingService;
         this.entidadClientService = entidadClientService;
         this.logisticaClientService = logisticaClientService;
         this.impactoService = impactoService;
@@ -34,7 +31,7 @@ public class HomeController {
 
     @GetMapping("/")
     public String index(Model model){
-        model.addAttribute("donacionesDestacadas", donacionClientService.obtenerDonacionesDestacadas());
+        model.addAttribute("donacionesDestacadas", landingService.obtenerDestacados());
         return "publico/index";
     }
 

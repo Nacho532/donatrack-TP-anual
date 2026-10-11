@@ -8,6 +8,6 @@ public class PublicoController {
 
     @GetMapping("/legal")
     public String legal() {
-        return "legal";
+        return "publico/legal";
     }
 }

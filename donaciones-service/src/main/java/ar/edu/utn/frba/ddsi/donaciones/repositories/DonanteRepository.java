@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.donaciones.repositories;
 
+import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoDocumento;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
@@ -35,4 +36,13 @@ public interface DonanteRepository extends JpaRepository<PersonaDonante, Long> {
     default List<PersonaDonante> findInactivos(int dias) {
         return findByUltimaActividadAnteriorA(LocalDateTime.now().minusDays(dias));
     }
+    List<PersonaDonante> findByDocumento(String documento);
+
+    @Query("""
+        select distinct d from PersonaDonante d
+        join d.mediosDeContacto m
+        where m.medio = :tipo and lower(m.contacto) = lower(:contacto)
+        """)
+    List<PersonaDonante> findByContacto(@Param("tipo") TipoMedioDeContacto tipo,
+                                        @Param("contacto") String contacto);
 }

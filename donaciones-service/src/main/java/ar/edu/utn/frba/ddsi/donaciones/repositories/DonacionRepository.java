@@ -3,15 +3,17 @@ package ar.edu.utn.frba.ddsi.donaciones.repositories;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 @Repository
-public interface DonacionRepository extends JpaRepository<DonacionIndependiente, Long> {
+public interface DonacionRepository extends JpaRepository<DonacionIndependiente, Long>, JpaSpecificationExecutor<DonacionIndependiente> {
 
     List<DonacionIndependiente> findByEstado(EstadoDonacion estado);
 
@@ -29,4 +31,6 @@ public interface DonacionRepository extends JpaRepository<DonacionIndependiente,
     default long countDonacionesEntregadasAEntidadDesde(Long entidadId, LocalDateTime haceUnTrimestre) {
         return countByEstadoYEntidadDesde(EstadoDonacion.ASIGNADA, entidadId, haceUnTrimestre);
     }
+
+    List<DonacionIndependiente> findByEstadoIn(Collection<EstadoDonacion> estados);
 }

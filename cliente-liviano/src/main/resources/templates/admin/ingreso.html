@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ingreso — DonaTrack Admin</title>
+  <meta name="description" content="Registrá el ingreso de donaciones al depósito, asociándolas a la persona donante correspondiente." />
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
+  <style>
+    .resultado-donante { display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+      padding: .75rem 1rem; border: 1px solid #E5E7EB; border-radius: 10px; margin-top: .5rem; }
+    .resultado-donante__meta { font-size: .85rem; opacity: .75; margin: .15rem 0 0; }
+  </style>
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+<div class="dashboard-shell admin-portal">
+  <aside th:replace="~{fragments/admin :: sidebar('ingreso')}"></aside>
+
+  <div class="dashboard-main">
+    <header th:replace="~{fragments/admin :: topbar('Ingreso')}"></header>
+
+    <main id="main-content" class="dashboard-content">
+      <div class="dashboard-page-header">
+        <h1 class="dashboard-page-header__title">Registrar Ingreso en Depósito</h1>
+      </div>
+
+      <th:block th:replace="~{fragments/admin :: mensajes}"></th:block>
+
+      <div class="necesidad-form-card">
+
+        <!-- ===================== 1. IDENTIFICAR DONANTE ===================== -->
+        <div class="form-group" th:if="${donante == null}">
+          <form th:action="@{/admin/ingreso}" method="get">
+            <label for="buscar-donante" class="form-label">Identificar Donante (DNI / CUIT / Email)</label>
+            <div class="search-row">
+              <input type="text" id="buscar-donante" name="q" class="form-input"
+                     th:value="${q}" placeholder="DNI, CUIT o email" required autocomplete="off" />
+              <button type="submit" class="btn btn--dark">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/>
+                  <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                Buscar
+              </button>
+            </div>
+          </form>
+
+          <!-- Resultados -->
+          <th:block th:if="${resultados != null}">
+            <div th:each="r : ${resultados}" class="resultado-donante">
+              <div>
+                <strong th:text="${r.nombre()}">Juan Pérez</strong>
+                <p class="resultado-donante__meta" th:text="|${r.tipoLegible()} · Documento ${r.documento()}|">Persona humana · Documento 30111222</p>
+              </div>
+              <a th:href="@{/admin/ingreso(donante=${r.id()})}" class="btn btn--dark">Elegir</a>
+            </div>
+
+            <div class="info-alert" th:if="${#lists.isEmpty(resultados)}" style="margin-top: .75rem;">
+              <span class="info-alert__icon" aria-hidden="true">i</span>
+              <div>
+                <p class="info-alert__title" th:text="|No hay ningún donante con «${q}»|">No se encontró el donante</p>
+                <p class="info-alert__text">
+                  Revisá el dato o
+                  <a th:href="@{/admin/donantes/nuevo(dato=${q})}" class="form-link">registrá un nuevo donante</a>
+                </p>
+              </div>
+            </div>
+          </th:block>
+        </div>
+
+        <!-- ===================== 2. DONANTE ELEGIDO + BIENES ===================== -->
+        <th:block th:if="${donante != null}">
+          <div class="success-alert">
+            <div class="success-alert__left">
+                <span class="success-alert__icon" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                    <path d="M4 12l5 5L20 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+              <span class="success-alert__text"
+                    th:text="|Donante: ${donante.nombre()} (${donante.tipoLegible()} · ${donante.documento()})|">Donante: Juan Pérez (Humana)</span>
+            </div>
+            <a th:href="@{/admin/ingreso}" class="success-alert__change-link">Cambiar</a>
+          </div>
+
+          <hr class="entity-card__divider" />
+
+          <form th:action="@{/admin/ingreso}" th:object="${ingresoForm}" method="post" id="form-ingreso">
+            <input type="hidden" name="donanteId" th:value="${donante.id()}" />
+
+            <div class="form-group">
+              <label for="descripcionGeneral" class="form-label">Descripción general (opcional)</label>
+              <input type="text" id="descripcionGeneral" th:field="*{descripcionGeneral}" class="form-input"
+                     placeholder="Ej: Donación de la colecta escolar" />
+            </div>
+
+            <h2 style="font-size: var(--fs-lg); color: var(--color-text-dark); margin: 0 0 var(--space-2);">Declaración de Bienes Entregados</h2>
+            <p class="form-hint-note">Agregá cada bien por separado. Si es perecedero, indicá su fecha de vencimiento; si la categoría lo requiere, indicá si es nuevo o usado.</p>
+
+            <!-- Fuente de opciones para el script: todas las subcategorías con su categoría -->
+            <select id="todas-subcategorias" hidden aria-hidden="true">
+              <th:block th:each="c : ${categorias}">
+                <option th:each="s : ${c.subcategorias()}" th:value="${s.id()}" th:text="${s.nombre()}"
+                        th:attr="data-categoria=${c.id()}">Subcategoría</option>
+              </th:block>
+            </select>
+
+            <div class="bienes-list" id="bienes-list">
+              <!-- Filas que vuelven después de un error; si no hay, el script agrega una vacía -->
+              <div class="bien-row" th:each="b, stat : *{bienes}" th:if="${b != null}"
+                   th:attr="data-subcategoria=${b.subcategoriaId}">
+                <div class="form-group">
+                  <label class="sr-only">Categoría del bien</label>
+                  <select class="form-select bien-row__categoria" required>
+                    <option value="">Categoría</option>
+                    <option th:each="c : ${categorias}" th:value="${c.id()}" th:text="${c.nombre()}"
+                            th:attr="data-requiere-estado=${c.requiereEstado()},data-perecedero=${c.esPerecedero()}">Mobiliario</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="sr-only">Subcategoría del bien</label>
+                  <select class="form-select bien-row__subcategoria" data-campo="subcategoriaId" required></select>
+                </div>
+                <div class="form-group">
+                  <label class="sr-only">Descripción (opcional)</label>
+                  <input type="text" class="form-input" data-campo="descripcion" th:value="${b.descripcion}" placeholder="Ej: usadas" />
+                </div>
+                <div class="form-group bien-row__estado-group">
+                  <label class="sr-only">¿Es nuevo o usado?</label>
+                  <select class="form-select bien-row__estado" data-campo="esNuevo">
+                    <option value="true" th:selected="${b.esNuevo == true}">Nuevo</option>
+                    <option value="false" th:selected="${b.esNuevo == false}">Usado</option>
+                  </select>
+                </div>
+                <div class="form-group bien-row__cantidad-group">
+                  <label class="sr-only">Cantidad</label>
+                  <input type="number" min="0.01" step="0.01" class="form-input" data-campo="cantidad"
+                         th:value="${b.cantidad}" placeholder="Cant." required />
+                </div>
+                <div class="form-group bien-row__unidad-group">
+                  <label class="sr-only">Unidad de medida</label>
+                  <select class="form-select" data-campo="unidad">
+                    <option value="UNIDADES" th:selected="${b.unidad == 'UNIDADES'}">Unidades</option>
+                    <option value="KILOGRAMOS" th:selected="${b.unidad == 'KILOGRAMOS'}">Kg</option>
+                    <option value="LITROS" th:selected="${b.unidad == 'LITROS'}">Litros</option>
+                    <option value="METROS" th:selected="${b.unidad == 'METROS'}">Metros</option>
+                  </select>
+                </div>
+                <div class="form-group bien-row__vencimiento-group">
+                  <label class="sr-only">Fecha de vencimiento</label>
+                  <input type="date" class="form-input bien-row__vencimiento" data-campo="fechaVencimiento"
+                         th:value="${b.fechaVencimiento}" />
+                </div>
+                <button type="button" class="bien-row__remove" aria-label="Quitar este bien">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn--add-row" id="agregar-bien-btn">+ Agregar Otro Bien</button>
+
+            <!-- Fila vacía que clona el script -->
+            <template id="bien-row-template">
+              <div class="bien-row">
+                <div class="form-group">
+                  <label class="sr-only">Categoría del bien</label>
+                  <select class="form-select bien-row__categoria" required>
+                    <option value="">Categoría</option>
+                    <option th:each="c : ${categorias}" th:value="${c.id()}" th:text="${c.nombre()}"
+                            th:attr="data-requiere-estado=${c.requiereEstado()},data-perecedero=${c.esPerecedero()}">Mobiliario</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="sr-only">Subcategoría del bien</label>
+                  <select class="form-select bien-row__subcategoria" data-campo="subcategoriaId" required></select>
+                </div>
+                <div class="form-group">
+                  <label class="sr-only">Descripción (opcional)</label>
+                  <input type="text" class="form-input" data-campo="descripcion" placeholder="Ej: usadas" />
+                </div>
+                <div class="form-group bien-row__estado-group">
+                  <label class="sr-only">¿Es nuevo o usado?</label>
+                  <select class="form-select bien-row__estado" data-campo="esNuevo">
+                    <option value="true">Nuevo</option>
+                    <option value="false">Usado</option>
+                  </select>
+                </div>
+                <div class="form-group bien-row__cantidad-group">
+                  <label class="sr-only">Cantidad</label>
+                  <input type="number" min="0.01" step="0.01" class="form-input" data-campo="cantidad" placeholder="Cant." required />
+                </div>
+                <div class="form-group bien-row__unidad-group">
+                  <label class="sr-only">Unidad de medida</label>
+                  <select class="form-select" data-campo="unidad">
+                    <option value="UNIDADES" selected>Unidades</option>
+                    <option value="KILOGRAMOS">Kg</option>
+                    <option value="LITROS">Litros</option>
+                    <option value="METROS">Metros</option>
+                  </select>
+                </div>
+                <div class="form-group bien-row__vencimiento-group">
+                  <label class="sr-only">Fecha de vencimiento</label>
+                  <input type="date" class="form-input bien-row__vencimiento" data-campo="fechaVencimiento" />
+                </div>
+                <button type="button" class="bien-row__remove" aria-label="Quitar este bien">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </button>
+              </div>
+            </template>
+
+            <div style="display: flex; justify-content: flex-end; margin-top: 1rem;">
+              <button type="submit" class="btn btn--solid" id="guardar-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/>
+                  <path d="M3 9h18" stroke="currentColor" stroke-width="1.8"/>
+                  <path d="M8 14h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                Procesar y Guardar en Depósito
+              </button>
+            </div>
+          </form>
+        </th:block>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var form = document.getElementById('form-ingreso');
+    if (!form) return;   // solo existe cuando hay un donante elegido
+
+    var lista = document.getElementById('bienes-list');
+    var plantilla = document.getElementById('bien-row-template');
+    var todasSubcategorias = Array.prototype.slice.call(document.querySelectorAll('#todas-subcategorias option'));
+
+    // Llena el select de subcategorías con las de la categoría elegida
+    function poblarSubcategorias(fila, seleccionada) {
+      var categoria = fila.querySelector('.bien-row__categoria').value;
+      var select = fila.querySelector('.bien-row__subcategoria');
+      select.innerHTML = '';
+      todasSubcategorias
+              .filter(function (o) { return o.getAttribute('data-categoria') === categoria; })
+              .forEach(function (o) {
+                var opcion = document.createElement('option');
+                opcion.value = o.value;
+                opcion.textContent = o.textContent;
+                if (o.value === seleccionada) opcion.selected = true;
+                select.appendChild(opcion);
+              });
+    }
+
+    // Muestra "nuevo/usado" o "vencimiento" según la categoría; los campos ocultos se desactivan y no se envían
+    function actualizarCondicionales(fila) {
+      var opcion = fila.querySelector('.bien-row__categoria').selectedOptions[0];
+      var requiereEstado = opcion && opcion.getAttribute('data-requiere-estado') === 'true';
+      var perecedero = opcion && opcion.getAttribute('data-perecedero') === 'true';
+
+      var estadoGrupo = fila.querySelector('.bien-row__estado-group');
+      estadoGrupo.style.display = requiereEstado ? '' : 'none';
+      estadoGrupo.querySelector('select').disabled = !requiereEstado;
+
+      var vencGrupo = fila.querySelector('.bien-row__vencimiento-group');
+      var vencInput = vencGrupo.querySelector('input');
+      vencGrupo.style.display = perecedero ? '' : 'none';
+      vencInput.disabled = !perecedero;
+      vencInput.required = perecedero;
+    }
+
+    // Si la fila vuelve con una subcategoría elegida, se selecciona su categoría
+    function preseleccionarCategoria(fila) {
+      var subcategoria = fila.getAttribute('data-subcategoria');
+      if (!subcategoria) return;
+      var origen = todasSubcategorias.find(function (o) { return o.value === subcategoria; });
+      if (origen) {
+        fila.querySelector('.bien-row__categoria').value = origen.getAttribute('data-categoria');
+      }
+    }
+
+    function prepararFila(fila) {
+      preseleccionarCategoria(fila);
+      poblarSubcategorias(fila, fila.getAttribute('data-subcategoria'));
+      actualizarCondicionales(fila);
+
+      fila.querySelector('.bien-row__categoria').addEventListener('change', function () {
+        poblarSubcategorias(fila, null);
+        actualizarCondicionales(fila);
+      });
+      fila.querySelector('.bien-row__remove').addEventListener('click', function () {
+        if (lista.children.length > 1) fila.remove();
+      });
+    }
+
+    function agregarFila() {
+      lista.appendChild(plantilla.content.cloneNode(true));
+      prepararFila(lista.lastElementChild);
+    }
+
+    Array.prototype.forEach.call(lista.querySelectorAll('.bien-row'), prepararFila);
+    if (lista.children.length === 0) agregarFila();
+
+    document.getElementById('agregar-bien-btn').addEventListener('click', agregarFila);
+
+    // Antes de enviar, se numeran los campos (bienes[0].cantidad, bienes[1].cantidad, ...)
+    // para que Spring arme la lista sin huecos aunque se hayan quitado filas del medio
+    form.addEventListener('submit', function () {
+      Array.prototype.forEach.call(lista.querySelectorAll('.bien-row'), function (fila, indice) {
+        fila.querySelectorAll('[data-campo]').forEach(function (campo) {
+          campo.name = 'bienes[' + indice + '].' + campo.getAttribute('data-campo');
+        });
+      });
+      document.getElementById('guardar-btn').disabled = true;
+    });
+  })();
+</script>
+</body>
+</html>

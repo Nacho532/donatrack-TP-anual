@@ -10,6 +10,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/donaciones-service/donantes")
 public class DonantesController {
@@ -57,6 +59,10 @@ public class DonantesController {
         }
         ImportacionDonantesResponse reporte = this.donanteImportService.importarDonantes(file);
         return ResponseEntity.ok(reporte);
+    }
+    @GetMapping("/buscar")
+    public List<DonanteResponse> buscar(@RequestParam("q") String termino) {
+        return donantesService.buscar(termino);
     }
 
 }

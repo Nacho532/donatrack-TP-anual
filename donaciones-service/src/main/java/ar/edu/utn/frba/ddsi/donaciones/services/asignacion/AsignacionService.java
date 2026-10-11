@@ -12,6 +12,7 @@ import ar.edu.utn.frba.ddsi.donaciones.repositories.NecesidadRepository;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.PropuestaAsignacionRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
@@ -36,6 +37,7 @@ public class AsignacionService {
         this.donacionRepo = donacionRepo;
         this.observadores = observadores;
     }
+
     public ResultadoAsignacion ejecutar(DonacionIndependiente donacion){
 
         Long subId = donacion.getSubcategoria().getId();
@@ -51,7 +53,6 @@ public class AsignacionService {
                         .filter(lista2::contains)
                         .toList())
                 .orElse(List.of());
-
 
         ResultadoAsignacion resultado = new ResultadoAsignacion(interseccion, rankingsPorAlgoritmo);
         propuestaRepo.guardar(donacion.getId(), resultado);
@@ -75,6 +76,8 @@ public class AsignacionService {
     public ResultadoAsignacion obtenerRankingGuardado(Long donacionId) {
         return propuestaRepo.buscarPorDonacionId(donacionId);
     }
+
+    @Transactional
     public void confirmarAsignacion(Long donacionId, long necesidadId, double volumenM3){
 
         if (volumenM3 <= 0) {
@@ -84,6 +87,14 @@ public class AsignacionService {
 
         DonacionIndependiente donacionFinal = donacionRepo.findById(donacionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la donación especificada."));
+
+        // Solo se asigna lo que está en depósito sin asignar: evita reasignar
+        // una donación ya asignada y que logística la reciba dos veces
+        if (donacionFinal.getEstado() != EstadoDonacion.EN_DEPOSITO) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La donación ya no está en depósito (estado actual: " + donacionFinal.getEstado() + ").");
+        }
+
         Necesidad necesidadFinal = necesidadRepo.findById(necesidadId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la necesidad especificada."));
 
@@ -101,6 +112,7 @@ public class AsignacionService {
         // Notificacion
         observadores.forEach(o -> o.donacionAsignada(donacionFinal, necesidadFinal));
     }
+
     public int procesarLoteDonacionesMasivo(){
         //CUANDO SE PONGA UNA BASE DE DATOS, MODIFICAR PARA QUE TRABAJE CON LOTES.
         List<DonacionIndependiente> donaciones = donacionRepo.findByEstado(EstadoDonacion.EN_DEPOSITO);

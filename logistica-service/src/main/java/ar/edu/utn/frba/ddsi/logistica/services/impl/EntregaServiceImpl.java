@@ -16,6 +16,7 @@ import ar.edu.utn.frba.ddsi.logistica.services.EntregaService;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -83,8 +84,8 @@ public class EntregaServiceImpl implements EntregaService {
     }
 
     @Override
-    public List<Entrega> obtenerFiltradas(EstadoEntrega estado, Boolean conFotos) {
-        return entregaRepository.findFiltradas(estado, conFotos);
+    public List<Entrega> obtenerFiltradas(EstadoEntrega estado, Boolean conFotos, LocalDateTime desde, Integer limite) {
+        return entregaRepository.findFiltradas(estado, conFotos, desde, limite);
     }
 
     private record RutaConEntrega(Ruta ruta, Entrega entrega) {}

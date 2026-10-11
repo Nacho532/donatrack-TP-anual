@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.donaciones.controllers;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.*;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonacionService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,8 +26,17 @@ public class DonacionesController {
     }
 
     @GetMapping
-    public ResponseEntity<List<DonacionResumidaDTO>> obtenerTodas() {
-        return ResponseEntity.ok(this.donacionService.obtenerTodas());
+    public ResponseEntity<List<DonacionResumidaDTO>> obtenerTodas(
+            @RequestParam(name = "estado", required = false) List<EstadoDonacion> estados,
+            @RequestParam(required = false) Long donanteId,
+            @RequestParam(required = false) Long categoriaId,
+            @RequestParam(name = "subcategoriaId", required = false) List<Long> subcategoriaIds) {
+        return ResponseEntity.ok(this.donacionService.buscar(donanteId, estados, categoriaId, subcategoriaIds));
+    }
+
+    @PostMapping("/{id}/baja")
+    public ResponseEntity<DonacionResumidaDTO> darDeBaja(@PathVariable Long id, @RequestBody BajaDonacionRequest request) {
+        return ResponseEntity.ok(this.donacionService.darDeBaja(id, request.motivo(), request.usuarioResponsable()));
     }
 
     @GetMapping("/{id}")

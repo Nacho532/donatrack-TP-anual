@@ -1,9 +1,6 @@
 package ar.edu.utn.frba.ddsi.clienteliviano.services;
 
-import ar.edu.utn.frba.ddsi.clienteliviano.dto.CategoriaDTO;
-import ar.edu.utn.frba.ddsi.clienteliviano.dto.CrearNecesidadRequest;
-import ar.edu.utn.frba.ddsi.clienteliviano.dto.EntidadBeneficiariaDTO;
-import ar.edu.utn.frba.ddsi.clienteliviano.dto.SubcategoriaDTO;
+import ar.edu.utn.frba.ddsi.clienteliviano.dto.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
@@ -78,6 +75,19 @@ public class EntidadClientService {
         } catch (RestClientException e) {
             System.err.println("Error al obtener entidades: " + e.getMessage());
             return Collections.emptyList();
+        }
+    }
+    // null si el servicio no responde; lista vacía si la entidad no publicó necesidades
+    public List<NecesidadDTO> obtenerNecesidades(Long entidadId) {
+        try {
+            List<NecesidadDTO> necesidades = restClient.get()
+                    .uri("/entidades-beneficiarias/{id}/necesidades", entidadId)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<NecesidadDTO>>() {});
+            return necesidades != null ? necesidades : List.of();
+        } catch (RestClientException e) {
+            System.err.println("Error al obtener necesidades de la entidad " + entidadId + ": " + e.getMessage());
+            return null;
         }
     }
 }

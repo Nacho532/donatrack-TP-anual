@@ -11,6 +11,7 @@ import dev.morphia.query.filters.Filters;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,7 +45,7 @@ public class EntregaRepositoryImpl implements EntregaRepository {
     }
 
     @Override
-    public List<Entrega> findFiltradas(EstadoEntrega estado, Boolean conFotos) {
+    public List<Entrega> findFiltradas(EstadoEntrega estado, Boolean conFotos, LocalDateTime desde, Integer limite) {
         Query<Entrega> query = datastore.find(Entrega.class);
         if (estado != null) {
             query.filter(Filters.eq("estado", estado));
@@ -54,7 +55,14 @@ public class EntregaRepositoryImpl implements EntregaRepository {
                     ? Filters.exists("fotosRecepcion.0")
                     : Filters.size("fotosRecepcion", 0));
         }
-        return query.iterator(new FindOptions().sort(Sort.descending("fechaEntrega"))).toList();
+        if (desde != null) {
+            query.filter(Filters.gte("fechaEntrega", desde));
+        }
+        FindOptions opciones = new FindOptions().sort(Sort.descending("fechaEntrega"));
+        if (limite != null && limite > 0) {
+            opciones.limit(limite);
+        }
+        return query.iterator(opciones).toList();
     }
 
     @Override

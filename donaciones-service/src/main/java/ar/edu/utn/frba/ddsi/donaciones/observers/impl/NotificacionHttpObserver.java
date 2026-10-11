@@ -17,6 +17,7 @@ import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroEntidadBenefi
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -35,6 +36,7 @@ import java.util.Objects;
  * Antes se enviaban por los dos caminos y la gente recibía el aviso duplicado.</p>
  */
 @Component
+@Order(2)
 public class NotificacionHttpObserver implements ObservadorDonaciones, ObservadorRegistroDonante,
         ObservadorRegistroEntidadBeneficiaria, ObservadorRegistroAdministrador {
 

@@ -9,9 +9,13 @@ import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorDonaciones;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Notifica al Servicio de Logística cuando una donación queda ASIGNADA a una
@@ -23,6 +27,7 @@ import org.springframework.web.client.RestClient;
  * {@link NotificacionHttpObserver}, sin que haya que modificar ese servicio.
  */
 @Component
+@Order(1)
 public class LogisticaHttpObserver implements ObservadorDonaciones {
 
     private static final Logger log = LoggerFactory.getLogger(LogisticaHttpObserver.class);
@@ -43,6 +48,7 @@ public class LogisticaHttpObserver implements ObservadorDonaciones {
         var request = new LogisticaDonacionRequest(
                 donacion.getId(),
                 entidad.getId(),
+                donacion.getDonante() != null ? donacion.getDonante().getId() : null,
                 entidad.getRazonSocial(),
                 entidad.getDireccion(),
                 entidad.getTelefono(),
@@ -61,8 +67,11 @@ public class LogisticaHttpObserver implements ObservadorDonaciones {
                     .retrieve()
                     .toBodilessEntity();
             log.info("Donación {} notificada a logística-service", donacion.getId());
-        } catch (Exception e) {
+        } catch (RestClientException e) {
             log.error("Error notificando donación {} a logística: {}", donacion.getId(), e.getMessage());
+            // Sin logística la donación nunca se entregaría: se cancela la asignación entera
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se pudo enviar la donación a logística, así que la asignación no se guardó. Intentá nuevamente.", e);
         }
     }
 

@@ -7,10 +7,12 @@ import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.EstadoEntrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Foto;
 import ar.edu.utn.frba.ddsi.logistica.services.EntregaService;
 import org.bson.types.ObjectId;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -77,9 +79,12 @@ public class EntregaController {
     @GetMapping
     public ResponseEntity<List<EntregaDTO>> obtenerTodasFiltradas(
             @RequestParam(required = false) String estado,
-            @RequestParam(required = false) Boolean conFotos) {
+            @RequestParam(required = false) Boolean conFotos,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) Integer limite) {
         try {
-            List<Entrega> entregas = entregaService.obtenerFiltradas(aEstado(estado), conFotos);
+            List<Entrega> entregas = entregaService.obtenerFiltradas(
+                    aEstado(estado), conFotos, desde != null ? desde.atStartOfDay() : null, limite);
             return ResponseEntity.ok(entregas.stream().map(EntregaDTO::new).toList());
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().build();

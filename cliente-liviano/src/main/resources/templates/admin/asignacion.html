@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asignación — DonaTrack Admin</title>
+  <meta name="description" content="Seleccioná la entidad beneficiaria final de una donación pendiente, a partir de las sugerencias de los algoritmos." />
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
+  <style>
+    .asignar-form { display: flex; align-items: flex-end; gap: .5rem; flex-wrap: wrap; }
+    .asignar-form .input-with-suffix { width: 130px; }
+    .algoritmo-titulo { font-size: var(--fs-md, 1rem); margin: 1.5rem 0 .75rem; }
+  </style>
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+<div class="dashboard-shell admin-portal">
+  <aside th:replace="~{fragments/admin :: sidebar('asignacion')}"></aside>
+
+  <div class="dashboard-main">
+    <header th:replace="~{fragments/admin :: topbar('Asignación')}"></header>
+
+    <main id="main-content" class="dashboard-content">
+      <div class="page-header-row">
+        <div>
+          <h1 class="dashboard-page-header__title">Asignación a Beneficiarios</h1>
+          <p class="dashboard-page-header__desc">Los algoritmos sugieren destinos según el tipo de necesidad y su urgencia. La decisión final es tuya.</p>
+        </div>
+        <form th:action="@{/admin/asignacion/masiva}" method="post"
+              onsubmit="return confirm('¿Calcular las sugerencias de todas las donaciones en depósito?');">
+          <button type="submit" class="btn btn--outline">Calcular sugerencias para todas</button>
+        </form>
+      </div>
+
+      <th:block th:replace="~{fragments/admin :: mensajes}"></th:block>
+
+      <div class="info-alert" th:if="${#lists.isEmpty(pendientes) and mensajeError == null}">
+        <span class="info-alert__icon" aria-hidden="true">i</span>
+        <div>
+          <p class="info-alert__title">No hay donaciones pendientes de asignación</p>
+          <p class="info-alert__text">Cuando ingresen donaciones al depósito, vas a poder asignarlas desde acá.</p>
+        </div>
+      </div>
+
+      <th:block th:if="${donacion != null}">
+        <!-- Selector de donación -->
+        <form th:action="@{/admin/asignacion}" method="get" style="margin-bottom: 1rem;">
+          <label for="donacion" class="form-label" th:text="|Donaciones en depósito sin asignar (${#lists.size(pendientes)})|">Donaciones pendientes</label>
+          <select id="donacion" name="donacion" class="form-select" onchange="this.form.submit()" style="max-width: 480px;">
+            <option th:each="p : ${pendientes}"
+                    th:value="${p.id()}"
+                    th:text="|#${p.id()} — ${p.bien()}|"
+                    th:selected="${p.id() == donacion.id()}">#1 — 15 kg · No perecederos</option>
+          </select>
+          <noscript><button type="submit" class="btn btn--outline">Ver</button></noscript>
+        </form>
+
+        <!-- Donación elegida -->
+        <div class="pending-donation-card">
+          <p class="pending-donation-card__label">Donación Pendiente</p>
+          <p class="pending-donation-card__title" th:text="${donacion.bien()}">30 Sillas</p>
+          <p class="pending-donation-card__meta" th:text="|Lote #${donacion.id()} · ${donacion.estadoLegible()}|">Lote #1</p>
+        </div>
+
+        <!-- Sin sugerencias calculadas -->
+        <div class="necesidad-form-card" th:if="${resultado == null}" style="margin-top: 1rem;">
+          <p class="form-hint-note" style="margin-top: 0;">Todavía no se calcularon sugerencias para esta donación.</p>
+          <form th:action="@{/admin/asignacion/{id}/sugerencias(id=${donacion.id()})}" method="post">
+            <button type="submit" class="btn btn--dark">Calcular sugerencias</button>
+          </form>
+        </div>
+
+        <th:block th:if="${resultado != null}">
+          <div class="page-header-row" style="margin-top: 1.5rem;">
+            <h2 class="suggestions-title" style="margin: 0;">Sugerencias de los algoritmos</h2>
+            <form th:action="@{/admin/asignacion/{id}/sugerencias(id=${donacion.id()})}" method="post">
+              <button type="submit" class="btn btn--outline">Recalcular</button>
+            </form>
+          </div>
+
+          <div class="info-alert" th:if="${resultado.sinSugerencias()}" style="margin-top: 1rem;">
+            <span class="info-alert__icon" aria-hidden="true">i</span>
+            <div>
+              <p class="info-alert__title">Ninguna necesidad es compatible con esta donación</p>
+              <p class="info-alert__text">Ninguna entidad publicó una necesidad que coincida. Podés recalcular cuando haya necesidades nuevas.</p>
+            </div>
+          </div>
+
+          <!-- Hubo coincidencia entre algoritmos -->
+          <th:block th:if="${resultado.huboInterseccion() and !#lists.isEmpty(resultado.interseccion())}">
+            <p class="form-hint-note">Todos los algoritmos coinciden en estas sugerencias.</p>
+            <th:block th:each="s : ${resultado.interseccion()}">
+              <div th:replace="~{:: tarjeta(${s})}"></div>
+            </th:block>
+          </th:block>
+
+          <!-- Sin coincidencia: una lista por algoritmo -->
+          <th:block th:if="${!resultado.huboInterseccion() and resultado.resultadosPorAlgoritmo() != null}">
+            <p class="form-hint-note">Los algoritmos no coinciden: compará las sugerencias de cada uno.</p>
+            <th:block th:each="lista, stat : ${resultado.resultadosPorAlgoritmo()}">
+              <h3 class="algoritmo-titulo"
+                  th:text="${nombresAlgoritmos != null and stat.index < #lists.size(nombresAlgoritmos)} ? ${nombresAlgoritmos[stat.index]} : |Algoritmo ${stat.count}|">Compatibilidad semántica</h3>
+              <p class="form-hint" th:if="${#lists.isEmpty(lista)}">Este algoritmo no encontró necesidades compatibles.</p>
+              <th:block th:each="s : ${lista}">
+                <div th:replace="~{:: tarjeta(${s})}"></div>
+              </th:block>
+            </th:block>
+          </th:block>
+        </th:block>
+      </th:block>
+    </main>
+  </div>
+</div>
+
+<!-- Tarjeta de sugerencia, reutilizada en las dos vistas de resultados -->
+<th:block th:if="false">
+  <div class="suggestion-card" th:fragment="tarjeta(s)">
+    <div class="suggestion-card__content">
+      <p class="suggestion-card__name" th:text="${s.razonSocial()}">Escuela Rural N°10</p>
+      <span class="suggestion-card__tag" th:classappend="${s.tagCss()}" th:text="${s.tipoLegible()}">Necesidad Extraordinaria</span>
+      <p class="suggestion-card__desc"
+         th:text="|${s.descripcionNecesidad()} · Requiere ${s.cantidadLegible()}|">Requiere 30 sillas.</p>
+    </div>
+    <form class="asignar-form" th:action="@{/admin/asignacion/{id}/confirmar(id=${donacion.id()})}" method="post">
+      <input type="hidden" name="necesidadId" th:value="${s.necesidadId()}" />
+      <input type="hidden" name="entidad" th:value="${s.razonSocial()}" />
+      <div>
+        <label class="form-label" th:for="|vol-${s.necesidadId()}|" style="font-size: .8rem;">Volumen</label>
+        <div class="input-with-suffix">
+          <input type="number" th:id="|vol-${s.necesidadId()}|" name="volumenM3" class="form-input"
+                 min="0.01" step="0.01" inputmode="decimal" required placeholder="2" />
+          <span class="input-with-suffix__suffix">m³</span>
+        </div>
+      </div>
+      <button type="submit" class="btn btn--solid">Asignar</button>
+    </form>
+  </div>
+</th:block>
+
+</body>
+</html>

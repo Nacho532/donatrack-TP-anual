@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventario — DonaTrack Admin</title>
+  <meta name="description" content="Controlá el inventario del depósito y actualizá el estado de las donaciones vencidas." />
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+<div class="dashboard-shell admin-portal">
+  <aside th:replace="~{fragments/admin :: sidebar('inventario')}"></aside>
+
+  <div class="dashboard-main">
+    <header th:replace="~{fragments/admin :: topbar('Inventario')}"></header>
+
+    <main id="main-content" class="dashboard-content">
+      <div class="page-header-row">
+        <h1 class="page-header-row__title">Control de Inventario y Vencimientos</h1>
+
+        <div class="search-box">
+            <span class="search-box__icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/>
+                <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+          <label for="inventario-buscar" class="sr-only">Buscar en depósito</label>
+          <input type="search" id="inventario-buscar" class="form-input" placeholder="Buscar en depósito..." />
+        </div>
+      </div>
+
+      <th:block th:replace="~{fragments/admin :: mensajes}"></th:block>
+
+      <div class="data-table-card">
+        <table class="data-table">
+          <caption class="sr-only">Lotes en depósito con su estado y las acciones disponibles</caption>
+          <thead>
+          <tr>
+            <th scope="col">Lote</th>
+            <th scope="col">Bien</th>
+            <th scope="col">Estado / Vencimiento</th>
+            <th scope="col">Acciones</th>
+          </tr>
+          </thead>
+          <tbody id="inventario-filas">
+          <tr th:if="${#lists.isEmpty(items) and mensajeError == null}">
+            <td colspan="4" style="text-align: center; padding: 2rem;">No hay donaciones en el depósito.</td>
+          </tr>
+
+          <tr th:each="item : ${items}">
+            <td class="data-table__id-cell" th:text="|#${item.id()}|">#891</td>
+            <td th:text="${item.bien()}">50 unidades · Tetra-packs</td>
+            <td>
+              <span class="status-badge" th:classappend="${item.estadoCss()}" th:text="${item.estadoLegible()}">En Depósito</span>
+            </td>
+            <td th:if="${item.puedeDarseDeBaja()}">
+              <div class="row-actions">
+                <button type="button" class="btn btn--outline" style="border-color: #DC2626; color: #DC2626;"
+                        data-accion="baja"
+                        th:attr="data-url=@{/admin/inventario/{id}/baja(id=${item.id()})},data-lote=|#${item.id()}|,data-vencida=${item.vencida()}">
+                  Dar de Baja
+                </button>
+              </div>
+            </td>
+            <td th:unless="${item.puedeDarseDeBaja()}" class="data-table__cell--muted">
+              Ya asignada; la gestiona logística
+            </td>
+          </tr>
+
+          <tr id="sin-resultados" hidden>
+            <td colspan="4" style="text-align: center; padding: 1.5rem;">Ningún lote coincide con la búsqueda.</td>
+          </tr>
+          </tbody>
+        </table>
+
+        <p class="form-hint" style="margin-top: var(--space-3);">
+          "Dar de Baja" está disponible para los lotes en depósito que todavía no fueron asignados.
+          Si el lote ya superó su fecha de vencimiento, queda como <strong>Vencido</strong> sin necesidad de justificar nada;
+          si no, se pide un motivo y queda como <strong>Cancelado</strong>. En ambos casos se avisa a la persona donante.
+        </p>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Modal de baja: el formulario es real; el script solo completa la URL y muestra u oculta el motivo -->
+<div class="modal-overlay" id="modal-baja">
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-baja-titulo">
+    <h2 class="modal-dialog__title" id="modal-baja-titulo">Dar de Baja</h2>
+    <p class="modal-dialog__desc" id="modal-baja-texto">¿Confirmás dar de baja este lote? Esta acción no se puede deshacer.</p>
+    <form id="form-baja" method="post">
+      <div class="form-group" id="motivo-grupo">
+        <label for="motivo" class="form-label">Motivo de la cancelación</label>
+        <textarea id="motivo" name="motivo" class="form-input" rows="3"
+                  placeholder="Ej: La donante retiró el ofrecimiento."></textarea>
+      </div>
+      <div class="modal-dialog__actions">
+        <button type="button" class="btn btn--outline" id="modal-baja-cerrar">Volver</button>
+        <button type="submit" class="btn btn--solid" id="modal-baja-confirmar" style="background-color: #DC2626;">Confirmar Baja</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function () {
+    // --- Modal de baja ---
+    var modal = document.getElementById('modal-baja');
+    var form = document.getElementById('form-baja');
+    var texto = document.getElementById('modal-baja-texto');
+    var motivoGrupo = document.getElementById('motivo-grupo');
+    var motivo = document.getElementById('motivo');
+    var confirmar = document.getElementById('modal-baja-confirmar');
+
+    document.querySelectorAll('[data-accion="baja"]').forEach(function (boton) {
+      boton.addEventListener('click', function () {
+        var lote = boton.getAttribute('data-lote');
+        var vencida = boton.getAttribute('data-vencida') === 'true';
+
+        form.action = boton.getAttribute('data-url');
+        motivo.value = '';
+
+        if (vencida) {
+          motivoGrupo.hidden = true;
+          motivo.required = false;
+          texto.textContent = 'El lote ' + lote + ' ya superó su fecha de vencimiento. Se va a registrar como vencido.';
+          confirmar.textContent = 'Confirmar baja (vencido)';
+        } else {
+          motivoGrupo.hidden = false;
+          motivo.required = true;
+          texto.textContent = 'El lote ' + lote + ' todavía no venció. Al darlo de baja se va a registrar como cancelado.';
+          confirmar.textContent = 'Confirmar baja (cancelado)';
+        }
+
+        modal.classList.add('modal-overlay--open');
+        (vencida ? confirmar : motivo).focus();
+      });
+    });
+
+    document.getElementById('modal-baja-cerrar').addEventListener('click', function () {
+      modal.classList.remove('modal-overlay--open');
+    });
+
+    form.addEventListener('submit', function () {
+      confirmar.disabled = true;
+    });
+
+    // --- Búsqueda sobre las filas ya cargadas ---
+    var buscador = document.getElementById('inventario-buscar');
+    var filas = Array.prototype.slice.call(document.querySelectorAll('#inventario-filas tr'))
+            .filter(function (fila) { return fila.querySelector('[data-accion], .data-table__id-cell'); });
+    var sinResultados = document.getElementById('sin-resultados');
+
+    buscador.addEventListener('input', function () {
+      var termino = buscador.value.trim().toLowerCase();
+      var visibles = 0;
+      filas.forEach(function (fila) {
+        var coincide = fila.textContent.toLowerCase().indexOf(termino) !== -1;
+        fila.hidden = !coincide;
+        if (coincide) visibles++;
+      });
+      sinResultados.hidden = visibles > 0 || filas.length === 0;
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title th:text="${entidad != null} ? |Necesidades de ${entidad.razonSocial()} — DonaTrack| : 'Necesidades — DonaTrack'">Necesidades — DonaTrack</title>
+  <meta name="description" content="Conocé qué necesita cada entidad beneficiaria de la red de UTN Solidaria." />
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
+  <style>
+    .necesidad-card { display: flex; flex-direction: column; gap: .5rem; }
+    .necesidad-card__fila { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
+    .necesidad-card__meta { font-size: .85rem; opacity: .75; margin: 0; }
+  </style>
+</head>
+<body>
+
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+  <div class="dashboard-shell">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar">
+      <div class="dashboard-sidebar__brand">
+        <a th:href="@{/}" class="brand" aria-label="DonaTrack, ir al inicio">
+          <svg class="brand__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 21s-7.5-4.6-10-9.1C0.4 8.6 1.8 4.8 5.4 4.1 7.7 3.6 9.9 4.6 12 7c2.1-2.4 4.3-3.4 6.6-2.9 3.6 0.7 5 4.5 3.4 7.8C19.5 16.4 12 21 12 21z" fill="#5B4FE9"/>
+          </svg>
+          DonaTrack
+        </a>
+      </div>
+
+      <p class="dashboard-sidebar__section-label">Menú Donante</p>
+
+      <nav aria-label="Menú del donante">
+        <ul class="dashboard-nav__list">
+          <li>
+            <a th:href="@{/donante/mis-donaciones}" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 8l8-4 8 4-8 4-8-4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M4 8v8l8 4 8-4V8" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+              Donaciones
+            </a>
+          </li>
+          <li>
+            <a th:href="@{/donante/entidades}" class="dashboard-nav__link" aria-current="page">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="4" y="3" width="10" height="18" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M14 21v-6h6v6" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M7 7h1M10 7h1M7 11h1M10 11h1M7 15h1M10 15h1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              Entidades
+            </a>
+          </li>
+          <li>
+            <a th:href="@{/donante/incentivos}" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="9" r="5" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M9 13.5 8 21l4-2 4 2-1-7.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+              Incentivos
+            </a>
+          </li>
+          <li>
+            <a th:href="@{/logistica/tracking}" class="dashboard-nav__link">
+              <svg class="dashboard-nav__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="8" width="12" height="9" rx="1" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M14 11h4l3 3v3h-7v-6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <circle cx="6" cy="19" r="1.6" stroke="currentColor" stroke-width="1.6"/>
+                <circle cx="17" cy="19" r="1.6" stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+              Tracking
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Columna principal -->
+    <div class="dashboard-main">
+      <header class="dashboard-topbar">
+        <h2 class="dashboard-topbar__title">Entidades</h2>
+        <div class="dashboard-topbar__actions">
+          <button type="button" class="user-chip" aria-label="Cuenta de Ana López">
+            <span class="user-chip__avatar" aria-hidden="true">AL</span>
+            <span class="user-chip__name">Ana López</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="dashboard-content">
+        <div class="page-breadcrumb">
+          <a th:href="@{/donante/entidades}" class="page-breadcrumb__back">← Volver a Entidades</a>
+          <span class="page-breadcrumb__divider" aria-hidden="true">|</span>
+          <h1 class="page-breadcrumb__title" th:text="${entidad != null} ? ${entidad.razonSocial()} : 'Necesidades'">Escuela Rural N°10</h1>
+        </div>
+
+        <p class="dashboard-page-header__desc" th:if="${entidad != null}" style="margin-bottom: 1.5rem;">
+          <span th:text="${entidad.direccion()}">Av. Medrano 951</span>
+        </p>
+
+        <div class="info-alert" role="alert" th:if="${mensajeError}">
+          <span class="info-alert__icon" aria-hidden="true">!</span>
+          <div><p class="info-alert__text" th:text="${mensajeError}">Mensaje de error.</p></div>
+        </div>
+
+        <div class="info-alert" th:if="${necesidades != null and #lists.isEmpty(necesidades)}">
+          <span class="info-alert__icon" aria-hidden="true">i</span>
+          <div>
+            <p class="info-alert__title">Esta entidad no tiene necesidades publicadas</p>
+            <p class="info-alert__text">Cuando publique una, la vas a ver acá.</p>
+          </div>
+        </div>
+
+        <div class="entities-grid" th:if="${necesidades != null and !#lists.isEmpty(necesidades)}">
+          <article class="entity-card necesidad-card" th:each="n : ${necesidades}">
+            <div class="necesidad-card__fila">
+              <h2 class="entity-card__title" style="margin: 0;" th:text="${n.subcategoriaNombre()}">Bancos y sillas</h2>
+              <span class="suggestion-card__tag" th:classappend="${n.tagCss()}" th:text="${n.tipoLegible()}">Necesidad Extraordinaria</span>
+            </div>
+
+            <p class="entity-card__desc" style="margin: 0;" th:text="${n.descripcion()}">Sillas para el aula nueva.</p>
+
+            <div class="mission-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                 th:attr="aria-valuenow=${n.porcentaje()}">
+              <div class="mission-progress__fill" th:style="|width: ${n.porcentaje()}%;|"></div>
+            </div>
+            <div class="necesidad-card__fila">
+              <span class="necesidad-card__meta" th:text="|Recibido: ${n.progreso()}|">Recibido: 12 de 30 unidades</span>
+              <span class="status-badge status-badge--success" th:if="${n.cubierta()}">Cubierta</span>
+              <span class="status-badge status-badge--warning" th:unless="${n.cubierta()}"
+                    th:text="|Faltan ${n.faltante()}|">Faltan 18 unidades</span>
+            </div>
+
+            <p class="necesidad-card__meta" th:if="${n.vencimientoLegible() != null}" th:text="${n.vencimientoLegible()}">Vence el 30/11/2026</p>
+          </article>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>
