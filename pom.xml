@@ -15,7 +15,8 @@
     <module>notificaciones-service</module>
     <module>incentivos-service</module>
     <module>logistica-service</module>
-      <module>cliente-liviano</module>
+    <module>cliente-liviano</module>
+    <module>auth-service</module>
   </modules>
 
   <properties>
