@@ -1,6 +1,8 @@
 package ar.edu.utn.frba.ddsi.logistica.controllers;
 
 import ar.edu.utn.frba.ddsi.logistica.dto.ActualizarUbicacionRequest;
+import ar.edu.utn.frba.ddsi.logistica.dto.CambiarEstadoCamionRequest;
+import ar.edu.utn.frba.ddsi.logistica.dto.CamionRequest;
 import ar.edu.utn.frba.ddsi.logistica.exception.UbicacionInvalidaException;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.EstadoCamion;
@@ -40,19 +42,18 @@ public class CamionController {
     }
 
     @PostMapping
-    public ResponseEntity<?> crear(@RequestBody Camion camion) {
+    public ResponseEntity<?> crear(@RequestBody CamionRequest request) {
         try {
-            Camion nuevoCamion = camionService.crear(camion);
-            return ResponseEntity.status(HttpStatus.CREATED).body(nuevoCamion);
+            return ResponseEntity.status(HttpStatus.CREATED).body(camionService.crear(request));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> actualizar(@PathVariable String id, @RequestBody Camion camion) {
+    public ResponseEntity<?> actualizar(@PathVariable String id, @RequestBody CamionRequest request) {
         try {
-            return ResponseEntity.ok(camionService.actualizar(new ObjectId(id), camion));
+            return ResponseEntity.ok(camionService.actualizar(new ObjectId(id), request));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
@@ -78,6 +79,22 @@ public class CamionController {
             return ResponseEntity.ok(camion);
         } catch (UbicacionInvalidaException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        }
+    }
+    @PatchMapping("/{id}/estado")
+    public ResponseEntity<?> cambiarEstado(@PathVariable String id, @RequestBody CambiarEstadoCamionRequest request) {
+        EstadoCamion estado;
+        try {
+            estado = EstadoCamion.valueOf(request.estado().toUpperCase());
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return ResponseEntity.badRequest().body("Estado inválido: " + request.estado());
+        }
+        try {
+            return ResponseEntity.ok(camionService.cambiarEstado(new ObjectId(id), estado));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
         } catch (IllegalStateException e) {

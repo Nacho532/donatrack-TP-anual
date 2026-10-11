@@ -3,17 +3,13 @@ package ar.edu.utn.frba.ddsi.clienteliviano.services;
 import ar.edu.utn.frba.ddsi.clienteliviano.dto.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.time.LocalDateTime;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 
@@ -123,6 +119,84 @@ public class LogisticaClientService {
                     .uri("/entregas?estado=ENTREGADA")
                     .retrieve()
                     .body(new ParameterizedTypeReference<List<EntregaDTO>>() {});
+        } catch (RestClientException e) {
+            return Collections.emptyList();
+        }
+    }
+    public List<CamionDTO> obtenerCamiones() {
+        try {
+            return restClient.get()
+                    .uri("/camiones")
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<CamionDTO>>() {});
+        } catch (RestClientException e) {
+            return Collections.emptyList();
+        }
+    }
+
+    public List<RutaLivianaDTO> obtenerRutasPorEstado(String estado) {
+        try {
+            return restClient.get()
+                    .uri("/rutas?estado={estado}", estado)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<RutaLivianaDTO>>() {});
+        } catch (RestClientException e) {
+            return Collections.emptyList();
+        }
+    }
+    public CamionDTO obtenerCamion(String id) {
+        try {
+            return restClient.get().uri("/camiones/{id}", id).retrieve().body(CamionDTO.class);
+        } catch (RestClientException e) {
+            return null;
+        }
+    }
+    public void crearCamion(CamionRequest request) {
+        restClient.post().uri("/camiones").body(request).retrieve().toBodilessEntity();
+    }
+
+    public void actualizarCamion(String id, CamionRequest request) {
+        restClient.put().uri("/camiones/{id}", id).body(request).retrieve().toBodilessEntity();
+    }
+
+    public void cambiarEstadoCamion(String id, String estado) {
+        restClient.patch().uri("/camiones/{id}/estado", id).body(Map.of("estado", estado)).retrieve().toBodilessEntity();
+    }
+
+    public void eliminarCamion(String id) {
+        restClient.delete().uri("/camiones/{id}", id).retrieve().toBodilessEntity();
+    }
+    public RutaDetalleDTO obtenerRuta(String id) {
+        try {
+            return restClient.get().uri("/rutas/{id}", id).retrieve().body(RutaDetalleDTO.class);
+        } catch (RestClientException e) {
+            return null;
+        }
+    }
+    public void iniciarRuta(String id, String chofer) {
+        restClient.patch()
+                .uri("/rutas/{id}", id)
+                .body(Map.of("estado", "INICIADA", "chofer", chofer))
+                .retrieve()
+                .toBodilessEntity();
+    }
+    public void finalizarRuta(String id) {
+        restClient.patch().uri("/rutas/{id}/finalizar", id).retrieve().toBodilessEntity();
+    }
+    public boolean solicitarPlanificacion() {
+        ResponseEntity<String> respuesta = restClient.post()
+                .uri("/plan-route/planificar")
+                .retrieve()
+                .toEntity(String.class);
+        return respuesta.getStatusCode().value() == 202;
+    }
+
+    public List<CamionEnRutaDTO> obtenerTodasLasRutasActivas() {
+        try {
+            return restClient.get()
+                    .uri("/rutas/activas")
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<CamionEnRutaDTO>>() {});
         } catch (RestClientException e) {
             return Collections.emptyList();
         }

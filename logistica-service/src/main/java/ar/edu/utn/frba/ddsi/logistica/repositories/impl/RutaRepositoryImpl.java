@@ -65,4 +65,11 @@ public class RutaRepositoryImpl implements RutaRepository {
                 .filter(Filters.eq("camion", camion))
                 .first() != null;
     }
+
+    @Override
+    public boolean existeConCamionEnEstado(Camion camion, EstadoRuta estado) {
+        return datastore.find(Ruta.class)
+                .filter(Filters.eq("camion", camion), Filters.eq("estado", estado))
+                .first() != null;
+    }
 }

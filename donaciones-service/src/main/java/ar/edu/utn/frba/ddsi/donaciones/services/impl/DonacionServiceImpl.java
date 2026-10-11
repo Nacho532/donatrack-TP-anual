@@ -89,10 +89,6 @@ public class DonacionServiceImpl implements DonacionService {
         return this.mapToResumidaDTO(guardada);
     }
 
-    @Override
-    public void marcarEnTraslado(Long donacionId, String linkSeguimiento) {
-
-    }
 
     @Override
     public void marcarEntregada(Long donacionId, String patenteCamion, LocalDateTime fechaEntrega) {

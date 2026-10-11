@@ -95,4 +95,8 @@ public class RutaController {
     public ResponseEntity<List<CamionEnRutaDTO>> activasDeEntidad(@PathVariable Long id) {
         return ResponseEntity.ok(rutaService.obtenerActivasDeEntidad(id));
     }
+    @GetMapping("/activas")
+    public ResponseEntity<List<CamionEnRutaDTO>> todasActivas() {
+        return ResponseEntity.ok(rutaService.obtenerTodasActivas());
+    }
 }

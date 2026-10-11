@@ -16,4 +16,5 @@ public interface RutaRepository {
     List<Ruta> findByEstado(EstadoRuta estado);
     List<Ruta> findIniciadasConEntregas(List<Entrega> entregas);
     boolean existeConCamion(Camion camion);
+    boolean existeConCamionEnEstado(Camion camion, EstadoRuta estado);
 }

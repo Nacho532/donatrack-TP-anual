@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title th:text="${modo == 'alta'} ? 'Alta de Vehículo — DonaTrack Admin' : 'Editar Vehículo — DonaTrack Admin'">Vehículo — DonaTrack Admin</title>
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
+</head>
+<body>
+
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+  <div class="dashboard-shell admin-portal">
+    <aside th:replace="~{fragments/admin :: sidebar('logistica')}"></aside>
+
+    <div class="dashboard-main">
+      <header th:replace="~{fragments/admin :: topbar('Logística')}"></header>
+
+      <main id="main-content" class="dashboard-content">
+        <div class="page-breadcrumb">
+          <a th:href="@{/admin/logistica}" class="page-breadcrumb__back">← Volver</a>
+          <span class="page-breadcrumb__divider" aria-hidden="true">|</span>
+          <h1 class="page-breadcrumb__title"
+              th:text="${modo == 'alta'} ? 'Alta de Vehículo' : |Editar Vehículo ${camion.patente()}|">Vehículo</h1>
+        </div>
+
+        <th:block th:replace="~{fragments/admin :: mensajes}"></th:block>
+
+        <!-- ===== Datos del vehículo ===== -->
+        <div class="necesidad-form-card">
+          <form th:action="${modo == 'alta'} ? @{/admin/logistica/camiones} : @{/admin/logistica/camiones/{id}(id=${camion.id()})}"
+                th:object="${camionForm}" method="post">
+
+            <div class="form-two-col">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="patente" class="form-label">Patente</label>
+                <input type="text" id="patente" th:field="*{patente}" class="form-input"
+                       placeholder="Ej: AB 123 CD" autocomplete="off" required aria-required="true" />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="capacidadCarga" class="form-label">Capacidad de Carga</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="capacidadCarga" th:field="*{capacidadCarga}" class="form-input"
+                         placeholder="1500" min="0.01" step="0.01" inputmode="decimal" required aria-required="true" />
+                  <span class="input-with-suffix__suffix">kg</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-two-col">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="capacidadVolumen" class="form-label">Capacidad de Volumen</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="capacidadVolumen" th:field="*{capacidadVolumen}" class="form-input"
+                         placeholder="12" min="0.01" step="0.01" inputmode="decimal" required aria-required="true" />
+                  <span class="input-with-suffix__suffix">m³</span>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="altura" class="form-label">Altura</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="altura" th:field="*{altura}" class="form-input"
+                         placeholder="2.4" min="0.01" step="0.01" inputmode="decimal" required aria-required="true" />
+                  <span class="input-with-suffix__suffix">m</span>
+                </div>
+              </div>
+            </div>
+
+            <p class="form-hint-note" th:if="${modo == 'alta'}">
+              El estado inicial se asigna automáticamente como <strong>Disponible</strong> al registrar el vehículo.
+            </p>
+
+            <hr class="entity-card__divider" />
+
+            <button type="submit" class="btn btn--dark">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 12l5 5L20 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span th:text="${modo == 'alta'} ? 'Registrar Vehículo' : 'Guardar Cambios'">Guardar</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- ===== Estado operativo (solo edición) ===== -->
+        <div class="necesidad-form-card" th:if="${modo == 'edicion'}" style="margin-top: 1.5rem;">
+          <h2 style="font-size: var(--fs-lg); margin: 0 0 .5rem;">Estado operativo</h2>
+
+          <th:block th:switch="${camion.estado()}">
+            <div th:case="'DISPONIBLE'">
+              <p class="form-hint-note">El camión está <strong>Disponible</strong>. Retirarlo de servicio lo excluye de las próximas planificaciones hasta que se lo reactive.</p>
+              <form th:action="@{/admin/logistica/camiones/{id}/estado(id=${camion.id()})}" method="post">
+                <input type="hidden" name="estado" value="FUERA_DE_SERVICIO" />
+                <button type="submit" class="btn btn--outline">Retirar de servicio (taller)</button>
+              </form>
+            </div>
+
+            <div th:case="'FUERA_DE_SERVICIO'">
+              <p class="form-hint-note">El camión está <strong>Fuera de Servicio</strong> y no se incluye en la planificación.</p>
+              <form th:action="@{/admin/logistica/camiones/{id}/estado(id=${camion.id()})}" method="post">
+                <input type="hidden" name="estado" value="DISPONIBLE" />
+                <button type="submit" class="btn btn--dark">Reactivar</button>
+              </form>
+            </div>
+
+            <p th:case="*" class="form-hint-note">
+              El camión está <strong>En Ruta</strong>. El estado lo actualiza el sistema cuando finaliza el recorrido.
+            </p>
+          </th:block>
+        </div>
+
+        <!-- ===== Eliminar (solo edición) ===== -->
+        <div class="necesidad-form-card" th:if="${modo == 'edicion'}" style="margin-top: 1.5rem;">
+          <h2 style="font-size: var(--fs-lg); margin: 0 0 .5rem;">Eliminar vehículo</h2>
+          <p class="form-hint-note">Solo se pueden eliminar camiones que nunca tuvieron rutas. Si el camión ya tiene historial, retiralo de servicio.</p>
+          <form th:action="@{/admin/logistica/camiones/{id}/eliminar(id=${camion.id()})}" method="post"
+                onsubmit="return confirm('¿Eliminar este camión? Esta acción no se puede deshacer.');">
+            <button type="submit" class="btn btn--outline" style="border-color: #DC2626; color: #DC2626;">Eliminar</button>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -48,6 +48,7 @@
         return `
             <p class="tracking-popup__truck-id">Camión ${escapar(camion.patente)}</p>
             <p class="tracking-popup__cargo">Recorrido ${camion.avancePorcentaje}% completado</p>
+            ${camion.resumen ? `<p style="margin: .25rem 0;">${escapar(camion.resumen)}</p>` : ''}
             ${items ? `<ul style="padding-left: 1rem; margin: .5rem 0;">${items}</ul>` : ''}
             <p style="font-size: .8rem; opacity: .75;">${textoActualizacion(camion.ultimaActualizacion)}</p>`;
     }

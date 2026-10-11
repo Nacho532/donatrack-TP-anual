@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tracking de Camiones — DonaTrack Admin</title>
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>.tracking-truck-icon { font-size: 22px; line-height: 28px; text-align: center; }</style>
+</head>
+<body>
+
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+  <div class="dashboard-shell admin-portal">
+    <aside th:replace="~{fragments/admin :: sidebar('logistica')}"></aside>
+
+    <div class="dashboard-main">
+      <header th:replace="~{fragments/admin :: topbar('Logística')}"></header>
+
+      <main id="main-content" class="dashboard-content">
+        <div class="page-breadcrumb">
+          <a th:href="@{/admin/logistica}" class="page-breadcrumb__back">← Volver</a>
+          <span class="page-breadcrumb__divider" aria-hidden="true">|</span>
+          <h1 class="page-breadcrumb__title">Tracking de Camiones en Ruta</h1>
+        </div>
+
+        <div class="info-alert" id="sin-camiones" th:hidden="${not #lists.isEmpty(camiones)}">
+          <span class="info-alert__icon" aria-hidden="true">i</span>
+          <div>
+            <p class="info-alert__title">No hay camiones en ruta</p>
+            <p class="info-alert__text">Cuando se inicie un recorrido desde el panel de logística, el camión va a aparecer en este mapa.</p>
+          </div>
+        </div>
+
+        <section class="map-section" style="padding: 0;" aria-label="Mapa con la posición de todos los camiones en ruta">
+          <div id="mapa" style="height: 560px; border-radius: 12px;"
+               th:data-url="@{/tracking/datos/admin}"
+               data-destino="el destino"></div>
+        </section>
+
+        <p class="form-hint" style="margin-top: .75rem;">
+          La posición se actualiza automáticamente cada 10 segundos. Tocá un camión para ver su avance y la próxima parada.
+        </p>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script th:src="@{/js/tracking.js}"></script>
+</body>
+</html>

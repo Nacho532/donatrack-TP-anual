@@ -114,6 +114,9 @@ public class PersonaDonante implements Contactable {
 
 
     public void agregarMedio(MedioDeContacto nuevoMedio) {
+        if (nuevoMedio == null || this.mediosDeContacto.contains(nuevoMedio)) {
+            return;
+        }
         this.mediosDeContacto.add(nuevoMedio);
 
         // Si es el primer medio, se establece como predeterminado

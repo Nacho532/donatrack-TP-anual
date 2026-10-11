@@ -17,4 +17,5 @@ public interface RutaService {
     List<Ruta> obtenerPorEstado(EstadoRuta estado);
     List<CamionEnRutaDTO> obtenerActivasDelDonante(Long donanteId);
     List<CamionEnRutaDTO> obtenerActivasDeEntidad(Long entidadId);
+    List<CamionEnRutaDTO> obtenerTodasActivas();
 }

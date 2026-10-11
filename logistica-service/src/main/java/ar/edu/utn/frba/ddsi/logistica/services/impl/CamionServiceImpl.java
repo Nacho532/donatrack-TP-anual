@@ -1,10 +1,12 @@
 package ar.edu.utn.frba.ddsi.logistica.services.impl;
 
+import ar.edu.utn.frba.ddsi.logistica.dto.CamionRequest;
 import ar.edu.utn.frba.ddsi.logistica.exception.UbicacionInvalidaException;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.EstadoCamion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.RegistroUbicacion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.UbicacionCamion;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.EstadoRuta;
 import ar.edu.utn.frba.ddsi.logistica.repositories.CamionRepository;
 import ar.edu.utn.frba.ddsi.logistica.repositories.RegistroUbicacionRepository;
 import ar.edu.utn.frba.ddsi.logistica.repositories.RutaRepository;
@@ -39,19 +41,47 @@ public class CamionServiceImpl implements CamionService {
     }
 
     @Override
-    public Camion crear(Camion camion) {
-        if (camionRepository.findByPatente(camion.getPatente()).isPresent()) {
-            throw new IllegalArgumentException("Ya existe un camión con la patente: " + camion.getPatente());
+    public Camion crear(CamionRequest request) {
+        validar(request);
+        String patente = normalizarPatente(request.patente());
+        if (camionRepository.findByPatente(patente).isPresent()) {
+            throw new IllegalArgumentException("Ya existe un camión con la patente " + patente + ".");
         }
-        return camionRepository.save(camion);
+        return camionRepository.save(new Camion(patente, request.capacidadVolumen(), request.altura(), request.capacidadCarga()));
+    }
+
+
+    @Override
+    public Camion actualizar(ObjectId id, CamionRequest request) {
+        obtenerPorId(id);
+        validar(request);
+        String patente = normalizarPatente(request.patente());
+        boolean patenteDeOtro = camionRepository.findByPatente(patente)
+                .filter(otro -> !otro.getId().equals(id))
+                .isPresent();
+        if (patenteDeOtro) {
+            throw new IllegalArgumentException("Ya existe otro camión con la patente " + patente + ".");
+        }
+        camionRepository.actualizarDatos(id, patente, request.capacidadVolumen(), request.altura(), request.capacidadCarga());
+        return obtenerPorId(id);
     }
 
     @Override
-    public Camion actualizar(ObjectId id, Camion camionActualizado) {
-        obtenerPorId(id);
-        camionRepository.actualizarDatos(id, camionActualizado.getPatente(), camionActualizado.getCapacidadVolumen(),
-                camionActualizado.getAltura(), camionActualizado.getCapacidadCarga());
-        return obtenerPorId(id);
+    public Camion cambiarEstado(ObjectId id, EstadoCamion nuevoEstado) {
+        Camion camion = obtenerPorId(id);
+        switch (nuevoEstado) {
+            case FUERA_DE_SERVICIO -> {
+                if (rutaRepository.existeConCamionEnEstado(camion, EstadoRuta.PLANIFICADA)) {
+                    throw new IllegalStateException("El camión " + camion.getPatente()
+                            + " tiene una ruta planificada; iniciala o esperá a que finalice antes de retirarlo.");
+                }
+                camion.ponerFueraDeServicio();
+            }
+            case DISPONIBLE -> camion.reactivar();
+            default -> throw new IllegalStateException("El estado " + nuevoEstado + " lo asigna el sistema al iniciar o finalizar una ruta.");
+        }
+        camionRepository.actualizarEstado(id, camion.getEstado());
+        return camion;
     }
 
     @Override
@@ -80,5 +110,22 @@ public class CamionServiceImpl implements CamionService {
         camionRepository.actualizarUbicacion(id, nueva);
         registroUbicacionRepository.guardar(new RegistroUbicacion(id, nueva));
         return camion;
+    }
+    private void validar(CamionRequest request) {
+        if (request == null || request.patente() == null || request.patente().isBlank()) {
+            throw new IllegalArgumentException("La patente es obligatoria.");
+        }
+        if (!positivo(request.capacidadCarga()) || !positivo(request.capacidadVolumen()) || !positivo(request.altura())) {
+            throw new IllegalArgumentException("La capacidad de carga, el volumen y la altura deben ser mayores a cero.");
+        }
+    }
+
+    private boolean positivo(Double valor) {
+        return valor != null && valor > 0;
+    }
+
+    // "ab 123-cd" -> "AB123CD", así dos formas de escribir la misma patente no generan duplicados
+    private String normalizarPatente(String patente) {
+        return patente.replaceAll("[\\s-]", "").toUpperCase();
     }
 }

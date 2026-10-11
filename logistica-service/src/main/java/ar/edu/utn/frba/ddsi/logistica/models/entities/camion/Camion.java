@@ -62,5 +62,18 @@ public class Camion {
         }
         this.ubicacionActual = nuevaUbicacion;
     }
+    public void ponerFueraDeServicio() {
+        if (estado == EstadoCamion.EN_RUTA) {
+            throw new IllegalStateException("El camión " + patente + " está en ruta; no puede retirarse de servicio.");
+        }
+        this.estado = EstadoCamion.FUERA_DE_SERVICIO;
+    }
+
+    public void reactivar() {
+        if (estado != EstadoCamion.FUERA_DE_SERVICIO) {
+            throw new IllegalStateException("El camión " + patente + " no está fuera de servicio.");
+        }
+        this.estado = EstadoCamion.DISPONIBLE;
+    }
 
 }

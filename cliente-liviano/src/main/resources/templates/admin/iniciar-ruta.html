@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Iniciar Recorrido — DonaTrack Admin</title>
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
+</head>
+<body>
+
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+  <div class="dashboard-shell admin-portal">
+    <aside th:replace="~{fragments/admin :: sidebar('logistica')}"></aside>
+
+    <div class="dashboard-main">
+      <header th:replace="~{fragments/admin :: topbar('Logística')}"></header>
+
+      <main id="main-content" class="dashboard-content">
+        <div class="page-breadcrumb">
+          <a th:href="@{/admin/logistica}" class="page-breadcrumb__back">← Volver</a>
+          <span class="page-breadcrumb__divider" aria-hidden="true">|</span>
+          <h1 class="page-breadcrumb__title">Iniciar Recorrido</h1>
+        </div>
+
+        <th:block th:replace="~{fragments/admin :: mensajes}"></th:block>
+
+        <div class="necesidad-form-card">
+          <div class="info-alert">
+            <span class="info-alert__icon" aria-hidden="true">i</span>
+            <div>
+              <p class="info-alert__title">Ruta generada automáticamente</p>
+              <p class="info-alert__text">
+                El sistema de planificación asignó esta ruta al camión
+                <strong th:text="${ruta.patente()}">AB123CD</strong> para el
+                <strong th:text="${ruta.fecha()}">26/10/2026</strong>, saliendo desde el depósito.
+                El orden de las paradas lo calcula el algoritmo de ruteo; acá solo se confirma la salida y se asigna el chofer.
+              </p>
+            </div>
+          </div>
+
+          <h2 style="font-size: var(--fs-lg); color: var(--color-text-dark); margin: var(--space-5) 0 var(--space-3);"
+              th:text="|Paradas planificadas (${#lists.size(ruta.paradas())})|">Paradas planificadas</h2>
+
+          <div class="data-table-card" style="margin-bottom: var(--space-5);">
+            <table class="data-table">
+              <caption class="sr-only">Paradas de la ruta en el orden calculado por el algoritmo de planificación</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Orden</th>
+                  <th scope="col">Entidad Beneficiaria</th>
+                  <th scope="col">Dirección</th>
+                  <th scope="col">Carga</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr th:if="${#lists.isEmpty(ruta.paradas())}">
+                  <td colspan="4" style="text-align: center; padding: 1.5rem;">La ruta no tiene paradas.</td>
+                </tr>
+                <tr th:each="parada : ${ruta.paradas()}">
+                  <td th:text="${parada.orden()}">1</td>
+                  <td th:text="${parada.entidad()}">Escuela Rural N°10</td>
+                  <td th:text="${parada.direccion()}">Av. Siempreviva 742</td>
+                  <td th:text="${parada.carga()}">30 Sillas</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <form th:action="@{/admin/logistica/rutas/{id}/iniciar(id=${ruta.id()})}" method="post">
+            <div class="form-group">
+              <label for="chofer" class="form-label">Chofer asignado</label>
+              <input type="text" id="chofer" name="chofer" class="form-input"
+                     placeholder="Ej: Roberto Sánchez" autocomplete="off" required aria-required="true" />
+              <p class="form-hint">Al confirmar, el camión pasa a <strong>En Ruta</strong> y se avisa a las entidades y donantes con el link de seguimiento.</p>
+            </div>
+
+            <hr class="entity-card__divider" />
+
+            <button type="submit" class="btn btn--dark">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="9" width="12" height="8" rx="1" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M14 12h4l3 3v2h-7v-5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <circle cx="6.5" cy="18.5" r="1.4" stroke="currentColor" stroke-width="1.6"/>
+                <circle cx="17.5" cy="18.5" r="1.4" stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+              Iniciar Recorrido
+            </button>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+
+</body>
+</html>

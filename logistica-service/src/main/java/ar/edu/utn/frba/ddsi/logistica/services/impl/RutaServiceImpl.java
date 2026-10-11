@@ -110,6 +110,14 @@ public class RutaServiceImpl implements RutaService {
     public List<CamionEnRutaDTO> obtenerActivasDeEntidad(Long entidadId) {
         return armarTracking(entregaRepository.findByEntidad(entidadId, EstadoEntrega.EN_TRASLADO));
     }
+
+    @Override
+    public List<CamionEnRutaDTO> obtenerTodasActivas() {
+        return rutaRepository.findByEstado(EstadoRuta.INICIADA).stream()
+                .map(CamionEnRutaDTO::resumenDeRuta)
+                .toList();
+    }
+
     private List<CamionEnRutaDTO> armarTracking(List<Entrega> mias) {
         if (mias.isEmpty()) {
             return List.of();

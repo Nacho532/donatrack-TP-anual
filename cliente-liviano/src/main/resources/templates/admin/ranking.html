@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ranking — DonaTrack Admin</title>
+  <meta name="description" content="Consultá el ranking mensual de donantes más activos y el historial de rankings anteriores." />
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+
+<div class="dashboard-shell admin-portal">
+  <aside th:replace="~{fragments/admin :: sidebar('ranking')}"></aside>
+
+  <div class="dashboard-main">
+    <header th:replace="~{fragments/admin :: topbar('Ranking')}"></header>
+
+    <main id="main-content" class="dashboard-content">
+      <div class="page-header-row">
+        <div>
+          <h1 class="page-header-row__title">Ranking Mensual de Donantes</h1>
+          <p style="font-size: var(--fs-sm); color: var(--color-text-muted); margin: var(--space-1) 0 0;">
+            Ordenado por cantidad de misiones completadas en el mes.
+          </p>
+        </div>
+
+        <form th:action="@{/admin/ranking}" method="get">
+          <label for="ranking-mes" class="sr-only">Seleccionar mes del ranking</label>
+          <select id="ranking-mes" name="mes" class="form-select" onchange="this.form.submit()">
+            <option th:each="opcion : ${meses}"
+                    th:value="${opcion.valor()}"
+                    th:text="${opcion.etiqueta()}"
+                    th:selected="${opcion.valor() == mesElegido}">Octubre 2026</option>
+          </select>
+          <noscript><button type="submit" class="btn btn--outline">Ver</button></noscript>
+        </form>
+      </div>
+
+      <th:block th:replace="~{fragments/admin :: mensajes}"></th:block>
+
+      <div class="info-alert" th:if="${mesEnCurso and mensajeError == null}" style="margin-bottom: 1rem;">
+        <span class="info-alert__icon" aria-hidden="true">i</span>
+        <div>
+          <p class="info-alert__text">
+            <strong th:text="${etiquetaMes}">Octubre 2026</strong> todavía está en curso: el ranking puede cambiar hasta fin de mes.
+          </p>
+        </div>
+      </div>
+
+      <div class="data-table-card">
+        <table class="data-table">
+          <caption class="sr-only" th:text="|Ranking de donantes más activos de ${etiquetaMes}|">Ranking del mes</caption>
+          <thead>
+          <tr>
+            <th scope="col">Posición</th>
+            <th scope="col">Donante</th>
+            <th scope="col" class="text-right">Misiones Completadas</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:if="${#lists.isEmpty(ranking) and mensajeError == null}">
+            <td colspan="3" style="text-align: center; padding: 2rem;"
+                th:text="|No hubo misiones completadas en ${etiquetaMes}.|">No hubo misiones completadas en este mes.</td>
+          </tr>
+
+          <tr th:each="persona, stat : ${ranking}"
+              th:classappend="${stat.first} ? 'data-table__row--highlight'">
+            <td>
+                  <span class="ranking-position"
+                        th:classappend="${stat.index == 0} ? 'ranking-position--gold' : (${stat.index == 1} ? 'ranking-position--silver' : (${stat.index == 2} ? 'ranking-position--bronze' : ''))"
+                        th:text="${stat.count}">1</span>
+            </td>
+            <td>
+                  <span class="ranking-donante">
+                    <svg class="ranking-donante__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <circle cx="12" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8"/>
+                      <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                    <span th:text="${persona.nombre() != null ? persona.nombre() : 'Donante #' + persona.idDonante()}">Martín Gómez</span>
+                  </span>
+            </td>
+            <td class="ranking-points text-right"
+                th:text="${persona.misionesCompletadas() == 1} ? '1 misión' : |${persona.misionesCompletadas()} misiones|">22 misiones</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</div>
+
+</body>
+</html>

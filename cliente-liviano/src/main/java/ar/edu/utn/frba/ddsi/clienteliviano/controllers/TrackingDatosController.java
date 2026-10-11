@@ -51,4 +51,8 @@ public class TrackingDatosController {
                 u == null ? null : u.velocidad(),
                 u == null ? null : u.fechaHora()));
     }
+    @GetMapping("/admin")
+    public List<CamionEnRutaDTO> admin() {
+        return logisticaClientService.obtenerTodasLasRutasActivas();
+    }
 }

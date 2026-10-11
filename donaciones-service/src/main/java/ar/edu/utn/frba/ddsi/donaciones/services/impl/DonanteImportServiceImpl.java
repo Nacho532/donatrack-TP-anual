@@ -23,12 +23,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-
 @Service
 public class DonanteImportServiceImpl implements DonanteImportService {
 
     /** Cada cuántas filas se vacía el contexto de persistencia para que la importación no se degrade. */
     private static final int FILAS_POR_LOTE = 500;
+    private static final int COLUMNAS_ESPERADAS = 6;
 
     private final DonanteRepository donanteRepository;
 
@@ -49,17 +49,18 @@ public class DonanteImportServiceImpl implements DonanteImportService {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
             boolean esCabecera = true;
+            String separador = ",";
             long filasLeidas = 0;
 
             while ((line = reader.readLine()) != null) {
                 if (esCabecera) {
                     esCabecera = false;
+                    // Excel con configuración regional de Argentina guarda los CSV separados por ";"
+                    separador = line.contains(";") ? ";" : ",";
                     continue;
                 }
 
-                // El EntityManager vive durante todo el request: si no se limpia, cada save
-                // vuelve a revisar todos los donantes ya procesados y el CSV de 20.000 filas
-                // se vuelve cuadrático.
+
                 if (++filasLeidas % FILAS_POR_LOTE == 0) {
                     entityManager.clear();
                 }
@@ -69,11 +70,13 @@ public class DonanteImportServiceImpl implements DonanteImportService {
                     continue;
                 }
 
-                String[] campos = line.split(",");
-                if (campos.length < 6) {
+                // El -1 conserva las columnas vacías del final (por ejemplo, un teléfono vacío)
+                String[] campos = line.split(separador, -1);
+                if (campos.length < COLUMNAS_ESPERADAS) {
                     omitidas++;
                     continue;
                 }
+
                 try {
                     String tipoPersonaStr = campos[0].trim();
                     String tipoDocStr = campos[1].trim();
@@ -82,8 +85,14 @@ public class DonanteImportServiceImpl implements DonanteImportService {
                     String email = campos[4].trim();
                     String telefono = campos[5].trim();
 
-                    TipoPersona tipoPersona = TipoPersona.valueOf(tipoPersonaStr);
-                    TipoDocumento tipoDoc = TipoDocumento.valueOf(tipoDocStr);
+                    // Email obligatorio según la consigna: sin él, el donante no puede recibir avisos ni credenciales
+                    if (documento.isEmpty() || nombreOrRazonSocial.isEmpty() || email.isEmpty()) {
+                        omitidas++;
+                        continue;
+                    }
+
+                    TipoPersona tipoPersona = TipoPersona.valueOf(tipoPersonaStr.toUpperCase());
+                    TipoDocumento tipoDoc = TipoDocumento.valueOf(tipoDocStr.toUpperCase());
 
                     Optional<PersonaDonante> donanteExistente = donanteRepository.findByIdentificacion(tipoPersona, tipoDoc, documento);
 
@@ -97,6 +106,7 @@ public class DonanteImportServiceImpl implements DonanteImportService {
                             donante.setRazonSocial(nombreOrRazonSocial);
                         }
 
+                        donante.agregarMedio(new MedioDeContacto(TipoMedioDeContacto.EMAIL, email));
                         if (!telefono.isEmpty()) {
                             donante.agregarMedio(new MedioDeContacto(TipoMedioDeContacto.TELEFONO, telefono));
                         }
