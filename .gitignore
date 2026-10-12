@@ -51,3 +51,8 @@ uploads/
 ### Enunciado del TP (no debe subirse al repo) ###
 *.pdf
 !docs/**/*.pdf
+jwt.secret=${JWT_SECRET}
+### Secretos locales (no se suben al repo) ###
+.env
+application-local.properties
+

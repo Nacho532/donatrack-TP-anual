@@ -2,8 +2,8 @@ package ar.edu.utn.frba.ddsi.auth.services;
 
 import ar.edu.utn.frba.ddsi.auth.domain.Usuario;
 import ar.edu.utn.frba.ddsi.auth.dto.request.LoginRequestDTO;
+import ar.edu.utn.frba.ddsi.auth.dto.response.LoginResponseDTO;
 import ar.edu.utn.frba.ddsi.auth.dto.request.RequestDTO;
-import ar.edu.utn.frba.ddsi.auth.dto.response.ResponseDTO;
 import ar.edu.utn.frba.ddsi.auth.enums.Rol;
 import ar.edu.utn.frba.ddsi.auth.exception.CredencialesInvalidasException;
 import ar.edu.utn.frba.ddsi.auth.exception.MailYaRegistradoException;
@@ -21,17 +21,18 @@ public class AuthService {
 
     private UsuarioRepository repository;
     private PasswordEncoder encoder;
+    private JwtService jwtService;
 
 
-    public ResponseDTO crearBeneficiaria(RequestDTO request){
+    public LoginResponseDTO crearBeneficiaria(RequestDTO request){
         return crearUsuario(request,Rol.BENEFICIARIA);
     }
 
-    public ResponseDTO crearDonante(RequestDTO request){
+    public LoginResponseDTO crearDonante(RequestDTO request){
         return crearUsuario(request,Rol.DONANTE);
     }
 
-    private ResponseDTO crearUsuario(RequestDTO request, Rol rol) {
+    private LoginResponseDTO crearUsuario(RequestDTO request, Rol rol) {
         String mailNormalizado = normalizarMail(request.mail());
 
         if(repository.existsByMail(mailNormalizado)){
@@ -42,10 +43,11 @@ public class AuthService {
 
         repository.save(usuario);
 
-        return new ResponseDTO(usuario.getUuid(),usuario.getMail(), usuario.getRol());
+        String token = jwtService.generateToken(usuario);
+        return new LoginResponseDTO(token,usuario.getMail(),usuario.getRol());
     }
 
-    public ResponseDTO loggearUsuario(LoginRequestDTO requestLogin){
+    public LoginResponseDTO loggearUsuario(LoginRequestDTO requestLogin){
         String mailNormalizado = normalizarMail(requestLogin.mail());
 
 
@@ -61,7 +63,8 @@ public class AuthService {
             throw new CredencialesInvalidasException();
         }
 
-        return new ResponseDTO(usuario.getUuid(),usuario.getMail(),usuario.getRol());
+        String token = jwtService.generateToken(usuario);
+        return new LoginResponseDTO(token,usuario.getMail(),usuario.getRol());
     }
 
     private String normalizarMail(String mail){
