@@ -16,4 +16,5 @@ public class GlobalExceptionHandler {
                 .status(409)
                 .body(Map.of("El Mail solicitado ya se encuentra en uso", e.getMessage()));
     }
+
 }
