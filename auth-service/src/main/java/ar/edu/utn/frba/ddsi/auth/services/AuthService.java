@@ -39,12 +39,12 @@ public class AuthService {
             throw new MailYaRegistradoException("El mail ya se encuentra registrado");
         }
 
-        Usuario usuario = new Usuario(mailNormalizado,encoder.encode(request.password()),rol);
+        Usuario usuario = new Usuario(mailNormalizado,encoder.encode(request.password()),rol, request.usuarioId());
 
         repository.save(usuario);
 
         String token = jwtService.generateToken(usuario);
-        return new LoginResponseDTO(token,usuario.getMail(),usuario.getRol());
+        return new LoginResponseDTO(token,usuario.getMail(),usuario.getRol(),usuario.getUsuarioId());
     }
 
     public LoginResponseDTO loggearUsuario(LoginRequestDTO requestLogin){
@@ -64,7 +64,7 @@ public class AuthService {
         }
 
         String token = jwtService.generateToken(usuario);
-        return new LoginResponseDTO(token,usuario.getMail(),usuario.getRol());
+        return new LoginResponseDTO(token,usuario.getMail(),usuario.getRol(),usuario.getUsuarioId());
     }
 
     private String normalizarMail(String mail){

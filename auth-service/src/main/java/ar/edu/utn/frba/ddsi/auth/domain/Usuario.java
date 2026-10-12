@@ -36,10 +36,14 @@ public class Usuario {
     @Column(name = "fecha_creacion", nullable = false, updatable = false)
     private Instant fechaCreacion;
 
-    public Usuario(String mail, String hashPassword, Rol rol) {
+    @Column(name = "usuario_id")
+    private Long usuarioId;
+
+    public Usuario(String mail, String hashPassword, Rol rol, Long usuarioId) {
         this.mail = mail;
         this.hashPassword = hashPassword;
         this.rol = rol;
+        this.usuarioId = usuarioId;
         this.activo = true;
         this.fechaCreacion = Instant.now();
     }
