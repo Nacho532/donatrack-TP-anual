@@ -29,8 +29,8 @@ public class AuthController {
     }
 
     @ResponseStatus(HttpStatus.OK)
-    @PostMapping("/register/beneficiaria")
-    public ResponseDTO registrarBeneficiaria(@Valid @RequestBody LoginRequestDTO request){
-        return service.crearBeneficiaria(request);
+    @PostMapping("/login")
+    public ResponseDTO login(@Valid @RequestBody LoginRequestDTO request){
+        return service.loggearUsuario(request);
     }
 }

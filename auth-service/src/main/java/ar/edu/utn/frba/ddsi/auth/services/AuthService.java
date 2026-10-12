@@ -49,7 +49,7 @@ public class AuthService {
         String mailNormalizado = normalizarMail(requestLogin.mail());
 
 
-        Optional<Usuario> usuarioOpcional = repository.findByMail(requestLogin.mail());
+        Optional<Usuario> usuarioOpcional = repository.findByMail(mailNormalizado);
 
         if(usuarioOpcional.isEmpty()){
             throw new CredencialesInvalidasException();

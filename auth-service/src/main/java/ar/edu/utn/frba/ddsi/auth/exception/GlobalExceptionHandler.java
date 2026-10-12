@@ -29,9 +29,9 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(CredencialesInvalidasException.class)
-    public ResponseEntity<Map<String, String>> manejarCredencialesInvalidas(MailYaRegistradoException e) {
+    public ResponseEntity<Map<String, String>> manejarCredencialesInvalidas(CredencialesInvalidasException e) {
         return ResponseEntity
-                .status(409)
+                .status(401)
                 .body(Map.of("Credenciales invalidas", e.getMessage()));
     }
 
