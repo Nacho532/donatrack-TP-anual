@@ -7,11 +7,10 @@ import ar.edu.utn.frba.ddsi.clienteliviano.dto.NecesidadForm;
 import ar.edu.utn.frba.ddsi.clienteliviano.services.AlmacenFotosService;
 import ar.edu.utn.frba.ddsi.clienteliviano.services.EntidadClientService;
 import ar.edu.utn.frba.ddsi.clienteliviano.services.LogisticaClientService;
-import org.springframework.beans.factory.annotation.Value;
+import ar.edu.utn.frba.ddsi.clienteliviano.services.SesionUsuarioService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,23 +30,16 @@ public class EntidadController {
     private final EntidadClientService entidadClientService;
     private final LogisticaClientService logisticaClientService;
     private final AlmacenFotosService almacenFotosService;
-    // TODO: reemplazar por la entidad del usuario logueado cuando haya autenticación
-    private final Long entidadActualId;
+    private final SesionUsuarioService sesionUsuarioService;
 
     public EntidadController(EntidadClientService entidadClientService,
                              LogisticaClientService logisticaClientService,
                              AlmacenFotosService almacenFotosService,
-                             @Value("${cliente.entidad-actual-id}") Long entidadActualId) {
+                             SesionUsuarioService sesionUsuarioService) {
         this.entidadClientService = entidadClientService;
         this.logisticaClientService = logisticaClientService;
         this.almacenFotosService = almacenFotosService;
-        this.entidadActualId = entidadActualId;
-    }
-
-    // Disponible en todas las vistas del portal (chip del topbar)
-    @ModelAttribute("entidadActual")
-    public EntidadBeneficiariaDTO entidadActual() {
-        return entidadClientService.obtenerEntidad(entidadActualId);
+        this.sesionUsuarioService = sesionUsuarioService;
     }
 
     @GetMapping("/necesidades")
@@ -63,7 +55,7 @@ public class EntidadController {
             return "redirect:/entidad/necesidades";
         }
         try {
-            entidadClientService.crearNecesidad(entidadActualId, form.toRequest());
+            entidadClientService.crearNecesidad(sesionUsuarioService.usuarioId(), form.toRequest());
             redirectAttributes.addFlashAttribute("mensajeExito", "La necesidad fue publicada correctamente.");
         } catch (RestClientException e) {
             System.err.println("Error al publicar necesidad: " + e.getMessage());
@@ -74,18 +66,18 @@ public class EntidadController {
 
     @GetMapping("/mis-asignaciones")
     public String misAsignaciones(Model model) {
-        List<EntregaDTO> entregas = logisticaClientService.obtenerEntregasDeEntidad(entidadActualId);
+        List<EntregaDTO> entregas = logisticaClientService.obtenerEntregasDeEntidad(sesionUsuarioService.usuarioId());
 
         model.addAttribute("entregas", entregas);
 
-        model.addAttribute("pendientes", logisticaClientService.obtenerPendientesDeEntidad(entidadActualId));
+        model.addAttribute("pendientes", logisticaClientService.obtenerPendientesDeEntidad(sesionUsuarioService.usuarioId()));
 
         return "entidad/mis-asignaciones";
     }
 
     @GetMapping("/confirmar-entrega")
     public String confirmarEntrega(@RequestParam(required = false) String entregaId, Model model) {
-        List<EntregaDTO> enTraslado = logisticaClientService.obtenerEntregasEnTraslado(entidadActualId);
+        List<EntregaDTO> enTraslado = logisticaClientService.obtenerEntregasEnTraslado(sesionUsuarioService.usuarioId());
 
         // Sólo se puede confirmar una entrega propia que esté en traslado;
         // si el id pedido no es una de ellas, se muestra la primera disponible
@@ -156,12 +148,12 @@ public class EntidadController {
 
     @GetMapping("/tracking")
     public String tracking(Model model) {
-        model.addAttribute("camiones", logisticaClientService.obtenerCamionesEnRutaHacia(entidadActualId));
+        model.addAttribute("camiones", logisticaClientService.obtenerCamionesEnRutaHacia(sesionUsuarioService.usuarioId()));
         return "entidad/entidad-tracking";
     }
 
     private boolean esEntregaPropiaEnTraslado(String entregaId) {
-        return logisticaClientService.obtenerEntregasEnTraslado(entidadActualId).stream()
+        return logisticaClientService.obtenerEntregasEnTraslado(sesionUsuarioService.usuarioId()).stream()
                 .anyMatch(e -> e.id().equals(entregaId));
     }
 
@@ -176,7 +168,15 @@ public class EntidadController {
     }
 
     private String usuarioResponsable() {
-        EntidadBeneficiariaDTO entidad = entidadActual();
-        return entidad != null ? entidad.razonSocial() : null;
+        Long id = sesionUsuarioService.usuarioId();
+        if (id == null) {
+            return null;
+        }
+        try {
+            EntidadBeneficiariaDTO entidad = entidadClientService.obtenerEntidad(id);
+            return entidad != null ? entidad.razonSocial() : null;
+        } catch (RestClientException e) {
+            return null;
+        }
     }
 }

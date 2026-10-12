@@ -8,7 +8,7 @@ import ar.edu.utn.frba.ddsi.clienteliviano.services.DonacionClientService;
 import ar.edu.utn.frba.ddsi.clienteliviano.services.DonanteClientService;
 import ar.edu.utn.frba.ddsi.clienteliviano.services.EntidadClientService;
 import ar.edu.utn.frba.ddsi.clienteliviano.services.IncentivosClientService;
-import org.springframework.beans.factory.annotation.Value;
+import ar.edu.utn.frba.ddsi.clienteliviano.services.SesionUsuarioService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,18 +28,18 @@ public class DonanteController {
     private final EntidadClientService entidadClientService;
     private final IncentivosClientService incentivosClientService;
     private final DonanteClientService donanteClientService;
-    private final Long donanteActualId;
+    private final SesionUsuarioService sesionUsuarioService;
 
     public DonanteController(DonacionClientService donacionClientService,
                              EntidadClientService entidadClientService,
                              IncentivosClientService incentivosClientService,
                              DonanteClientService donanteClientService,
-                             @Value("${cliente.donante-actual-id}") Long donanteActualId) {
+                             SesionUsuarioService sesionUsuarioService) {
         this.donacionClientService = donacionClientService;
         this.entidadClientService = entidadClientService;
         this.incentivosClientService = incentivosClientService;
         this.donanteClientService = donanteClientService;
-        this.donanteActualId = donanteActualId;
+        this.sesionUsuarioService = sesionUsuarioService;
     }
 
     @GetMapping("/mis-donaciones")
@@ -57,7 +57,7 @@ public class DonanteController {
 
         try {
             model.addAttribute("donaciones",
-                    donacionClientService.buscarDeDonante(donanteActualId, filtro.getEstados(), categoria, subcategorias));
+                    donacionClientService.buscarDeDonante(sesionUsuarioService.usuarioId(), filtro.getEstados(), categoria, subcategorias));
         } catch (RestClientException e) {
             System.err.println("Error al obtener las donaciones del donante: " + e.getMessage());
             model.addAttribute("donaciones", List.of());
@@ -80,17 +80,22 @@ public class DonanteController {
             model.addAttribute("esJuridica", true);
             return "donante/incentivos";
         }
-        model.addAttribute("perfil", incentivosClientService.obtenerPerfil(donanteActualId));
+        model.addAttribute("perfil", incentivosClientService.obtenerPerfil(sesionUsuarioService.usuarioId()));
         return "donante/incentivos";
     }
 
     private DonanteDTO obtenerDonanteActual() {
+        Long id = sesionUsuarioService.usuarioId();
+        if (id == null) {
+            return null;
+        }
         try {
-            return donanteClientService.obtener(donanteActualId);
+            return donanteClientService.obtener(id);
         } catch (RestClientException e) {
             return null;
         }
     }
+
     @GetMapping("/entidades/{id}/necesidades")
     public String necesidadesDeEntidad(@PathVariable Long id, Model model) {
         EntidadBeneficiariaDTO entidad = entidadClientService.obtenerEntidad(id);
@@ -104,7 +109,6 @@ public class DonanteController {
         if (necesidades == null) {
             model.addAttribute("mensajeError", "No se pudieron cargar las necesidades de esta entidad.");
         } else {
-            // Primero lo que todavía falta, y dentro de eso, lo más reciente
             model.addAttribute("necesidades", necesidades.stream()
                     .sorted(Comparator.comparing(NecesidadDTO::cubierta)
                             .thenComparing(NecesidadDTO::fechaCreacion, Comparator.nullsLast(Comparator.reverseOrder())))

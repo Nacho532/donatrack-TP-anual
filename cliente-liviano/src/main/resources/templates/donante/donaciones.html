@@ -80,9 +80,9 @@
     <header class="dashboard-topbar">
       <h2 class="dashboard-topbar__title">Donaciones</h2>
       <div class="dashboard-topbar__actions">
-        <button type="button" class="user-chip" aria-label="Cuenta de Ana López">
-          <span class="user-chip__avatar" aria-hidden="true">AL</span>
-          <span class="user-chip__name">Ana López</span>
+        <button type="button" class="user-chip" th:attr="aria-label=${donanteActual != null ? 'Cuenta de ' + donanteActual.nombre : 'Tu cuenta'}">
+          <span class="user-chip__avatar" aria-hidden="true" th:text="${donanteActual != null && donanteActual.nombre != null ? #strings.substring(donanteActual.nombre,0,1) : 'D'}">AL</span>
+          <span class="user-chip__name" th:text="${donanteActual != null ? donanteActual.nombre : 'Tu cuenta'}">Ana López</span>
         </button>
       </div>
     </header>
