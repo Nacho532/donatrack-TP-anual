@@ -62,7 +62,7 @@ public class AuthController {
         return "redirect:/";
     }
 
-    private String panelSegunRol(Rol rol) {
+    public static String  panelSegunRol(Rol rol) {
         return switch (rol) {
             case DONANTE -> "/donante/mis-donaciones";
             case ENTIDAD -> "/entidad/mis-asignaciones";
