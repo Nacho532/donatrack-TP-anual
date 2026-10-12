@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.auth.controllers;
 
+import ar.edu.utn.frba.ddsi.auth.dto.request.LoginRequestDTO;
 import ar.edu.utn.frba.ddsi.auth.dto.request.RequestDTO;
 import ar.edu.utn.frba.ddsi.auth.dto.response.ResponseDTO;
 import ar.edu.utn.frba.ddsi.auth.services.AuthService;
@@ -24,6 +25,12 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/register/beneficiaria")
     public ResponseDTO registrarBeneficiaria(@Valid @RequestBody RequestDTO request){
+        return service.crearBeneficiaria(request);
+    }
+
+    @ResponseStatus(HttpStatus.OK)
+    @PostMapping("/register/beneficiaria")
+    public ResponseDTO registrarBeneficiaria(@Valid @RequestBody LoginRequestDTO request){
         return service.crearBeneficiaria(request);
     }
 }
