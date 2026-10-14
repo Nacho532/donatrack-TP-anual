@@ -17,6 +17,7 @@
     <module>logistica-service</module>
     <module>cliente-liviano</module>
     <module>auth-service</module>
+    <module>authentication-service</module>
   </modules>
 
   <properties>
