@@ -1,0 +1,29 @@
+package ar.edu.utn.frba.ddsi.authentication.controllers;
+
+import ar.edu.utn.frba.ddsi.authentication.dto.request.RegistroRequest;
+import ar.edu.utn.frba.ddsi.authentication.dto.response.UsuarioResponse;
+import ar.edu.utn.frba.ddsi.authentication.services.RegistroService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/auth")
+public class AuthController {
+
+    private final RegistroService registroService;
+
+    public AuthController(RegistroService registroService) {
+        this.registroService = registroService;
+    }
+
+    @PostMapping("/registro")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UsuarioResponse registrar(@Valid @RequestBody RegistroRequest request) {
+        return registroService.registrar(request);
+    }
+}
