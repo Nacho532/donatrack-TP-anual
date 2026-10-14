@@ -1,0 +1,45 @@
+package ar.edu.utn.frba.ddsi.authentication.exceptions;
+
+import ar.edu.utn.frba.ddsi.authentication.dto.response.ErrorResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.stream.Collectors;
+
+/** Traduce las excepciones a respuestas HTTP con un cuerpo uniforme {codigo, mensaje}. */
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(EmailYaRegistradoException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse emailYaRegistrado(EmailYaRegistradoException e) {
+        return new ErrorResponse("EMAIL_YA_REGISTRADO", e.getMessage());
+    }
+
+    @ExceptionHandler(RolNoPermitidoException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse rolNoPermitido(RolNoPermitidoException e) {
+        return new ErrorResponse("ROL_NO_PERMITIDO", e.getMessage());
+    }
+
+    /** Falla alguna validación del DTO (@NotBlank, @Email, @Size...). */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse datosInvalidos(MethodArgumentNotValidException e) {
+        String mensaje = e.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getDefaultMessage())
+                .collect(Collectors.joining(" "));
+        return new ErrorResponse("DATOS_INVALIDOS", mensaje);
+    }
+
+    /** JSON mal formado o un valor que no existe en el enum Rol. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse cuerpoIlegible(HttpMessageNotReadableException e) {
+        return new ErrorResponse("CUERPO_INVALIDO", "El cuerpo de la solicitud no es válido. Roles posibles: DONANTE, ENTIDAD.");
+    }
+}
