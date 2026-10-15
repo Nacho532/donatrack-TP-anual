@@ -25,6 +25,11 @@ public class UsuarioFactory {
         return new Usuario(normalizarEmail(email), passwordEncoder.encode(password), rol);
     }
 
+    /** Las personas administradoras no se auto-registran: se crean de forma controlada. */
+    public Usuario crearAdmin(String email, String password) {
+        return new Usuario(normalizarEmail(email), passwordEncoder.encode(password), Rol.ADMIN);
+    }
+
     public static String normalizarEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
