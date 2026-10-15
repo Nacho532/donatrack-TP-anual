@@ -3,7 +3,7 @@
 Servicio de autenticación de DonaTrack: registro de credenciales, login y emisión/validación de tokens JWT
 para que el cliente liviano consuma los servicios de dominio.
 
-> Estado: implementado `POST /auth/registro`.
+> Estado: implementados `POST /auth/registro`, `POST /auth/login` y `GET /.well-known/jwks.json` (tokens RS256).
 
 ## Estructura
 
@@ -20,7 +20,7 @@ src/main/java/ar/edu/utn/frba/ddsi/authentication/
 ├── repositories/      # Spring Data JPA
 ├── services/          # interfaces de casos de uso
 ├── services/impl/     # implementaciones
-├── security/          # JWT: generación, validación y filtro
+├── security/          # emisión de tokens JWT (RS256)
 └── exceptions/        # excepciones de negocio y handler global
 ```
 
@@ -32,4 +32,4 @@ mvn -pl authentication-service -am spring-boot:run      # puerto 8096
 ```
 
 Variables: `SERVER_PORT`, `AUTHENTICATION_DB_URL`, `AUTHENTICATION_DB_USER`, `AUTHENTICATION_DB_PASSWORD`,
-`JWT_SECRET`, `JWT_EXPIRATION_MS`.
+`JWT_EXPIRATION_MS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
