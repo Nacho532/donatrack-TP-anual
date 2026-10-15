@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!--
+  Uso: <ul th:replace="~{layout/navegacion :: enlaces(${actual}, false)}"></ul>
+  actual: sección marcada como página actual. movil: true en el menú desplegable (enlaces apilados).
+  ${usuario} lo agrega SesionAdvice: decide entre "Ingresar / Quiero donar" y "Cerrar sesión".
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<ul class="flex gap-1" th:classappend="${movil} ? 'flex-col' : 'items-center'" role="list"
+    th:fragment="enlaces(actual, movil)">
+    <li><a class="flex min-h-12 items-center rounded-ui px-4 font-medium text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent"
+           th:href="@{/}" href="#" th:attr="aria-current=${actual == 'inicio'} ? 'page' : null">Inicio</a></li>
+    <li><a class="flex min-h-12 items-center rounded-ui px-4 font-medium text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent"
+           th:href="@{/fotos}" href="#" th:attr="aria-current=${actual == 'fotos'} ? 'page' : null">Fotos de entregas</a></li>
+    <li><a class="flex min-h-12 items-center rounded-ui px-4 font-medium text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent"
+           th:href="@{/mapa}" href="#" th:attr="aria-current=${actual == 'mapa'} ? 'page' : null">Mapa</a></li>
+
+    <!-- Sin sesión -->
+    <li th:if="${usuario == null}"><a class="flex min-h-12 items-center rounded-ui px-4 font-medium text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent"
+           th:href="@{/ingresar}" href="#" th:attr="aria-current=${actual == 'ingresar'} ? 'page' : null">Ingresar</a></li>
+    <li th:if="${usuario == null}" th:classappend="${movil} ? 'mt-2' : 'ml-2'">
+        <a class="flex min-h-12 items-center justify-center gap-2 rounded-ui bg-brand px-5 font-semibold text-on-brand hover:bg-brand-strong"
+           th:href="@{/registro}" href="#"><svg th:replace="~{layout/iconos :: volunteer_activism('size-5')}"></svg>Quiero donar</a></li>
+
+    <!-- Con sesión: cerrar sesión es un POST (un enlace o una imagen de otro sitio no puede dispararlo) -->
+    <li th:if="${usuario != null}">
+        <form th:action="@{/salir}" method="post">
+            <button class="flex min-h-12 w-full cursor-pointer items-center rounded-ui px-4 font-medium text-ink hover:bg-ink/5" type="submit">Cerrar sesión</button>
+        </form>
+    </li>
+</ul>
+</body>
+</html>
