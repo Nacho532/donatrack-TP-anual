@@ -18,6 +18,7 @@
     <module>cliente-liviano</module>
     <module>auth-service</module>
     <module>authentication-service</module>
+    <module>ssr</module>
   </modules>
 
   <properties>
