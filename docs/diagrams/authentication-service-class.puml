@@ -1,0 +1,66 @@
+@startuml authentication
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+hide empty members
+
+' Modelo de dominio de authentication-service (Entrega 5, rama E6).
+' Solo credenciales de acceso: los datos de la persona viven en el Servicio de Donaciones,
+' que guarda el id del usuario (usuario_id) para vincular el perfil.
+
+class Usuario <<Entity>> {
+    - id : UUID
+    - email : String
+    - passwordHash : String
+    - rol : Rol
+}
+
+enum Rol {
+    DONANTE
+    ENTIDAD
+    ADMIN
+    CHOFER
+    - autoRegistrable : boolean
+    + esAutoRegistrable() : boolean
+}
+
+class UsuarioFactory <<Simple Factory>> {
+    + crearParaRegistro(email: String, password: String, rol: Rol) : Usuario
+    + crearAdmin(email: String, password: String) : Usuario
+    + {static} normalizarEmail(email: String) : String
+}
+
+interface PasswordEncoder <<Spring Security Crypto>> {
+    + encode(password: String) : String
+    + matches(password: String, hash: String) : boolean
+}
+
+interface TokenService {
+    + generar(usuario: Usuario) : String
+}
+
+class JwtTokenService {
+    - clavePrivada : PrivateKey
+    - kid : String
+    - expiracionMs : long
+    + generar(usuario: Usuario) : String
+}
+
+Usuario "*" --> "1" Rol
+UsuarioFactory ..> Usuario : <<crea>>
+UsuarioFactory --> PasswordEncoder
+TokenService <|.. JwtTokenService
+TokenService ..> Usuario
+
+note right of Rol
+  DONANTE y ENTIDAD se auto-registran;
+  ADMIN y CHOFER los da de alta
+  una persona administradora.
+end note
+
+note bottom of JwtTokenService
+  Firma RS256 con la clave privada.
+  La clave pública se publica en
+  GET /.well-known/jwks.json
+end note
+@enduml
