@@ -20,6 +20,12 @@ public class GlobalExceptionHandler {
         return new ErrorResponse("EMAIL_YA_REGISTRADO", e.getMessage());
     }
 
+    @ExceptionHandler(CredencialesInvalidasException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public ErrorResponse credencialesInvalidas(CredencialesInvalidasException e) {
+        return new ErrorResponse("CREDENCIALES_INVALIDAS", e.getMessage());
+    }
+
     @ExceptionHandler(RolNoPermitidoException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse rolNoPermitido(RolNoPermitidoException e) {
