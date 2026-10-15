@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!--
+  Fragmentos comunes a todas las páginas. Uso desde una vista:
+    <head th:replace="~{layout/fragmentos :: head('Título', ~{})}"></head>
+    <header th:replace="~{layout/fragmentos :: encabezado('inicio')}"></header>
+    <footer th:replace="~{layout/fragmentos :: pie}"></footer>
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<!-- head(titulo, estilosExtra): estilosExtra es un fragmento con <link> propios de la página, o ~{} si no hay -->
+<head th:fragment="head(titulo, estilosExtra)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' | DonaTrack'">DonaTrack</title>
+    <meta name="description" content="DonaTrack: registro y seguimiento de donaciones de UTN Solidaria, desde el depósito hasta las entidades que las reciben.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700..800&display=swap">
+
+    <link rel="stylesheet" th:href="@{/css/tokens.css}" href="../../static/css/tokens.css">
+    <link rel="stylesheet" th:href="@{/css/base.css}" href="../../static/css/base.css">
+    <th:block th:replace="${estilosExtra}"></th:block>
+</head>
+
+<body>
+
+<!-- encabezado(actual): 'actual' indica la sección marcada como página actual (inicio, fotos, mapa, ingresar) -->
+<header class="encabezado" th:fragment="encabezado(actual)">
+    <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
+    <div class="contenedor encabezado__barra">
+        <a class="marca" th:href="@{/}" href="#">DonaTrack</a>
+
+        <nav class="navegacion" aria-label="Principal">
+            <ul class="navegacion__lista" role="list">
+                <li><a class="navegacion__enlace" th:href="@{/}" href="#"
+                       th:attr="aria-current=${actual == 'inicio'} ? 'page' : null">Inicio</a></li>
+                <li><a class="navegacion__enlace" th:href="@{/fotos}" href="#"
+                       th:attr="aria-current=${actual == 'fotos'} ? 'page' : null">Fotos de entregas</a></li>
+                <li><a class="navegacion__enlace" th:href="@{/mapa}" href="#"
+                       th:attr="aria-current=${actual == 'mapa'} ? 'page' : null">Mapa</a></li>
+                <li><a class="navegacion__enlace" th:href="@{/ingresar}" href="#"
+                       th:attr="aria-current=${actual == 'ingresar'} ? 'page' : null">Ingresar</a></li>
+                <li><a class="boton boton--primario" th:href="@{/registro}" href="#">Quiero donar</a></li>
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<footer class="pie" th:fragment="pie">
+    <div class="contenedor pie__contenido">
+        <p>DonaTrack es una iniciativa de UTN Solidaria, Facultad Regional Buenos Aires.</p>
+        <a th:href="@{/legal}" href="#">Información legal y privacidad</a>
+    </div>
+</footer>
+
+</body>
+</html>
