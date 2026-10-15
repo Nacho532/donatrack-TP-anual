@@ -1,0 +1,13 @@
+{
+  "name": "donatrack-ssr-estilos",
+  "private": true,
+  "description": "Compilación de Tailwind CSS para el SSR de DonaTrack",
+  "scripts": {
+    "css": "tailwindcss -i src/main/frontend/app.css -o src/main/resources/static/css/app.css --minify",
+    "css:watch": "tailwindcss -i src/main/frontend/app.css -o src/main/resources/static/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.3",
+    "tailwindcss": "4.3.3"
+  }
+}

@@ -1,0 +1,125 @@
+/*
+ * Fuente de estilos del SSR (Tailwind CSS 4). Se compila a src/main/resources/static/css/app.css:
+ *   npm run css          (una vez)
+ *   npm run css:watch    (recompila al guardar plantillas)
+ * El CSS compilado se versiona, así el SSR corre sin necesitar Node.
+ */
+@import "tailwindcss" source(none);
+@source "../resources/templates";
+
+/*
+ * Variante "oscuro:" para mostrar u ocultar cosas según el tema que se ve:
+ *  - tema oscuro elegido con el botón (data-tema="oscuro" en <html>), o
+ *  - sin elección guardada y con el sistema operativo en modo oscuro.
+ * Los colores no la necesitan: cambian solos por las variables de abajo.
+ */
+@custom-variant oscuro {
+    &:where([data-tema="oscuro"], [data-tema="oscuro"] *) {
+        @slot;
+    }
+    @media (prefers-color-scheme: dark) {
+        &:where(:root:not([data-tema="claro"]), :root:not([data-tema="claro"]) *) {
+            @slot;
+        }
+    }
+}
+
+/* ---------- Valores configurables ---------- */
+:root {
+    /* Radio de las esquinas: el MISMO en todos los elementos (clase rounded-ui) */
+    --radio-esquinas: 4px;
+
+    /* Paleta "Selva y maíz", modo claro */
+    color-scheme: light;
+    --tema-brand: #0B4D3B;            /* verde selva: panel, botones, logo */
+    --tema-brand-strong: #073A2C;     /* hover de los botones */
+    --tema-on-brand: #FFFFFF;         /* texto sobre la marca (9,8:1) */
+    --tema-on-brand-muted: #BFD8CE;   /* texto secundario sobre la marca (6,5:1) */
+    --tema-accent: #F6C445;           /* amarillo maíz: página actual, íconos destacados */
+    --tema-on-accent: #12201B;        /* texto sobre el acento (10,3:1) */
+    --tema-link: #0B4D3B;             /* enlaces de texto (9,8:1) */
+    --tema-link-strong: #073A2C;
+    --tema-ink: #12201B;              /* texto principal */
+    --tema-muted: #55625C;            /* texto secundario y bordes de campos (5,9:1) */
+    --tema-line: #D8DFDA;             /* divisores */
+    --tema-canvas: #F4F6F3;           /* fondo de página */
+    --tema-surface: #FFFFFF;          /* tarjetas, encabezado, menús */
+    --tema-danger: #C2261C;           /* errores */
+}
+
+/* Modo oscuro: los mismos nombres con otros valores. Se aplica por elección (data-tema) o por el sistema. */
+:root[data-tema="oscuro"] {
+    color-scheme: dark;
+    --tema-on-brand-muted: #BFD8CE;
+    --tema-link: #7FD1B0;             /* 9,2:1 sobre la superficie oscura */
+    --tema-link-strong: #A7E3CB;
+    --tema-ink: #E6EEEA;              /* 14:1 */
+    --tema-muted: #9DB0A7;            /* 7,3:1 */
+    --tema-line: #2A3A33;
+    --tema-canvas: #0E1714;
+    --tema-surface: #15211D;
+    --tema-danger: #FF8A80;           /* 7,3:1 */
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-tema="claro"]) {
+        color-scheme: dark;
+        --tema-link: #7FD1B0;
+        --tema-link-strong: #A7E3CB;
+        --tema-ink: #E6EEEA;
+        --tema-muted: #9DB0A7;
+        --tema-line: #2A3A33;
+        --tema-canvas: #0E1714;
+        --tema-surface: #15211D;
+        --tema-danger: #FF8A80;
+    }
+}
+
+/* ---------- Tokens de Tailwind: cada uno genera sus clases (bg-brand, text-link, rounded-ui…) ---------- */
+@theme inline {
+    --color-brand: var(--tema-brand);
+    --color-brand-strong: var(--tema-brand-strong);
+    --color-on-brand: var(--tema-on-brand);
+    --color-on-brand-muted: var(--tema-on-brand-muted);
+    --color-accent: var(--tema-accent);
+    --color-on-accent: var(--tema-on-accent);
+    --color-link: var(--tema-link);
+    --color-link-strong: var(--tema-link-strong);
+    --color-ink: var(--tema-ink);
+    --color-muted: var(--tema-muted);
+    --color-line: var(--tema-line);
+    --color-canvas: var(--tema-canvas);
+    --color-surface: var(--tema-surface);
+    --color-danger: var(--tema-danger);
+
+    --radius-ui: var(--radio-esquinas);
+}
+
+@theme {
+    --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --spacing-13: 3.25rem;
+}
+
+/* Tipografía alojada en el propio servidor (static/fonts), licencia SIL OFL 1.1 */
+@font-face {
+    font-family: "Schibsted Grotesk";
+    src: url("../fonts/schibsted-grotesk-latin-wght-normal.woff2") format("woff2");
+    font-weight: 400 900;
+    font-display: swap;
+}
+
+@layer base {
+    /* Foco de teclado visible y consistente en todo el sitio */
+    :focus-visible {
+        outline: 3px solid var(--tema-link);
+        outline-offset: 2px;
+        border-radius: var(--radio-esquinas);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation: none !important;
+            transition: none !important;
+        }
+    }
+}

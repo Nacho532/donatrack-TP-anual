@@ -29,3 +29,20 @@ mvn -pl ssr -am spring-boot:run      # puerto 8090
 ```
 
 Variables: `SERVER_PORT`, `AUTH_URL`, `DONACIONES_URL`, `LOGISTICA_URL`, `INCENTIVOS_URL`.
+
+## Estilos (Tailwind CSS 4)
+
+- Fuente: `src/main/frontend/app.css` (paleta "Selva y maíz" en `@theme`, tipografía y radio de esquinas).
+- Compilado: `src/main/resources/static/css/app.css` (se versiona, así el SSR corre sin Node).
+- Radio de las esquinas de todos los elementos: variable `--radio-esquinas` en `app.css` (clase `rounded-ui`).
+- Íconos: Material Symbols como SVG en `templates/layout/iconos.html`. Tipografía: Schibsted Grotesk en `static/fonts`.
+  Nada se carga desde servidores externos.
+
+Después de modificar plantillas o `app.css`, recompilar (requiere Node 18+):
+
+```bash
+cd ssr
+npm install          # la primera vez
+npm run css          # compila una vez
+npm run css:watch    # recompila solo al guardar
+```
