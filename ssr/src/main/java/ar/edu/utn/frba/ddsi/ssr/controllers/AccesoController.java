@@ -52,11 +52,7 @@ public class AccesoController {
             return VISTA_INGRESAR;
         }
 
-        // Nuevo id de sesión al autenticarse: evita la fijación de sesión (session fixation)
-        HttpSession sesion = request.getSession();
-        request.changeSessionId();
-        sesion.setAttribute(SesionUsuario.ATRIBUTO,
-                new SesionUsuario(respuesta.token(), respuesta.id(), respuesta.rol()));
+        SesionUsuario.iniciar(request, respuesta);
 
         // Mientras no existan los paneles por rol, se vuelve a la portada
         return "redirect:/";
