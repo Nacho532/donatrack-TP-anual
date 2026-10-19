@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Crear cuenta personal', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('registro')}"></header>
+
+<main th:replace="~{registro/formulario :: formulario('Crear cuenta personal',
+        'Para donar como persona. Con estos datos registramos tus donaciones y te avisamos dónde terminan.',
+        @{/registro/persona}, ~{::datos})}">
+    <th:block th:fragment="datos">
+        <fieldset class="rounded-ui border border-line bg-surface p-5 sm:p-8">
+            <legend class="float-left w-full text-xl font-bold tracking-tight">Tus datos</legend>
+            <div class="clear-left grid gap-6 pt-6 sm:grid-cols-2">
+                <div th:replace="~{layout/campos :: texto('nombre', 'Nombre', 'text', null)}"></div>
+                <div th:replace="~{layout/campos :: texto('apellido', 'Apellido', 'text', null)}"></div>
+                <div th:replace="~{layout/campos :: texto('documento', 'DNI', 'text', 'Solo los números.')}"></div>
+                <div th:replace="~{layout/campos :: texto('fechaDeNacimiento', 'Fecha de nacimiento', 'date', null)}"></div>
+                <div th:replace="~{layout/campos :: seleccion('genero', 'Género', ${generos}, 'Elegí una opción', null)}"></div>
+                <div class="sm:col-span-2" th:insert="~{layout/campos :: texto('direccion', 'Dirección', 'text', 'Calle, número y localidad.')}"></div>
+            </div>
+        </fieldset>
+        <fieldset th:replace="~{registro/formulario :: contacto}"></fieldset>
+    </th:block>
+</main>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

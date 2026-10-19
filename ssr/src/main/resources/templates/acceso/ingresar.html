@@ -38,6 +38,12 @@
             <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Ingresá a DonaTrack</h1>
             <p class="mt-2 text-muted">Usá el email y la contraseña con los que te registraste.</p>
 
+            <!-- Aviso que llega desde el registro (cuenta creada pero sin sesión iniciada): role="status" se anuncia sin interrumpir -->
+            <div class="mt-8 flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status" th:if="${aviso}">
+                <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
+                <p class="font-semibold" th:text="${aviso}">Tu cuenta quedó creada.</p>
+            </div>
+
             <!-- Error general (credenciales o servicio caído): role="alert" hace que el lector de pantalla lo anuncie -->
             <div class="mt-8 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
                 <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>

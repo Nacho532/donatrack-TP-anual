@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<!--
+  Campos de formulario reutilizables. Van dentro de un <form th:object="${...}"> y toman de ahí el valor y los errores.
+  Uso: <div th:replace="~{layout/campos :: texto('nombre', 'Nombre', 'text', null)}"></div>
+    campo:    propiedad del formulario (también es el id y el name del input)
+    etiqueta: texto del <label>
+    ayuda:    texto de ayuda debajo de la etiqueta, o null
+  Con errores, el campo queda con aria-invalid y el mensaje asociado por aria-describedby (lo lee el lector de pantalla).
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Texto, email, teléfono o fecha (tipo = type del input) -->
+<div class="grid content-start gap-2" th:fragment="texto(campo, etiqueta, tipo, ayuda)">
+    <label class="text-sm font-semibold" th:for="${campo}" th:text="${etiqueta}">Etiqueta</label>
+    <p class="text-sm text-muted" th:id="${campo + '-ayuda'}" th:if="${ayuda != null}" th:text="${ayuda}">Ayuda</p>
+    <input class="min-h-13 w-full rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink outline-none placeholder:text-muted hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 aria-[invalid=true]:focus:ring-danger/25"
+           th:type="${tipo}" th:field="*{__${campo}__}" autocomplete="off"
+           th:attr="aria-invalid=${#fields.hasErrors(campo)} ? 'true' : null,
+                    aria-describedby=${#fields.hasErrors(campo)} ? ${campo + '-error'} : (${ayuda != null} ? ${campo + '-ayuda'} : null)">
+    <p th:replace="~{layout/campos :: error(${campo})}"></p>
+</div>
+
+<!-- Contraseña: nunca se vuelve a completar al mostrar errores -->
+<div class="grid content-start gap-2" th:fragment="clave(campo, etiqueta, ayuda)">
+    <label class="text-sm font-semibold" th:for="${campo}" th:text="${etiqueta}">Contraseña</label>
+    <p class="text-sm text-muted" th:id="${campo + '-ayuda'}" th:if="${ayuda != null}" th:text="${ayuda}">Ayuda</p>
+    <input class="min-h-13 w-full rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink outline-none placeholder:text-muted hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 aria-[invalid=true]:focus:ring-danger/25"
+           type="password" th:id="${campo}" th:name="${campo}" autocomplete="off"
+           th:attr="aria-invalid=${#fields.hasErrors(campo)} ? 'true' : null,
+                    aria-describedby=${#fields.hasErrors(campo)} ? ${campo + '-error'} : (${ayuda != null} ? ${campo + '-ayuda'} : null)">
+    <p th:replace="~{layout/campos :: error(${campo})}"></p>
+</div>
+
+<!-- Lista desplegable. opciones: enums con getEtiqueta(). vacia: texto de la opción vacía, o null si no tiene -->
+<div class="grid content-start gap-2" th:fragment="seleccion(campo, etiqueta, opciones, vacia, ayuda)">
+    <label class="text-sm font-semibold" th:for="${campo}" th:text="${etiqueta}">Etiqueta</label>
+    <p class="text-sm text-muted" th:id="${campo + '-ayuda'}" th:if="${ayuda != null}" th:text="${ayuda}">Ayuda</p>
+    <select class="min-h-13 w-full rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink outline-none placeholder:text-muted hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 aria-[invalid=true]:focus:ring-danger/25 cursor-pointer"
+            th:field="*{__${campo}__}"
+            th:attr="aria-invalid=${#fields.hasErrors(campo)} ? 'true' : null,
+                     aria-describedby=${#fields.hasErrors(campo)} ? ${campo + '-error'} : (${ayuda != null} ? ${campo + '-ayuda'} : null)">
+        <option value="" th:if="${vacia != null}" th:text="${vacia}">Elegí una opción</option>
+        <option th:each="opcion : ${opciones}" th:value="${opcion.name()}" th:text="${opcion.etiqueta}">Opción</option>
+    </select>
+    <p th:replace="~{layout/campos :: error(${campo})}"></p>
+</div>
+
+<!-- Mensaje de error de un campo (también se usa solo, para validaciones que cruzan dos campos) -->
+<p class="flex items-start gap-2 text-sm font-semibold text-danger" th:fragment="error(campo)"
+   th:id="${campo + '-error'}" th:if="${#fields.hasErrors(campo)}">
+    <svg th:replace="~{layout/iconos :: error('size-4 mt-0.5')}"></svg><span th:errors="*{__${campo}__}">Revisá este dato.</span>
+</p>
+
+</body>
+</html>

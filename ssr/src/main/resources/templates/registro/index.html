@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Crear cuenta', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('registro')}"></header>
+
+<main id="contenido" class="flex-1">
+    <section class="bg-brand px-4 py-14 sm:px-6 lg:py-20">
+        <div class="mx-auto max-w-5xl">
+            <p class="font-semibold text-accent">Crear cuenta</p>
+            <h1 class="mt-2 text-4xl font-bold tracking-tight text-balance text-on-brand sm:text-5xl">¿Cómo querés sumarte?</h1>
+            <p class="mt-4 max-w-2xl text-lg text-on-brand-muted">Elegí el tipo de cuenta. Te pedimos solo los datos que hacen falta para que cada donación llegue a destino.</p>
+        </div>
+    </section>
+
+    <section class="px-4 py-12 sm:px-6 lg:py-16" aria-label="Tipos de cuenta">
+        <ul class="mx-auto grid max-w-5xl gap-4 md:grid-cols-3" role="list">
+            <li>
+                <a class="group flex h-full flex-col rounded-ui border border-line bg-surface p-6 hover:border-link sm:p-8" th:href="@{/registro/persona}" href="#">
+                    <span class="grid size-12 place-items-center rounded-ui bg-accent text-on-accent"><svg th:replace="~{layout/iconos :: person('size-6')}"></svg></span>
+                    <h2 class="mt-6 text-xl font-bold tracking-tight">Dono como persona</h2>
+                    <p class="mt-2 flex-1 text-muted">Querés donar alimentos, ropa u otros bienes y seguir a dónde llegan.</p>
+                    <span class="mt-6 inline-flex items-center gap-2 font-semibold text-link group-hover:text-link-strong">Crear cuenta personal
+                        <svg th:replace="~{layout/iconos :: arrow_forward('size-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none')}"></svg></span>
+                </a>
+            </li>
+            <li>
+                <a class="group flex h-full flex-col rounded-ui border border-line bg-surface p-6 hover:border-link sm:p-8" th:href="@{/registro/organizacion}" href="#">
+                    <span class="grid size-12 place-items-center rounded-ui bg-accent text-on-accent"><svg th:replace="~{layout/iconos :: apartment('size-6')}"></svg></span>
+                    <h2 class="mt-6 text-xl font-bold tracking-tight">Dono como organización</h2>
+                    <p class="mt-2 flex-1 text-muted">Empresa, ONG, organismo público o institución que hace donaciones.</p>
+                    <span class="mt-6 inline-flex items-center gap-2 font-semibold text-link group-hover:text-link-strong">Crear cuenta de organización
+                        <svg th:replace="~{layout/iconos :: arrow_forward('size-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none')}"></svg></span>
+                </a>
+            </li>
+            <li>
+                <a class="group flex h-full flex-col rounded-ui border border-line bg-surface p-6 hover:border-link sm:p-8" th:href="@{/registro/entidad}" href="#">
+                    <span class="grid size-12 place-items-center rounded-ui bg-accent text-on-accent"><svg th:replace="~{layout/iconos :: food_bank('size-6')}"></svg></span>
+                    <h2 class="mt-6 text-xl font-bold tracking-tight">Recibo donaciones</h2>
+                    <p class="mt-2 flex-1 text-muted">Comedor, hogar u otra entidad que recibe lo que se dona.</p>
+                    <span class="mt-6 inline-flex items-center gap-2 font-semibold text-link group-hover:text-link-strong">Registrar entidad
+                        <svg th:replace="~{layout/iconos :: arrow_forward('size-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none')}"></svg></span>
+                </a>
+            </li>
+        </ul>
+        <p class="mx-auto mt-10 flex max-w-5xl flex-wrap items-center justify-center gap-x-2 text-muted">¿Ya tenés cuenta?
+            <a class="inline-flex min-h-12 items-center gap-1 rounded-ui font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/ingresar}" href="#">Ingresá</a></p>
+    </section>
+</main>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Crear cuenta de organización', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('registro')}"></header>
+
+<main th:replace="~{registro/formulario :: formulario('Crear cuenta de organización',
+        'Para empresas, ONG, organismos públicos e instituciones que donan.',
+        @{/registro/organizacion}, ~{::datos})}">
+    <th:block th:fragment="datos">
+        <fieldset class="rounded-ui border border-line bg-surface p-5 sm:p-8">
+            <legend class="float-left w-full text-xl font-bold tracking-tight">Datos de la organización</legend>
+            <div class="clear-left grid gap-6 pt-6 sm:grid-cols-2">
+                <div class="sm:col-span-2" th:insert="~{layout/campos :: texto('razonSocial', 'Razón social', 'text', null)}"></div>
+                <div th:replace="~{layout/campos :: texto('cuit', 'CUIT', 'text', 'Con o sin guiones.')}"></div>
+                <div th:replace="~{layout/campos :: seleccion('tipoEntidad', 'Tipo de organización', ${tiposEntidad}, 'Elegí una opción', null)}"></div>
+                <div th:replace="~{layout/campos :: texto('rubro', 'Rubro', 'text', 'Por ejemplo: alimentos, textil, construcción.')}"></div>
+                <div th:replace="~{layout/campos :: texto('direccion', 'Dirección', 'text', 'Calle, número y localidad.')}"></div>
+            </div>
+        </fieldset>
+        <fieldset class="rounded-ui border border-line bg-surface p-5 sm:p-8">
+            <legend class="float-left w-full text-xl font-bold tracking-tight">Representante</legend>
+            <p class="clear-left pt-2 text-muted">Quien crea la cuenta queda como representante de la organización. Después podés sumar más.</p>
+            <div class="clear-left grid gap-6 pt-6 sm:grid-cols-2">
+                <div class="sm:col-span-2" th:insert="~{layout/campos :: texto('nombreRepresentante', 'Tu nombre y apellido', 'text', null)}"></div>
+            </div>
+        </fieldset>
+        <fieldset th:replace="~{registro/formulario :: contacto}"></fieldset>
+    </th:block>
+</main>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Registrar una entidad', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('registro')}"></header>
+
+<main th:replace="~{registro/formulario :: formulario('Registrar una entidad',
+        'Para comedores, hogares y otras entidades que reciben donaciones.',
+        @{/registro/entidad}, ~{::datos})}">
+    <th:block th:fragment="datos">
+        <fieldset class="rounded-ui border border-line bg-surface p-5 sm:p-8">
+            <legend class="float-left w-full text-xl font-bold tracking-tight">Datos de la entidad</legend>
+            <div class="clear-left grid gap-6 pt-6 sm:grid-cols-2">
+                <div class="sm:col-span-2" th:insert="~{layout/campos :: texto('razonSocial', 'Razón social', 'text', 'Por ejemplo: Comedor Las Sonrisas.')}"></div>
+                <div class="sm:col-span-2" th:insert="~{layout/campos :: texto('direccion', 'Dirección', 'text', 'Calle, número, localidad y provincia: ahí llevamos las donaciones.')}"></div>
+                <div th:replace="~{layout/campos :: texto('telefono', 'Teléfono', 'tel', null)}"></div>
+            </div>
+        </fieldset>
+        <fieldset class="rounded-ui border border-line bg-surface p-5 sm:p-8">
+            <legend class="float-left w-full text-xl font-bold tracking-tight">Representante designado</legend>
+            <p class="clear-left pt-2 text-muted">Quien crea la cuenta queda como representante: le escribimos cuando la entidad recibe una donación.</p>
+            <div class="clear-left grid gap-6 pt-6 sm:grid-cols-2">
+                <div class="sm:col-span-2" th:insert="~{layout/campos :: texto('nombreRepresentante', 'Tu nombre y apellido', 'text', null)}"></div>
+            </div>
+        </fieldset>
+    </th:block>
+</main>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>
