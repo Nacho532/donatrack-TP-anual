@@ -10,6 +10,8 @@ import ar.edu.utn.frba.ddsi.authentication.services.RegistroService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 @Service
 public class RegistroServiceImpl implements RegistroService {
 
@@ -31,5 +33,11 @@ public class RegistroServiceImpl implements RegistroService {
 
         Usuario usuario = usuarioFactory.crearParaRegistro(email, request.password(), request.rol());
         return UsuarioResponse.desde(usuarioRepository.save(usuario));
+    }
+
+    @Override
+    @Transactional
+    public void eliminar(UUID id) {
+        usuarioRepository.deleteById(id);
     }
 }

@@ -11,6 +11,10 @@
     {
       "key": "token",
       "value": ""
+    },
+    {
+      "key": "usuarioId",
+      "value": ""
     }
   ],
   "item": [
@@ -393,6 +397,68 @@
               ]
             },
             "description": "Esperado: 200 con keys[0] (kty RSA, alg RS256, use sig, kid, n, e). El kid debe coincidir con el del encabezado del token del login. Cambia cada vez que se reinicia el servicio."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Compensación",
+      "item": [
+        {
+          "name": "1. Registrar y guardar id (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('usuarioId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"compensacion@mail.com\",\n  \"password\": \"secreta123\",\n  \"rol\": \"DONANTE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
+              ]
+            },
+            "description": "Guarda el id en {{usuarioId}}."
+          }
+        },
+        {
+          "name": "2. Eliminar usuario (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/usuarios/{{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "usuarios",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": "Lo usa el SSR si falla el alta del perfil en donaciones. Esperado: 204. Repetirlo también da 204 (idempotente); después el paso 1 vuelve a dar 201."
           }
         }
       ]
