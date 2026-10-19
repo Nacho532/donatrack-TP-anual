@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.donaciones.dto;
 
+import java.util.UUID;
 import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Genero;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoDocumento;
@@ -23,7 +24,9 @@ public record DatosRecibidosDonante(
         List<MedioDeContacto> mediosDeContacto,
         MedioDeContacto medioPredeterminado,
         List<Representante> representantes,
-        TipoEntidad tipoEntidad
+        TipoEntidad tipoEntidad,
+        String apellido,
+        UUID usuarioId
 ) {
 
 }

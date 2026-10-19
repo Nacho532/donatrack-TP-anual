@@ -135,6 +135,8 @@ public class DonanteImportServiceImpl implements DonanteImportService {
                                 mediosDeContacto,
                                 medioPredeterminado,
                                 null,
+                                null,
+                                null,
                                 null
                         );
 

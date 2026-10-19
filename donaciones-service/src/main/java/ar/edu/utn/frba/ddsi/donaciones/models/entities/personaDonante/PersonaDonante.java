@@ -1,4 +1,5 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante;
+import java.util.UUID;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Genero;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoDocumento;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoEntidad;
@@ -33,6 +34,10 @@ public class PersonaDonante implements Contactable {
     // Nullable: las personas jurídicas no tienen nombre (usan razón social)
     @Column(name = "nombre", length = 100)
     private String nombre;
+
+    // Nullable: las personas jurídicas no tienen apellido
+    @Column(name = "apellido", length = 100)
+    private String apellido;
 
     @Column(name = "fecha_de_nacimiento", nullable = true)
     private LocalDate fechaDeNacimiento;
@@ -88,6 +93,11 @@ public class PersonaDonante implements Contactable {
 
     @Column(name = "ultima_actividad")
     private LocalDateTime ultimaActividad;
+
+    // Id del usuario en authentication-service. Nullable: los donantes importados por CSV
+    // o dados de alta por un admin todavía no tienen cuenta.
+    @Column(name = "usuario_id", unique = true)
+    private UUID usuarioId;
 
     public PersonaDonante(String nombre, LocalDate fechaDeNacimiento,
       TipoDocumento tipoDocumento, String documento, String direccion, Genero genero, String razonSocial,

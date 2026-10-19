@@ -53,6 +53,7 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
                 new ArrayList<>()
         );
         nueva.ubicarEn(datos.latitud(), datos.longitud());
+        nueva.setUsuarioId(datos.usuarioId());
         EntidadBeneficiaria guardada = repository.save(nueva);
         observadoresRegistro.forEach(o -> o.entidadRegistrada(guardada));
         return mapToResponse(guardada);

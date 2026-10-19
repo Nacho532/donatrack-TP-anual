@@ -96,10 +96,12 @@ public class DonanteServiceImpl implements DonanteService {
 
     @Override
     public DonanteResponse update(Long donanteId, DatosRecibidosDonante donanteDto) {
-        getDonanteOrThrow(donanteId);
+        PersonaDonante existente = getDonanteOrThrow(donanteId);
         validateCreateRequest(donanteDto);
         PersonaDonante donanteActualizado = DonanteFactory.crearNuevoDonante(donanteDto);
         donanteActualizado.setId(donanteId);
+        // La cuenta vinculada no se cambia desde una edición del perfil
+        donanteActualizado.setUsuarioId(existente.getUsuarioId());
         PersonaDonante guardado = donanteRepository.save(donanteActualizado);
         observadoresRegistro.forEach(o -> o.donanteRegistrado(guardado));
         return mapToResponse(guardado);

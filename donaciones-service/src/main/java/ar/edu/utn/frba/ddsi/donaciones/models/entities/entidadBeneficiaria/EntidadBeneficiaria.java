@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria;
 
+import java.util.UUID;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.TipoNecesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
 
@@ -43,6 +44,10 @@ public class EntidadBeneficiaria implements Contactable {
 
     @Column(name = "longitud")
     private Double longitud;
+
+    // Id del usuario en authentication-service con el que la entidad inicia sesión
+    @Column(name = "usuario_id", unique = true)
+    private UUID usuarioId;
 
     // Value objects propios de la entidad: tabla entidad_representante (FK entidad_beneficiaria_id)
     @ElementCollection

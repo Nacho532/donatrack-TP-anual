@@ -27,6 +27,7 @@ public class DonanteFactory {
                     null,
                     dto.medioPredeterminado()
             );
+            donante.setApellido(dto.apellido());
         } else {
             donante = new PersonaDonante(
                     null,
@@ -56,7 +57,8 @@ public class DonanteFactory {
                 }
             }
         }
+        donante.setUsuarioId(dto.usuarioId());
         donante.setUltimaActividad(LocalDateTime.now());
         return donante;
     }
-}
+}
