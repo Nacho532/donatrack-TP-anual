@@ -10,6 +10,7 @@ import ar.edu.utn.frba.ddsi.ssr.dto.request.RegistroEntidadForm;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.RegistroOrganizacionForm;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.RegistroPersonaForm;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.EmailYaRegistradoException;
+import ar.edu.utn.frba.ddsi.ssr.exceptions.RegistroIncompletoException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.RegistroRechazadoException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
 import ar.edu.utn.frba.ddsi.ssr.services.RegistroService;
@@ -106,7 +107,7 @@ public class RegistroController {
         } catch (EmailYaRegistradoException e) {
             validacion.rejectValue("email", "duplicado", e.getMessage());
             return vista;
-        } catch (RegistroRechazadoException e) {
+        } catch (RegistroRechazadoException | RegistroIncompletoException e) {
             model.addAttribute("error", e.getMessage());
             return vista;
         } catch (ServicioNoDisponibleException e) {

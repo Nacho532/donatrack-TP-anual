@@ -15,6 +15,14 @@
     {
       "key": "usuarioId",
       "value": ""
+    },
+    {
+      "key": "claveInterna",
+      "value": "dev-clave-interna"
+    },
+    {
+      "key": "adminId",
+      "value": ""
     }
   ],
   "item": [
@@ -279,7 +287,7 @@
                 "login"
               ]
             },
-            "description": "Admin creado al arrancar el servicio. Esperado: 200 con rol ADMIN. Guarda el token en {{token}}."
+            "description": "Admin creado al arrancar el servicio. Esperado: 200 con rol ADMIN. Guarda el token en {{token}} y el id en {{adminId}}."
           },
           "event": [
             {
@@ -289,6 +297,7 @@
                 "exec": [
                   "if (pm.response.code === 200) {",
                   "  pm.collectionVariables.set('token', pm.response.json().token);",
+                  "  pm.collectionVariables.set('adminId', pm.response.json().id);",
                   "}"
                 ]
               }
@@ -446,6 +455,30 @@
           "name": "2. Eliminar usuario (204)",
           "request": {
             "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Clave-Interna",
+                "value": "{{claveInterna}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/usuarios/{{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "usuarios",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": "Endpoint interno: lo usa el SSR si donaciones rechaza el perfil. Lleva el header X-Clave-Interna (igual a AUTH_CLAVE_INTERNA). Esperado: 204. Repetirlo también da 204 (idempotente); después el paso 1 vuelve a dar 201."
+          }
+        },
+        {
+          "name": "3. Eliminar sin clave interna (403)",
+          "request": {
+            "method": "DELETE",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/auth/usuarios/{{usuarioId}}",
@@ -458,7 +491,55 @@
                 "{{usuarioId}}"
               ]
             },
-            "description": "Lo usa el SSR si falla el alta del perfil en donaciones. Esperado: 204. Repetirlo también da 204 (idempotente); después el paso 1 vuelve a dar 201."
+            "description": "Sin el header X-Clave-Interna. Esperado: 403 ACCESO_DENEGADO."
+          }
+        },
+        {
+          "name": "4. Eliminar con clave incorrecta (403)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Clave-Interna",
+                "value": "otra-clave"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/usuarios/{{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "usuarios",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": "Clave distinta a la configurada. Esperado: 403 ACCESO_DENEGADO."
+          }
+        },
+        {
+          "name": "5. Eliminar al admin (403)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Clave-Interna",
+                "value": "{{claveInterna}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/usuarios/{{adminId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "usuarios",
+                "{{adminId}}"
+              ]
+            },
+            "description": "Requiere correr antes Login > 2 (guarda {{adminId}}). La compensación solo borra cuentas DONANTE o ENTIDAD. Esperado: 403 BAJA_NO_PERMITIDA."
           }
         }
       ]

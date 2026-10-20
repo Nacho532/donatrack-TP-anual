@@ -2,8 +2,10 @@ package ar.edu.utn.frba.ddsi.donaciones.controllers;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosEntidadBeneficiaria;
 import ar.edu.utn.frba.ddsi.donaciones.dto.EntidadBeneficiariaResponse;
+import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAlta;
 import ar.edu.utn.frba.ddsi.donaciones.services.EntidadBeneficiariaService;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,10 +30,12 @@ public class EntidadBeneficiariaController {
         return service.getById(id);
     }
 
+    /** 201 si se creó la entidad; 200 si la cuenta (usuarioId) ya tenía perfil. */
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public EntidadBeneficiariaResponse create(@RequestBody DatosRecibidosEntidadBeneficiaria datos) {
-        return service.create(datos);
+    public ResponseEntity<EntidadBeneficiariaResponse> create(@RequestBody DatosRecibidosEntidadBeneficiaria datos) {
+        ResultadoAlta<EntidadBeneficiariaResponse> resultado = service.create(datos);
+        return ResponseEntity.status(resultado.creado() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(resultado.perfil());
     }
 
     @PutMapping("/{id}")

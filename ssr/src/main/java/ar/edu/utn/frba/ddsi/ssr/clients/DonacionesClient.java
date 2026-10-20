@@ -5,7 +5,9 @@ import ar.edu.utn.frba.ddsi.ssr.dto.request.EntidadRequest;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.RegistroRechazadoException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -17,28 +19,37 @@ public class DonacionesClient {
 
     private final RestClient restClient;
 
-    public DonacionesClient(@Value("${servicios.donaciones.url}") String donacionesUrl) {
-        this.restClient = RestClient.create(donacionesUrl);
+    public DonacionesClient(@Value("${servicios.donaciones.url}") String donacionesUrl,
+                            ClientHttpRequestFactory requestFactory) {
+        this.restClient = RestClient.builder()
+                .baseUrl(donacionesUrl)
+                .requestFactory(requestFactory)
+                .build();
     }
 
-    /** POST /donantes: perfil de una persona humana o jurídica. */
-    public void crearDonante(DonanteRequest donante) {
-        crear("/donantes", donante);
+    /**
+     * POST /donantes: perfil de una persona humana o jurídica.
+     * @return true si se creó (201); false si la cuenta ya tenía perfil o se vinculó uno importado (200).
+     */
+    public boolean crearDonante(DonanteRequest donante) {
+        return crear("/donantes", donante);
     }
 
-    /** POST /entidades-beneficiarias. */
-    public void crearEntidad(EntidadRequest entidad) {
-        crear("/entidades-beneficiarias", entidad);
+    /** POST /entidades-beneficiarias. Mismo criterio de respuesta que {@link #crearDonante}. */
+    public boolean crearEntidad(EntidadRequest entidad) {
+        return crear("/entidades-beneficiarias", entidad);
     }
 
-    private void crear(String ruta, Object cuerpo) {
+    private boolean crear(String ruta, Object cuerpo) {
         try {
-            restClient.post()
+            return restClient.post()
                     .uri(ruta)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(cuerpo)
                     .retrieve()
-                    .toBodilessEntity();
+                    .toBodilessEntity()
+                    .getStatusCode()
+                    .isSameCodeAs(HttpStatus.CREATED);
         } catch (HttpClientErrorException e) {
             throw new RegistroRechazadoException(MensajeDeError.de(e));
         } catch (RestClientException e) {

@@ -4,6 +4,7 @@ import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
 import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
 import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosDonante;
 import ar.edu.utn.frba.ddsi.donaciones.dto.DonanteResponse;
+import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAlta;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donanteFactory.DonanteFactory;
@@ -15,6 +16,7 @@ import ar.edu.utn.frba.ddsi.donaciones.services.DonanteService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class DonanteServiceImpl implements DonanteService {
@@ -65,17 +67,23 @@ public class DonanteServiceImpl implements DonanteService {
     }
 
     @Override
-    public DonanteResponse create(DatosRecibidosDonante donanteDto) {
+    public ResultadoAlta<DonanteResponse> create(DatosRecibidosDonante donanteDto) {
 
         validateCreateRequest(donanteDto);
+
+        // Idempotencia: si el SSR reintenta (o reanuda un registro cortado) con la misma cuenta,
+        // se devuelve el perfil que ya existe en lugar de rechazarlo por documento o email repetido.
+        if (donanteDto.usuarioId() != null) {
+            Optional<PersonaDonante> vinculado = donanteRepository.findByUsuarioId(donanteDto.usuarioId());
+            if (vinculado.isPresent()) {
+                return ResultadoAlta.existente(mapToResponse(vinculado.get()));
+            }
+        }
 
         // El documento se guarda y se compara sin puntos, guiones ni espacios, igual que en la búsqueda
         String documento = donanteDto.documento() == null
                 ? null
                 : donanteDto.documento().replaceAll("[.\\-\\s]", "");
-        if (documento != null && !documento.isBlank() && !donanteRepository.findByDocumento(documento).isEmpty()) {
-            throw new BusinessException("Ya existe un donante con el documento " + documento + ".");
-        }
 
         // El email no se puede repetir: va a ser el usuario de inicio de sesión
         String email = donanteDto.mediosDeContacto() == null ? null : donanteDto.mediosDeContacto().stream()
@@ -83,6 +91,20 @@ public class DonanteServiceImpl implements DonanteService {
                 .map(MedioDeContacto::getContacto)
                 .findFirst()
                 .orElse(null);
+
+        // Donante importado por CSV (o cargado por un admin) que ahora crea su cuenta: se vincula el perfil
+        // existente en lugar de rechazarlo. Se exige que coincidan documento Y email para no permitir que
+        // alguien se apropie de un perfil conociendo solo un DNI.
+        if (donanteDto.usuarioId() != null) {
+            Optional<PersonaDonante> reclamable = buscarPerfilSinCuenta(documento, email);
+            if (reclamable.isPresent()) {
+                return ResultadoAlta.existente(mapToResponse(vincularCuenta(reclamable.get(), donanteDto)));
+            }
+        }
+
+        if (documento != null && !documento.isBlank() && !donanteRepository.findByDocumento(documento).isEmpty()) {
+            throw new BusinessException("Ya existe un donante con el documento " + documento + ".");
+        }
         if (email != null && !donanteRepository.findByContacto(TipoMedioDeContacto.EMAIL, email).isEmpty()) {
             throw new BusinessException("Ya existe un donante con el email " + email + ".");
         }
@@ -91,7 +113,29 @@ public class DonanteServiceImpl implements DonanteService {
         nuevoDonante.setDocumento(documento);
         PersonaDonante donanteGuardado = donanteRepository.save(nuevoDonante);
         observadoresRegistro.forEach(o -> o.donanteRegistrado(donanteGuardado));
-        return mapToResponse(donanteGuardado);
+        return ResultadoAlta.nuevo(mapToResponse(donanteGuardado));
+    }
+
+    /** Perfil sin cuenta vinculada con ese documento y ese email entre sus contactos. */
+    private Optional<PersonaDonante> buscarPerfilSinCuenta(String documento, String email) {
+        if (documento == null || documento.isBlank() || email == null || email.isBlank()) {
+            return Optional.empty();
+        }
+        return donanteRepository.findByDocumento(documento).stream()
+                .filter(d -> d.getUsuarioId() == null)
+                .filter(d -> d.getMediosDeContacto() != null && d.getMediosDeContacto().stream()
+                        .anyMatch(m -> m.getMedio() == TipoMedioDeContacto.EMAIL
+                                && email.equalsIgnoreCase(m.getContacto())))
+                .findFirst();
+    }
+
+    /** Vincula la cuenta al perfil existente sin pisar sus datos; solo completa el apellido si faltaba. */
+    private PersonaDonante vincularCuenta(PersonaDonante perfil, DatosRecibidosDonante datos) {
+        perfil.setUsuarioId(datos.usuarioId());
+        if (perfil.getApellido() == null && datos.apellido() != null) {
+            perfil.setApellido(datos.apellido());
+        }
+        return donanteRepository.save(perfil);
     }
 
     @Override

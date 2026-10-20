@@ -1,0 +1,18 @@
+# Finales de línea: el repositorio guarda todo en LF, sin importar el sistema operativo de quien commitea.
+# Evita diffs donde cambian todas las líneas de un archivo solo porque pasó de LF a CRLF (o al revés).
+* text=auto eol=lf
+
+# Scripts de Windows: CRLF en la copia de trabajo
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binarios: no se tocan
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.jar binary
+*.woff binary
+*.woff2 binary
+*.ico binary

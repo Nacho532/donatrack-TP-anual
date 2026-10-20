@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.authentication.exceptions;
 
 import ar.edu.utn.frba.ddsi.authentication.dto.response.ErrorResponse;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -30,6 +31,25 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse rolNoPermitido(RolNoPermitidoException e) {
         return new ErrorResponse("ROL_NO_PERMITIDO", e.getMessage());
+    }
+
+    @ExceptionHandler(AccesoDenegadoException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ErrorResponse accesoDenegado(AccesoDenegadoException e) {
+        return new ErrorResponse("ACCESO_DENEGADO", e.getMessage());
+    }
+
+    @ExceptionHandler(BajaNoPermitidaException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ErrorResponse bajaNoPermitida(BajaNoPermitidaException e) {
+        return new ErrorResponse("BAJA_NO_PERMITIDA", e.getMessage());
+    }
+
+    /** Respaldo: cualquier otra violación de una restricción de la base (por ejemplo, un índice único). */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse conflictoDeDatos(DataIntegrityViolationException e) {
+        return new ErrorResponse("CONFLICTO_DE_DATOS", "Los datos entran en conflicto con un registro existente.");
     }
 
     /** Falla alguna validación del DTO (@NotBlank, @Email, @Size...). */

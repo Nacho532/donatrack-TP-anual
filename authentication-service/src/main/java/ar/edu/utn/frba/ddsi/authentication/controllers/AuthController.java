@@ -41,7 +41,11 @@ public class AuthController {
         return loginService.login(request);
     }
 
-    /** Compensación del registro: el SSR lo llama si falla el alta del perfil en donaciones. */
+    /**
+     * Compensación del registro: el SSR lo llama si donaciones rechaza el perfil.
+     * Es interno: exige el header X-Clave-Interna (ClaveInternaInterceptor) y solo borra cuentas
+     * DONANTE o ENTIDAD.
+     */
     @DeleteMapping("/usuarios/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void eliminar(@PathVariable UUID id) {

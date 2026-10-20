@@ -26,12 +26,19 @@ src/main/resources/
 ## Registro
 
 `/registro` ofrece tres tipos de cuenta: persona, organización donante y entidad beneficiaria.
-`RegistroService` orquesta el alta (saga):
+`RegistroService` orquesta el flujo del alta:
 
 1. `POST {auth}/auth/registro` crea la cuenta y devuelve su id.
+   Si el email ya existe (409) y la contraseña y el rol coinciden, se **retoma** esa cuenta: es alguien
+   que no terminó un registro anterior. Si no coinciden, se informa que el email ya está registrado.
 2. `POST {donaciones}/donantes` o `/entidades-beneficiarias` crea el perfil con ese `usuarioId`.
+   Es idempotente: si la cuenta ya tiene perfil responde 200 con ese perfil. Un donante importado por CSV
+   (sin cuenta) con el mismo documento **y** email queda vinculado a la cuenta (200).
    Donaciones registra los contactos en notificaciones-service.
-3. Si el paso 2 falla, `DELETE {auth}/auth/usuarios/{id}` borra la cuenta (compensación).
+3. Si donaciones **rechaza** el perfil (4xx), `DELETE {auth}/auth/usuarios/{id}` borra la cuenta
+   (compensación, con el header `X-Clave-Interna`).
+   Si el resultado es **incierto** (timeout, 5xx, sin red) no se compensa: el perfil pudo haberse guardado.
+   Se pide reintentar con el mismo email y contraseña, y el paso 1 retoma la cuenta.
 4. Se inicia la sesión y se vuelve a la portada.
 
 Para probarlo tienen que estar levantados MySQL, authentication-service y donaciones-service.
@@ -42,7 +49,9 @@ Para probarlo tienen que estar levantados MySQL, authentication-service y donaci
 mvn -pl ssr -am spring-boot:run      # puerto 8090
 ```
 
-Variables: `SERVER_PORT`, `AUTH_URL`, `DONACIONES_URL`, `LOGISTICA_URL`, `INCENTIVOS_URL`.
+Variables: `SERVER_PORT`, `AUTH_URL`, `DONACIONES_URL`, `LOGISTICA_URL`, `INCENTIVOS_URL`,
+`AUTH_CLAVE_INTERNA` (igual que en authentication-service), `SERVICIOS_TIMEOUT_CONEXION_MS` (3000)
+y `SERVICIOS_TIMEOUT_LECTURA_MS` (10000).
 
 ## Estilos (Tailwind CSS 4)
 

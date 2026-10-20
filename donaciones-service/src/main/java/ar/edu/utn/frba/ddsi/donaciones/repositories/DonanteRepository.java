@@ -12,6 +12,7 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 public interface DonanteRepository extends JpaRepository<PersonaDonante, Long> {
@@ -37,6 +38,9 @@ public interface DonanteRepository extends JpaRepository<PersonaDonante, Long> {
         return findByUltimaActividadAnteriorA(LocalDateTime.now().minusDays(dias));
     }
     List<PersonaDonante> findByDocumento(String documento);
+
+    /** Perfil vinculado a una cuenta de authentication-service (registro idempotente). */
+    Optional<PersonaDonante> findByUsuarioId(UUID usuarioId);
 
     @Query("""
         select distinct d from PersonaDonante d
