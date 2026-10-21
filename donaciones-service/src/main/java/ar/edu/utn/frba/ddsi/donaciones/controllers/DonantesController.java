@@ -3,6 +3,7 @@ package ar.edu.utn.frba.ddsi.donaciones.controllers;
 import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosDonante;
 import ar.edu.utn.frba.ddsi.donaciones.dto.DonanteResponse;
 import ar.edu.utn.frba.ddsi.donaciones.dto.ImportacionDonantesResponse;
+import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAlta;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonanteImportService;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonanteService;
 import org.springframework.http.HttpStatus;
@@ -35,10 +36,12 @@ public class DonantesController {
         return this.donantesService.getById(id);
     }
 
+    /** 201 si se creó el perfil; 200 si la cuenta ya tenía perfil o se vinculó uno importado. */
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public DonanteResponse registrarDonante(@RequestBody DatosRecibidosDonante donante){
-        return donantesService.create(donante);
+    public ResponseEntity<DonanteResponse> registrarDonante(@RequestBody DatosRecibidosDonante donante){
+        ResultadoAlta<DonanteResponse> resultado = donantesService.create(donante);
+        return ResponseEntity.status(resultado.creado() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(resultado.perfil());
     }
 
     @PutMapping("/{id}")

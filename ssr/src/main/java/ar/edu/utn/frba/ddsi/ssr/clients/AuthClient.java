@@ -10,6 +10,7 @@ import ar.edu.utn.frba.ddsi.ssr.exceptions.RegistroRechazadoException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -21,10 +22,20 @@ import java.util.UUID;
 @Component
 public class AuthClient {
 
-    private final RestClient restClient;
+    /** Header con la clave compartida que exigen los endpoints internos de auth. */
+    private static final String HEADER_CLAVE_INTERNA = "X-Clave-Interna";
 
-    public AuthClient(@Value("${servicios.auth.url}") String authUrl) {
-        this.restClient = RestClient.create(authUrl);
+    private final RestClient restClient;
+    private final String claveInterna;
+
+    public AuthClient(@Value("${servicios.auth.url}") String authUrl,
+                      @Value("${servicios.auth.clave-interna}") String claveInterna,
+                      ClientHttpRequestFactory requestFactory) {
+        this.restClient = RestClient.builder()
+                .baseUrl(authUrl)
+                .requestFactory(requestFactory)
+                .build();
+        this.claveInterna = claveInterna;
     }
 
     /** POST /auth/login. Traduce las respuestas HTTP a excepciones que entiende el controller. */
@@ -61,11 +72,12 @@ public class AuthClient {
         }
     }
 
-    /** DELETE /auth/usuarios/{id}: compensación cuando falla el alta del perfil. */
+    /** DELETE /auth/usuarios/{id}: compensación cuando donaciones rechaza el perfil. Endpoint interno. */
     public void eliminarUsuario(UUID id) {
         try {
             restClient.delete()
                     .uri("/auth/usuarios/{id}", id)
+                    .header(HEADER_CLAVE_INTERNA, claveInterna)
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientException e) {

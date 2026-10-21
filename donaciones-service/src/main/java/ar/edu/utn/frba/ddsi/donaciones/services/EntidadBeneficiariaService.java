@@ -2,6 +2,7 @@ package ar.edu.utn.frba.ddsi.donaciones.services;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosEntidadBeneficiaria;
 import ar.edu.utn.frba.ddsi.donaciones.dto.EntidadBeneficiariaResponse;
+import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAlta;
 
 import java.util.List;
 
@@ -11,7 +12,8 @@ public interface EntidadBeneficiariaService {
 
     List<EntidadBeneficiariaResponse> getAll();
 
-    EntidadBeneficiariaResponse create(DatosRecibidosEntidadBeneficiaria datos);
+    /** Alta de una entidad. Con usuarioId es idempotente: si la cuenta ya tiene perfil lo devuelve. */
+    ResultadoAlta<EntidadBeneficiariaResponse> create(DatosRecibidosEntidadBeneficiaria datos);
 
     EntidadBeneficiariaResponse update(Long id, DatosRecibidosEntidadBeneficiaria datos);
 

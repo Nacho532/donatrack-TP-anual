@@ -2,6 +2,7 @@ package ar.edu.utn.frba.ddsi.donaciones.services.impl;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosEntidadBeneficiaria;
 import ar.edu.utn.frba.ddsi.donaciones.dto.EntidadBeneficiariaResponse;
+import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAlta;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
@@ -39,7 +40,16 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
     }
 
     @Override
-    public EntidadBeneficiariaResponse create(DatosRecibidosEntidadBeneficiaria datos) {
+    public ResultadoAlta<EntidadBeneficiariaResponse> create(DatosRecibidosEntidadBeneficiaria datos) {
+        // Idempotencia: si el SSR reintenta (o reanuda un registro cortado) con la misma cuenta,
+        // se devuelve el perfil que ya existe en lugar de rechazarlo por razón social repetida.
+        // Va antes de validar: un 400 acá haría que el SSR borre una cuenta que sí tiene perfil.
+        if (datos != null && datos.usuarioId() != null) {
+            var existente = repository.findByUsuarioId(datos.usuarioId());
+            if (existente.isPresent()) {
+                return ResultadoAlta.existente(mapToResponse(existente.get()));
+            }
+        }
         validarDatos(datos);
         if (repository.findByRazonSocial(datos.razonSocial()).isPresent()) {
             throw new BusinessException("Ya existe una entidad beneficiaria con la razón social: " + datos.razonSocial());
@@ -56,7 +66,7 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
         nueva.setUsuarioId(datos.usuarioId());
         EntidadBeneficiaria guardada = repository.save(nueva);
         observadoresRegistro.forEach(o -> o.entidadRegistrada(guardada));
-        return mapToResponse(guardada);
+        return ResultadoAlta.nuevo(mapToResponse(guardada));
     }
 
     @Override
