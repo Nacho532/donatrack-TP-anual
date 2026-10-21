@@ -23,8 +23,8 @@ public class NecesidadRepositoryMock implements NecesidadRepository {
     private final List<Necesidad> tablaNecesidades = new ArrayList<>();
 
     public NecesidadRepositoryMock() {
-        EntidadBeneficiaria comedor = new EntidadBeneficiaria(1L, "Comedor Bueno", "Av. Corrientes 1232", "1122334455", List.of(), List.of(), List.of());
-        EntidadBeneficiaria hogar = new EntidadBeneficiaria(2L, "Hogar de Niños", "Av. Rivadavia 2000", "1199668855", List.of(), List.of(), List.of());
+        EntidadBeneficiaria comedor = new EntidadBeneficiaria(1L, "Comedor Bueno", "Av. Corrientes 1232", "1122334455", List.of(), List.of());
+        EntidadBeneficiaria hogar = new EntidadBeneficiaria(2L, "Hogar de Niños", "Av. Rivadavia 2000", "1199668855", List.of(), List.of());
 
         Subcategoria fideos = new Subcategoria("Fideos", "Paquete de fideos de tipo Tallarin");
         Subcategoria sillas = new Subcategoria("Sillas de Madera", "Sillas de madera para aulas");

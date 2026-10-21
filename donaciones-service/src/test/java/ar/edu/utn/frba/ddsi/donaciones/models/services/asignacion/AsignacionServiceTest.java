@@ -102,7 +102,7 @@ class AsignacionServiceTest {
 
 
         for (long i = 3; i <= 14; i++) {
-            EntidadBeneficiaria comedorExtra = new EntidadBeneficiaria(i, "Comedor " + i, "Calle 123", "111", List.of(), List.of(), List.of());
+            EntidadBeneficiaria comedorExtra = new EntidadBeneficiaria(i, "Comedor " + i, "Calle 123", "111", List.of(), List.of());
             Necesidad necesidadExtra = new Necesidad(i, comedorExtra, fideos, "Necesitamos fideos urgentes", cantRequerida, cantRecibida, null, null, null, null);
             repoMockCargado.guardar(necesidadExtra);
         }
@@ -134,12 +134,12 @@ class AsignacionServiceTest {
         Subcategoria fideos = new Subcategoria("Fideos", "Paquete");
 
         for (long i = 1; i <= 11; i++) {
-            EntidadBeneficiaria entidad = new EntidadBeneficiaria(i, "Comedor " + i, "", "", List.of(), List.of(), List.of());
+            EntidadBeneficiaria entidad = new EntidadBeneficiaria(i, "Comedor " + i, "", "", List.of(), List.of());
             Necesidad n = new Necesidad(i, entidad, fideos, "Fideos variados", new Cantidad(new BigDecimal("10.0"), UNIDADES), new Cantidad(new BigDecimal("0.0"), UNIDADES), TipoNecesidad.RECURRENTE, null, null, null);
             repoNecesidades.guardar(n);
         }
 
-        EntidadBeneficiaria entidad2 = new EntidadBeneficiaria(99L, "Hogar", "", "", List.of(), List.of(), List.of());
+        EntidadBeneficiaria entidad2 = new EntidadBeneficiaria(99L, "Hogar", "", "", List.of(), List.of());
         Necesidad n2 = new Necesidad(99L, entidad2, fideos, "Fideos Tallarines", new Cantidad(new BigDecimal("50.0"), UNIDADES), new Cantidad(new BigDecimal("0.0"), UNIDADES), TipoNecesidad.EXTRAORDINARIA, null, null, null);
         repoNecesidades.guardar(n2);
 
