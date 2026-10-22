@@ -1,19 +1,11 @@
 package ar.edu.utn.frba.ddsi.donaciones.observers.impl;
 
-import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
-import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
-import ar.edu.utn.frba.ddsi.donaciones.dto.ContactosDestinatarioRequest;
 import ar.edu.utn.frba.ddsi.donaciones.dto.NotificacionRequest;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaAdministradora.PersonaAdministradora;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
-import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante;
 import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorDonaciones;
-import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroAdministrador;
-import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroDonante;
-import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroEntidadBeneficiaria;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,11 +14,12 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.util.List;
-import java.util.Objects;
 
 /**
- * Mantiene al día los contactos en notificaciones-service y le pide notificaciones.
+ * Le pide notificaciones a notificaciones-service (asignación e inactividad).
+ *
+ * <p>Los contactos de cada destinatario ya no se registran desde acá: los publica
+ * {@link ContactosRabbitPublisher} en RabbitMQ.</p>
  *
  * <p>Los destinatarios se identifican por tipo + id (DONANTE, ENTIDAD_BENEFICIARIA, ADMINISTRADOR);
  * antes se mandaba un Long suelto y los ids de donantes, administradores y entidades se pisaban.</p>
@@ -37,14 +30,12 @@ import java.util.Objects;
  */
 @Component
 @Order(2)
-public class NotificacionHttpObserver implements ObservadorDonaciones, ObservadorRegistroDonante,
-        ObservadorRegistroEntidadBeneficiaria, ObservadorRegistroAdministrador {
+public class NotificacionHttpObserver implements ObservadorDonaciones {
 
     private static final Logger log = LoggerFactory.getLogger(NotificacionHttpObserver.class);
 
     private static final String DONANTE = "DONANTE";
     private static final String ENTIDAD_BENEFICIARIA = "ENTIDAD_BENEFICIARIA";
-    private static final String ADMINISTRADOR = "ADMINISTRADOR";
 
     private final RestClient restClient;
 
@@ -53,37 +44,6 @@ public class NotificacionHttpObserver implements ObservadorDonaciones, Observado
 
     public NotificacionHttpObserver() {
         this.restClient = RestClient.create();
-    }
-
-    @Override
-    public void administradorRegistrado(PersonaAdministradora administrador) {
-        registrarDestinatario(ADMINISTRADOR, administrador.getId(),
-                List.of(new MedioDeContacto(TipoMedioDeContacto.EMAIL, administrador.getEmail())));
-    }
-
-    @Override
-    public void donanteRegistrado(PersonaDonante donante) {
-        MedioDeContacto medio = donante.getMedioPredeterminado();
-        if (medio == null) {
-            log.warn("Donante {} sin medio de contacto predeterminado, no se registra como destinatario", donante.getId());
-            return;
-        }
-        registrarDestinatario(DONANTE, donante.getId(), List.of(medio));
-    }
-
-    @Override
-    public void entidadRegistrada(EntidadBeneficiaria entidad) {
-        // Todos los representantes quedan como contactos de la entidad: notificaciones les escribe a todos.
-        List<MedioDeContacto> contactos = entidad.getRepresentantes().stream()
-                .map(Representante::getCorreoElectronico)
-                .filter(Objects::nonNull)
-                .map(mail -> new MedioDeContacto(TipoMedioDeContacto.EMAIL, mail))
-                .toList();
-        if (contactos.isEmpty()) {
-            log.warn("Entidad {} sin representantes con mail, no se registra como destinataria", entidad.getId());
-            return;
-        }
-        registrarDestinatario(ENTIDAD_BENEFICIARIA, entidad.getId(), contactos);
     }
 
     @Override
@@ -156,23 +116,6 @@ public class NotificacionHttpObserver implements ObservadorDonaciones, Observado
         }
         // notificaciones-service le escribe a cada representante registrado de la entidad.
         enviar(ENTIDAD_BENEFICIARIA, entidad.getId(), asunto, texto);
-    }
-
-    private void registrarDestinatario(String tipo, long id, List<MedioDeContacto> medios) {
-        ContactosDestinatarioRequest request = new ContactosDestinatarioRequest(medios.stream()
-                .map(m -> new ContactosDestinatarioRequest.Contacto(m.getMedio(), m.getContacto()))
-                .toList());
-        try {
-            restClient.put()
-                    .uri(notificacionesUrl + "/destinatarios/{tipo}/{id}", tipo, id)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
-                    .retrieve()
-                    .toBodilessEntity();
-            log.info("Destinatario {} {} registrado en notificaciones-service", tipo, id);
-        } catch (Exception e) {
-            log.error("Error registrando destinatario {} {} en notificaciones-service: {}", tipo, id, e.getMessage());
-        }
     }
 
     private void enviar(String tipo, long destinatarioId, String asunto, String texto) {
