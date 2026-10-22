@@ -51,6 +51,9 @@ public class RabbitMqConfig {
   @Value("${donatrack.events.queues.entrega-fallida}")
   private String queueEntregaFallida;
 
+  @Value("${donatrack.events.queues.contactos-actualizados}")
+  private String queueContactosActualizados;
+
   @Value("${notificaciones.reintentos.cola}")
   private String queueReintentos;
 
@@ -101,6 +104,20 @@ public class RabbitMqConfig {
     return BindingBuilder.bind(queueEntregaFallida()).to(donatrackExchange()).with("logistica.entrega.fallida");
   }
 
+  // ------------------------------------------------------------------ eventos de donaciones
+
+  /** Contactos de cada destinatario: reemplaza al PUT /destinatarios que hacía donaciones por HTTP. */
+  @Bean
+  public Queue queueContactosActualizados() {
+    return colaConDlq(queueContactosActualizados);
+  }
+
+  @Bean
+  public Binding bindingContactosActualizados() {
+    return BindingBuilder.bind(queueContactosActualizados()).to(donatrackExchange())
+        .with("donaciones.contactos.actualizados");
+  }
+
   // ------------------------------------------------------------------ reintentos de envío
 
   /** Cola "sala de espera": nadie la consume. Cuando vence el TTL del mensaje, Rabbit lo reenvía a la cola de reintentos. */
@@ -135,6 +152,11 @@ public class RabbitMqConfig {
   }
 
   @Bean
+  public Queue dlqContactosActualizados() {
+    return dlq(queueContactosActualizados);
+  }
+
+  @Bean
   public Queue dlqReintentos() {
     return dlq(queueReintentos);
   }
@@ -152,6 +174,11 @@ public class RabbitMqConfig {
   @Bean
   public Binding bindingDlqEntregaFallida() {
     return BindingBuilder.bind(dlqEntregaFallida()).to(deadLetterExchange()).with(queueEntregaFallida);
+  }
+
+  @Bean
+  public Binding bindingDlqContactosActualizados() {
+    return BindingBuilder.bind(dlqContactosActualizados()).to(deadLetterExchange()).with(queueContactosActualizados);
   }
 
   @Bean
