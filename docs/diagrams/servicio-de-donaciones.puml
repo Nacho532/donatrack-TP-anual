@@ -99,6 +99,7 @@ interface Contactable {
 class PersonaDonante implements Contactable {
     - id: Long
     - nombre: String
+    - apellido: String
     - fechaDeNacimiento: LocalDate
     - tipoDocumento: TipoDocumento
     - documento: String
@@ -112,6 +113,7 @@ class PersonaDonante implements Contactable {
     - medioPredeterminado: MedioDeContacto
     - representantes: List<Representante>
     - ultimaActividad: LocalDateTime
+    - usuarioId: UUID
     --
     + agregarMedio(nuevoMedio: MedioDeContacto) : void
     + agregarRepresentante(nuevoRepresentante: Representante) : void
@@ -128,9 +130,9 @@ class Representante {
 ' ADMINISTRADORES
 ' ============================================
 ' Modela a quienes deben recibir avisos operativos (ej. entregas fallidas)
-' como una colección real, no un destinatario fijo. Todavía no tiene
-' credenciales ni roles: eso lo va a incorporar el Servicio de
-' Autenticación (Entrega 5), que reemplazará/ampliará este CRUD mínimo.
+' como una colección real, no un destinatario fijo. Las credenciales y el
+' rol ADMIN están en el Servicio de Autenticación; todavía no se vinculan
+' con este perfil por usuarioId (como sí ocurre con donantes y entidades).
 
 class PersonaAdministradora {
     - id: Long
@@ -273,13 +275,26 @@ class EntidadBeneficiaria implements Contactable {
     - razonSocial: String
     - direccion: String
     - telefono: String
+    - latitud: Double
+    - longitud: Double
     - representantes: List<Representante>
     - necesidades: List<Necesidad>
+    - usuarioId: UUID
     + agregarNecesidad(necesidad: Necesidad) : void
     + agregarRepresentante(representante: Representante) : void
     + obtenerMediosContacto() : List<MedioDeContacto>
     + obtenerTodosMedioPorTipo(tipo: TipoMedioDeContacto) : List<MedioDeContacto>
+    + ubicarEn(latitud: Double, longitud: Double) : void
 }
+
+note right of EntidadBeneficiaria
+  usuarioId (también en PersonaDonante):
+  id de la cuenta en el Servicio de
+  Autenticación. Vincula perfil y cuenta
+  sin depender del email, que puede cambiar.
+  Es null en donantes importados por CSV
+  que todavía no tienen cuenta.
+end note
 
 class Necesidad {
     - id: Long
@@ -345,7 +360,9 @@ class AsignacionScheduler <<Scheduler>> {
 ' EntidadBeneficiariaService, PersonaAdministradoraService) de quien
 ' reacciona a él (Notificaciones, Incentivos, Logística). Los observers
 ' concretos que implementan HTTP/colas son infraestructura y no se
-' dibujan acá.
+' dibujan acá. Los contactos de los destinatarios (registro de donantes,
+' entidades y administradores) se publican en RabbitMQ con la routing key
+' donaciones.contactos.actualizados.
 ' DonanteService, EntidadBeneficiariaService y PersonaAdministradoraService
 ' (CRUD, fuera del alcance de este diagrama) notifican a
 ' ObservadorRegistroDonante, ObservadorRegistroEntidadBeneficiaria y

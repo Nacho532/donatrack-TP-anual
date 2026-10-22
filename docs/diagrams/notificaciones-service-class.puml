@@ -4,7 +4,7 @@ skinparam linetype ortho
 skinparam classAttributeIconSize 0
 hide empty members
 
-' Modelo de dominio de notificaciones-service (Entrega 4, rama fix/notificaciones-refact).
+' Modelo de dominio de notificaciones-service (rama E6).
 ' Los canales de envío (Notificador y sus estrategias) quedaron en infraestructura y no se dibujan acá.
 
 class Notificacion {
@@ -99,6 +99,9 @@ note right of Destinatario
   Un mismo destinatario puede tener varios
   contactos (p. ej. los representantes de
   una entidad beneficiaria).
+  Los contactos llegan por RabbitMQ: evento
+  donaciones.contactos.actualizados, que
+  reemplaza los anteriores (idempotente).
 end note
 
 note bottom of EventoProcesado

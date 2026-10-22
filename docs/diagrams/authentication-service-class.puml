@@ -56,6 +56,9 @@ note right of Rol
   DONANTE y ENTIDAD se auto-registran;
   ADMIN y CHOFER los da de alta
   una persona administradora.
+  esAutoRegistrable() también decide qué
+  cuentas se pueden borrar como compensación
+  del registro (DELETE /auth/usuarios/{id}).
 end note
 
 note bottom of JwtTokenService
