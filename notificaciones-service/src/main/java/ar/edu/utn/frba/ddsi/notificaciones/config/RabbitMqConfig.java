@@ -54,6 +54,9 @@ public class RabbitMqConfig {
   @Value("${donatrack.events.queues.contactos-actualizados}")
   private String queueContactosActualizados;
 
+  @Value("${donatrack.events.queues.usuario-creado}")
+  private String queueUsuarioCreado;
+
   @Value("${notificaciones.reintentos.cola}")
   private String queueReintentos;
 
@@ -116,6 +119,29 @@ public class RabbitMqConfig {
   public Binding bindingContactosActualizados() {
     return BindingBuilder.bind(queueContactosActualizados()).to(donatrackExchange())
         .with("donaciones.contactos.actualizados");
+  }
+
+  // ------------------------------------------------------------------ eventos de autenticación
+
+  /** Cuentas creadas para donantes importados: se les envían las credenciales. */
+  @Bean
+  public Queue queueUsuarioCreado() {
+    return colaConDlq(queueUsuarioCreado);
+  }
+
+  @Bean
+  public Binding bindingUsuarioCreado() {
+    return BindingBuilder.bind(queueUsuarioCreado()).to(donatrackExchange()).with("auth.usuario.creado");
+  }
+
+  @Bean
+  public Queue dlqUsuarioCreado() {
+    return dlq(queueUsuarioCreado);
+  }
+
+  @Bean
+  public Binding bindingDlqUsuarioCreado() {
+    return BindingBuilder.bind(dlqUsuarioCreado()).to(deadLetterExchange()).with(queueUsuarioCreado);
   }
 
   // ------------------------------------------------------------------ reintentos de envío
