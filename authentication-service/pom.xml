@@ -56,6 +56,12 @@
 
         <!-- JPA + MySQL vienen heredados del POM padre -->
 
+
+        <!-- Eventos con donaciones y notificaciones (alta de cuentas de donantes importados) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
     </dependencies>
 
     <build>
