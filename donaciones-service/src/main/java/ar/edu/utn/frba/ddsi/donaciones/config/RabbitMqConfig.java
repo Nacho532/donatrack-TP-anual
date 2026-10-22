@@ -34,6 +34,9 @@ public class RabbitMqConfig {
     @Value("${donatrack.queues.entregas-fallidas}")
     private String queueEntregasFallidas;
 
+    @Value("${donatrack.queues.usuario-creado}")
+    private String queueUsuarioCreado;
+
     @Bean
     public TopicExchange donatrackExchange() {
         return new TopicExchange(exchangeName, true, false);
@@ -82,6 +85,27 @@ public class RabbitMqConfig {
     @Bean
     public Binding bindingDlqEntregasFallidas() {
         return BindingBuilder.bind(dlqEntregasFallidas()).to(deadLetterExchange()).with(queueEntregasFallidas);
+    }
+
+    /** Cuentas creadas por authentication-service para los donantes importados. */
+    @Bean
+    public Queue queueUsuarioCreado() {
+        return colaConDlq(queueUsuarioCreado);
+    }
+
+    @Bean
+    public Binding bindingUsuarioCreado() {
+        return BindingBuilder.bind(queueUsuarioCreado()).to(donatrackExchange()).with("auth.usuario.creado");
+    }
+
+    @Bean
+    public Queue dlqUsuarioCreado() {
+        return QueueBuilder.durable(queueUsuarioCreado + ".dlq").build();
+    }
+
+    @Bean
+    public Binding bindingDlqUsuarioCreado() {
+        return BindingBuilder.bind(dlqUsuarioCreado()).to(deadLetterExchange()).with(queueUsuarioCreado);
     }
 
     /** Sin este converter, Spring usa el SimpleMessageConverter y no puede leer el JSON de los eventos. */

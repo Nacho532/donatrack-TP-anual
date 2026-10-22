@@ -13,13 +13,18 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDon
 import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroDonante;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonanteService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class DonanteServiceImpl implements DonanteService {
+
+    private static final Logger log = LoggerFactory.getLogger(DonanteServiceImpl.class);
 
     private final DonanteRepository donanteRepository;
     private final List<ObservadorRegistroDonante> observadoresRegistro;
@@ -166,5 +171,19 @@ public class DonanteServiceImpl implements DonanteService {
         return encontrados.stream()
                 .map(d -> getById(d.getId()))
                 .toList();
+    }
+
+    @Override
+    public void vincularCuenta(Long donanteId, UUID usuarioId) {
+        PersonaDonante donante = getDonanteOrThrow(donanteId);
+        if (usuarioId.equals(donante.getUsuarioId())) {
+            return; // evento repetido
+        }
+        if (donante.getUsuarioId() != null) {
+            log.warn("El donante {} ya tiene la cuenta {}; se ignora la cuenta {}", donanteId, donante.getUsuarioId(), usuarioId);
+            return;
+        }
+        donante.setUsuarioId(usuarioId);
+        donanteRepository.save(donante);
     }
 }

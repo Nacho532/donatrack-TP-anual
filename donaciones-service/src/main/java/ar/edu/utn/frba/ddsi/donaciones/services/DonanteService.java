@@ -5,6 +5,7 @@ import ar.edu.utn.frba.ddsi.donaciones.dto.DonanteResponse;
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAlta;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface DonanteService {
 
@@ -21,4 +22,10 @@ public interface DonanteService {
     public DonanteResponse update(Long donanteId, DatosRecibidosDonante donanteDto);
 
     List<DonanteResponse> buscar(String termino);
+
+    /**
+     * Vincula el perfil con la cuenta creada en authentication-service (donantes importados).
+     * Idempotente: si ya tiene esa cuenta no hace nada; si tiene otra, no la pisa.
+     */
+    void vincularCuenta(Long donanteId, UUID usuarioId);
 }

@@ -10,6 +10,8 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.donanteFactory.DonanteFac
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoDocumento;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
+import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorImportacionDonante;
+import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroDonante;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonanteImportService;
 import jakarta.persistence.EntityManager;
@@ -23,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 @Service
 public class DonanteImportServiceImpl implements DonanteImportService {
 
@@ -31,17 +34,24 @@ public class DonanteImportServiceImpl implements DonanteImportService {
     private static final int COLUMNAS_ESPERADAS = 6;
 
     private final DonanteRepository donanteRepository;
+    private final List<ObservadorRegistroDonante> observadoresRegistro;
+    private final List<ObservadorImportacionDonante> observadoresImportacion;
 
     @PersistenceContext
     private EntityManager entityManager;
 
-    public DonanteImportServiceImpl(DonanteRepository donanteRepository) {
+    public DonanteImportServiceImpl(DonanteRepository donanteRepository,
+                                    List<ObservadorRegistroDonante> observadoresRegistro,
+                                    List<ObservadorImportacionDonante> observadoresImportacion) {
         this.donanteRepository = donanteRepository;
+        this.observadoresRegistro = observadoresRegistro;
+        this.observadoresImportacion = observadoresImportacion;
     }
 
     @Override
     public ImportacionDonantesResponse importarDonantes(MultipartFile file) {
         long startTime = System.currentTimeMillis();
+        UUID importacionId = UUID.randomUUID(); // mismo id para todas las filas de este archivo
         long creados = 0;
         long actualizados = 0;
         long omitidas = 0;
@@ -111,7 +121,7 @@ public class DonanteImportServiceImpl implements DonanteImportService {
                             donante.agregarMedio(new MedioDeContacto(TipoMedioDeContacto.TELEFONO, telefono));
                         }
 
-                        donanteRepository.save(donante);
+                        avisar(donanteRepository.save(donante), email, importacionId);
                         actualizados++;
                     } else {
                         MedioDeContacto medioPredeterminado = new MedioDeContacto(TipoMedioDeContacto.EMAIL, email);
@@ -141,7 +151,7 @@ public class DonanteImportServiceImpl implements DonanteImportService {
                         );
 
                         PersonaDonante nuevoDonante = DonanteFactory.crearNuevoDonante(dto);
-                        donanteRepository.save(nuevoDonante);
+                        avisar(donanteRepository.save(nuevoDonante), email, importacionId);
                         creados++;
                     }
                 } catch (Exception e) {
@@ -157,5 +167,16 @@ public class DonanteImportServiceImpl implements DonanteImportService {
         long tiempoProcesamiento = endTime - startTime;
 
         return new ImportacionDonantesResponse(creados, actualizados, omitidas, tiempoProcesamiento);
+    }
+
+    /**
+     * Después de guardar cada fila: publica los contactos (para que notificaciones conozca al donante)
+     * y, si todavía no tiene cuenta, pide que se la creen (authentication-service, por RabbitMQ).
+     */
+    private void avisar(PersonaDonante donante, String email, UUID importacionId) {
+        observadoresRegistro.forEach(o -> o.donanteRegistrado(donante));
+        if (donante.getUsuarioId() == null) {
+            observadoresImportacion.forEach(o -> o.donanteImportadoSinCuenta(donante, email, importacionId));
+        }
     }
 }
