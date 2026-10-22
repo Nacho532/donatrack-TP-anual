@@ -25,7 +25,7 @@ public class TokenSesionInterceptor implements ClientHttpRequestInterceptor {
     public ClientHttpResponse intercept(HttpRequest request, byte[] body, ClientHttpRequestExecution execution)
             throws IOException {
         SesionUsuario usuario = usuarioActual();
-        if (usuario != null && !request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
+        if (usuario != null && request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION) == null) {
             request.getHeaders().setBearerAuth(usuario.token());
         }
         return execution.execute(request, body);
