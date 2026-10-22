@@ -14,7 +14,9 @@
                 <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Importar donantes</h1>
                 <p class="mt-2 max-w-3xl text-muted">Cargá el histórico de donantes desde un archivo CSV. Si el documento ya existe se actualizan sus datos; si no, se crea el donante.</p>
             </div>
-            <a class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-ui border-2 border-ink px-5 font-semibold text-ink hover:bg-ink hover:text-surface" th:href="@{/ejemplos/donantes.csv}" href="#" download>
+            <!-- Solo en desarrollo: se apaga con ssr.ejemplos.habilitados=false -->
+            <a class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-ui border-2 border-ink px-5 font-semibold text-ink hover:bg-ink hover:text-surface"
+               th:if="${mostrarEjemplo}" th:href="@{/admin/importaciones/ejemplo}" href="#">
                 <svg th:replace="~{layout/iconos :: download('size-5')}"></svg>CSV de ejemplo</a>
         </div>
 

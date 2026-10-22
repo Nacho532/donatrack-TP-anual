@@ -3,13 +3,25 @@ package ar.edu.utn.frba.ddsi.ssr.controllers;
 import ar.edu.utn.frba.ddsi.ssr.clients.DonacionesClient;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ImportacionRechazadaException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.nio.charset.StandardCharsets;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** Importación masiva de donantes desde un CSV (req. UI 20). Solo ADMIN, controlado por RolInterceptor. */
@@ -20,9 +32,34 @@ public class AdminImportacionController {
     static final String VISTA = "admin/importaciones";
 
     private final DonacionesClient donacionesClient;
+    private final boolean ejemplosHabilitados;
 
-    public AdminImportacionController(DonacionesClient donacionesClient) {
+    public AdminImportacionController(DonacionesClient donacionesClient,
+                                      @Value("${ssr.ejemplos.habilitados:false}") boolean ejemplosHabilitados) {
         this.donacionesClient = donacionesClient;
+        this.ejemplosHabilitados = ejemplosHabilitados;
+    }
+
+    /** La vista muestra el botón del CSV de ejemplo solo si está habilitado (ssr.ejemplos.habilitados). */
+    @ModelAttribute("mostrarEjemplo")
+    public boolean mostrarEjemplo() {
+        return ejemplosHabilitados;
+    }
+
+    /**
+     * CSV de ejemplo para probar la importación. Con la opción deshabilitada (producción) responde 404:
+     * no alcanza con ocultar el botón, porque la dirección se podría escribir a mano.
+     */
+    @GetMapping("/ejemplo")
+    public ResponseEntity<Resource> ejemplo() {
+        if (!ejemplosHabilitados) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("donantes-ejemplo.csv").build().toString())
+                .body(new ClassPathResource("ejemplos/donantes.csv"));
     }
 
     @GetMapping
