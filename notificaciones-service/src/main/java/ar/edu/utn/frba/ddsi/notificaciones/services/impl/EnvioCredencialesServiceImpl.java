@@ -1,11 +1,8 @@
 package ar.edu.utn.frba.ddsi.notificaciones.services.impl;
 
-import ar.edu.utn.frba.ddsi.common.contacto.MedioDeContacto;
-import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
 import ar.edu.utn.frba.ddsi.notificaciones.config.CredencialesProperties;
 import ar.edu.utn.frba.ddsi.notificaciones.dto.eventos.UsuarioCreadoEvent;
-import ar.edu.utn.frba.ddsi.notificaciones.infrastructure.canales.NotificadorFactory;
-import ar.edu.utn.frba.ddsi.notificaciones.models.entities.Mensaje;
+import ar.edu.utn.frba.ddsi.notificaciones.infrastructure.adapters.SpringMailAdapter;
 import ar.edu.utn.frba.ddsi.notificaciones.services.EnvioCredencialesService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,12 +30,14 @@ public class EnvioCredencialesServiceImpl implements EnvioCredencialesService {
 
   private static final Logger log = LoggerFactory.getLogger(EnvioCredencialesServiceImpl.class);
 
-  private final NotificadorFactory notificadores;
+  private static final String ASUNTO = "Tu cuenta en DonaTrack está lista";
+
+  private final SpringMailAdapter email;
   private final CredencialesProperties propiedades;
   private final Map<UUID, Set<Long>> enviadosPorImportacion = new ConcurrentHashMap<>();
 
-  public EnvioCredencialesServiceImpl(NotificadorFactory notificadores, CredencialesProperties propiedades) {
-    this.notificadores = notificadores;
+  public EnvioCredencialesServiceImpl(SpringMailAdapter email, CredencialesProperties propiedades) {
+    this.email = email;
     this.propiedades = propiedades;
   }
 
@@ -49,10 +48,10 @@ public class EnvioCredencialesServiceImpl implements EnvioCredencialesService {
           evento.donanteId(), propiedades.maxPorImportacion());
       return;
     }
-    Mensaje mensaje = new Mensaje("Tu cuenta en DonaTrack", texto(evento));
-    notificadores.obtenerNotificador(TipoMedioDeContacto.EMAIL)
-        .enviar(mensaje, new MedioDeContacto(TipoMedioDeContacto.EMAIL, evento.email()));
-    log.info("Credenciales enviadas al donante {}", evento.donanteId());
+    email.enviarConPlantilla(evento.email(), ASUNTO, "email/credenciales", Map.of(
+        "email", evento.email(),
+        "password", evento.passwordTemporal(),
+        "urlIngreso", propiedades.urlIngreso()));
   }
 
   /** Reserva un lugar para el donante dentro del límite de su importación. */
@@ -71,12 +70,5 @@ public class EnvioCredencialesServiceImpl implements EnvioCredencialesService {
       enviados.add(evento.donanteId());
       return true;
     }
-  }
-
-  private String texto(UsuarioCreadoEvent evento) {
-    return "Te damos la bienvenida a DonaTrack. Ya tenés una cuenta para seguir tus donaciones. "
-        + "Usuario: " + evento.email() + ". "
-        + "Contraseña temporal: " + evento.passwordTemporal() + ". "
-        + "Ingresá en " + propiedades.urlIngreso() + ".";
   }
 }

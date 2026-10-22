@@ -2,8 +2,6 @@ package ar.edu.utn.frba.ddsi.notificaciones.infrastructure.mensajeria;
 
 import ar.edu.utn.frba.ddsi.notificaciones.dto.eventos.UsuarioCreadoEvent;
 import ar.edu.utn.frba.ddsi.notificaciones.services.EnvioCredencialesService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
@@ -14,8 +12,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class AuthEventListener {
 
-  private static final Logger log = LoggerFactory.getLogger(AuthEventListener.class);
-
   private final EnvioCredencialesService envioCredenciales;
 
   public AuthEventListener(EnvioCredencialesService envioCredenciales) {
@@ -24,7 +20,6 @@ public class AuthEventListener {
 
   @RabbitListener(queues = "${donatrack.events.queues.usuario-creado}")
   public void onUsuarioCreado(UsuarioCreadoEvent event) {
-    log.info("Evento recibido - UsuarioCreado: donanteId={} email={}", event.donanteId(), event.email());
     envioCredenciales.enviar(event);
   }
 }
