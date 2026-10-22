@@ -12,8 +12,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpRequestFactory;
-import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -61,13 +62,15 @@ public class DonacionesClient {
      * Reenvía el archivo tal como lo subió la persona administradora.
      */
     public ImportacionResultado importarDonantes(MultipartFile archivo) {
-        MultipartBodyBuilder cuerpo = new MultipartBodyBuilder();
-        cuerpo.part("file", archivo.getResource());
+        // Un MultiValueMap con un Resource se envía como multipart/form-data (FormHttpMessageConverter).
+        // MultipartBodyBuilder no sirve acá: depende de las clases reactivas, que el SSR no tiene.
+        MultiValueMap<String, Object> cuerpo = new LinkedMultiValueMap<>();
+        cuerpo.add("file", archivo.getResource());
         try {
             return restClientImportacion.post()
                     .uri("/donantes/importaciones")
                     .contentType(MediaType.MULTIPART_FORM_DATA)
-                    .body(cuerpo.build())
+                    .body(cuerpo)
                     .retrieve()
                     .body(ImportacionResultado.class);
         } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
