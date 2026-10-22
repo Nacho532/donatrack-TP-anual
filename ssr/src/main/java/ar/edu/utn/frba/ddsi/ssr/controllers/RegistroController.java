@@ -120,8 +120,9 @@ public class RegistroController {
     /** La cuenta ya quedó creada: si el inicio de sesión automático falla, se pide ingresar a mano. */
     private String iniciarSesion(RegistroCuentaForm form, HttpServletRequest request, RedirectAttributes redirect) {
         try {
-            SesionUsuario.iniciar(request, authClient.login(new LoginForm(form.emailNormalizado(), form.getPassword())));
-            return "redirect:/";
+            SesionUsuario usuario = SesionUsuario.iniciar(request,
+                    authClient.login(new LoginForm(form.emailNormalizado(), form.getPassword())));
+            return "redirect:" + usuario.panel();
         } catch (RuntimeException e) {
             redirect.addFlashAttribute("aviso", "Tu cuenta quedó creada. Ingresá con tu email y contraseña.");
             return "redirect:/ingresar";

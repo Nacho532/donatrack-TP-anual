@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<!-- Uso: <header th:replace="~{layout/header :: encabezado('inicio')}"></header>  (actual: inicio, fotos, mapa, ingresar) -->
+<!-- Uso: <header th:replace="~{layout/header :: encabezado('inicio')}"></header>  (actual: inicio, fotos, mapa, ingresar, admin; con "admin" ocupa todo el ancho) -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
 <header class="sticky top-0 z-20 border-b border-line bg-surface" th:fragment="encabezado(actual)">
     <a class="absolute -top-24 left-4 z-30 rounded-ui bg-ink px-4 py-3 text-canvas focus:top-3" href="#contenido">Saltar al contenido</a>
 
-    <div class="relative mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+    <div class="relative mx-auto flex min-h-16 items-center justify-between gap-4 px-4 sm:px-6"
+         th:classappend="${actual == 'admin'} ? 'lg:px-6' : 'max-w-7xl lg:px-10'">
         <a class="flex min-h-12 items-center gap-3 text-xl font-bold tracking-tight text-ink" th:href="@{/}" href="#">
             <span class="grid size-9 place-items-center rounded-ui bg-brand text-accent">
                 <svg th:replace="~{layout/iconos :: volunteer_activism('size-5')}"></svg>

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Administración', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('admin')}"></header>
+
+<!-- Panel: menú lateral pegado al borde + contenido a todo el ancho -->
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-admin :: menu('inicio')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Panel de administración</h1>
+        <p class="mt-2 max-w-2xl text-muted">Elegí una sección en el menú.</p>
+    </main>
+</div>
+
+</body>
+</html>

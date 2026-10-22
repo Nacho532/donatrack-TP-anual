@@ -52,10 +52,8 @@ public class AccesoController {
             return VISTA_INGRESAR;
         }
 
-        SesionUsuario.iniciar(request, respuesta);
-
-        // Mientras no existan los paneles por rol, se vuelve a la portada
-        return "redirect:/";
+        // Cada rol va a su panel (ver SesionUsuario.panel)
+        return "redirect:" + SesionUsuario.iniciar(request, respuesta).panel();
     }
 
     @PostMapping("/salir")

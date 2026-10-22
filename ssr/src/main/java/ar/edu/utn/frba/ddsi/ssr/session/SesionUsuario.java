@@ -16,11 +16,24 @@ public record SesionUsuario(String token, UUID id, String rol) implements Serial
     /** Nombre del atributo con el que se guarda en la HttpSession. */
     public static final String ATRIBUTO = "sesionUsuario";
 
-    /** Guarda la sesión al ingresar o al terminar el registro. */
-    public static void iniciar(HttpServletRequest request, LoginRespuesta respuesta) {
+    /**
+     * Pantalla de inicio de cada rol, a la que se va después de ingresar.
+     * Los roles que todavía no tienen panel vuelven a la portada.
+     */
+    public String panel() {
+        return switch (rol) {
+            case "ADMIN" -> "/admin";
+            default -> "/";
+        };
+    }
+
+    /** Guarda la sesión al ingresar o al terminar el registro y la devuelve. */
+    public static SesionUsuario iniciar(HttpServletRequest request, LoginRespuesta respuesta) {
         HttpSession sesion = request.getSession();
         // Nuevo id de sesión al autenticarse: evita la fijación de sesión (session fixation)
         request.changeSessionId();
-        sesion.setAttribute(ATRIBUTO, new SesionUsuario(respuesta.token(), respuesta.id(), respuesta.rol()));
+        SesionUsuario usuario = new SesionUsuario(respuesta.token(), respuesta.id(), respuesta.rol());
+        sesion.setAttribute(ATRIBUTO, usuario);
+        return usuario;
     }
 }
