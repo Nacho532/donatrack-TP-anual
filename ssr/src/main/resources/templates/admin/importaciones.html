@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Importar donantes', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('admin')}"></header>
+
+<!-- Panel: menú lateral pegado al borde + contenido a todo el ancho -->
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-admin :: menu('importaciones')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Importar donantes</h1>
+                <p class="mt-2 max-w-3xl text-muted">Cargá el histórico de donantes desde un archivo CSV. Si el documento ya existe se actualizan sus datos; si no, se crea el donante.</p>
+            </div>
+            <a class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-ui border-2 border-ink px-5 font-semibold text-ink hover:bg-ink hover:text-surface" th:href="@{/ejemplos/donantes.csv}" href="#" download>
+                <svg th:replace="~{layout/iconos :: download('size-5')}"></svg>CSV de ejemplo</a>
+        </div>
+
+        <!-- Resultado (llega por flash después del POST) -->
+        <section class="mt-8" th:if="${resultado}" aria-labelledby="titulo-resultado">
+            <div class="flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status">
+                <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
+                <div>
+                    <h2 id="titulo-resultado" class="font-semibold">Importación terminada</h2>
+                    <p class="text-muted" th:if="${nombreArchivo}">Archivo: <span class="font-semibold text-ink" th:text="${nombreArchivo}">donantes.csv</span></p>
+                </div>
+            </div>
+            <dl class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div class="rounded-ui border border-line bg-surface p-5">
+                    <dt class="text-sm font-semibold text-muted">Creados</dt>
+                    <dd class="mt-1 text-3xl font-bold tracking-tight tabular-nums" th:text="${resultado.donantesCreados}">0</dd>
+                    <dd class="mt-1 text-sm text-muted">Donantes nuevos.</dd>
+                </div>
+                <div class="rounded-ui border border-line bg-surface p-5">
+                    <dt class="text-sm font-semibold text-muted">Actualizados</dt>
+                    <dd class="mt-1 text-3xl font-bold tracking-tight tabular-nums" th:text="${resultado.donantesActualizados}">0</dd>
+                    <dd class="mt-1 text-sm text-muted">Ya existían: se actualizaron sus datos.</dd>
+                </div>
+                <div class="rounded-ui border border-line bg-surface p-5">
+                    <dt class="text-sm font-semibold text-muted">Filas omitidas</dt>
+                    <dd class="mt-1 text-3xl font-bold tracking-tight tabular-nums" th:text="${resultado.filasOmitidas}">0</dd>
+                    <dd class="mt-1 text-sm text-muted">Vacías, incompletas o con datos inválidos.</dd>
+                </div>
+                <div class="rounded-ui border border-line bg-surface p-5">
+                    <dt class="text-sm font-semibold text-muted">Tiempo</dt>
+                    <dd class="mt-1 text-3xl font-bold tracking-tight tabular-nums" th:text="${resultado.segundos()} + ' s'">0</dd>
+                    <dd class="mt-1 text-sm text-muted">Duración del procesamiento.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <!-- Error (archivo inválido, rechazado o servicio caído) -->
+        <div class="mt-8 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+            <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+            <div>
+                <p class="font-semibold text-danger">No pudimos importar el archivo</p>
+                <p th:text="${error}">El archivo tiene que ser .csv.</p>
+            </div>
+        </div>
+
+        <!-- Subida: archivo y botón en una sola fila en pantallas anchas -->
+        <form class="mt-8 rounded-ui border border-line bg-surface p-5 sm:p-6" th:action="@{/admin/importaciones}"
+              method="post" enctype="multipart/form-data" novalidate>
+            <div class="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
+                <div class="grid gap-2">
+                    <label class="font-semibold" for="archivo">Archivo CSV</label>
+                    <p class="text-sm text-muted" id="archivo-ayuda">Hasta 10 MB, separado por comas o punto y coma.</p>
+                    <input class="min-h-13 w-full cursor-pointer rounded-ui border-2 border-muted bg-surface pr-3 text-base text-ink hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 focus-visible:outline-none file:mr-4 file:min-h-12 file:cursor-pointer file:border-0 file:bg-ink/5 file:px-5 file:font-semibold file:text-ink aria-[invalid=true]:border-danger"
+                           type="file" id="archivo" name="archivo" accept=".csv,text/csv" required
+                           aria-describedby="archivo-ayuda aviso-demora" th:attr="aria-invalid=${error} ? 'true' : null">
+                </div>
+                <button class="flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-8 text-base font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px md:min-w-48" type="submit">
+                    <svg th:replace="~{layout/iconos :: upload_file('size-5')}"></svg>Importar
+                </button>
+            </div>
+            <p class="mt-4 flex gap-2 text-sm text-muted" id="aviso-demora">
+                <svg th:replace="~{layout/iconos :: info('size-5')}"></svg>
+                <span>Un archivo de 20.000 filas puede tardar hasta un par de minutos. No cierres ni recargues la página mientras se importa.</span>
+            </p>
+        </form>
+
+        <!-- Formato esperado: tabla a lo ancho y reglas al costado -->
+        <section class="mt-6 rounded-ui border border-line bg-surface p-5 sm:p-6" aria-labelledby="titulo-formato">
+            <h2 id="titulo-formato" class="text-xl font-bold tracking-tight">Formato del archivo</h2>
+            <p class="mt-1 text-muted">La primera fila es el encabezado. Una fila por donante, con estas columnas en este orden:</p>
+            <div class="mt-5 grid gap-6 2xl:grid-cols-3">
+                <div class="overflow-x-auto rounded-ui border border-line 2xl:col-span-2">
+                    <table class="w-full border-collapse text-sm">
+                        <caption class="sr-only">Columnas del CSV de donantes con dos filas de ejemplo</caption>
+                        <thead class="bg-canvas">
+                            <tr><th class="border-b border-line px-4 py-3 text-left font-semibold whitespace-nowrap" scope="col">TipoPersona</th><th class="border-b border-line px-4 py-3 text-left font-semibold whitespace-nowrap" scope="col">TipoDoc</th><th class="border-b border-line px-4 py-3 text-left font-semibold whitespace-nowrap" scope="col">Documento</th>
+                                <th class="border-b border-line px-4 py-3 text-left font-semibold whitespace-nowrap" scope="col">Nombre / Razón social</th><th class="border-b border-line px-4 py-3 text-left font-semibold whitespace-nowrap" scope="col">Email</th><th class="border-b border-line px-4 py-3 text-left font-semibold whitespace-nowrap" scope="col">Teléfono</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="border-b border-line px-4 py-3 whitespace-nowrap">HUMANA</td><td class="border-b border-line px-4 py-3 whitespace-nowrap">DNI</td><td class="border-b border-line px-4 py-3 whitespace-nowrap">12345678</td><td class="border-b border-line px-4 py-3 whitespace-nowrap">Ana Pérez</td><td class="border-b border-line px-4 py-3 whitespace-nowrap">ana@mail.com</td><td class="border-b border-line px-4 py-3 whitespace-nowrap">+54 11 5555-5555</td></tr>
+                            <tr><td class="border-b border-line px-4 py-3 whitespace-nowrap border-b-0">JURIDICA</td><td class="border-b border-line px-4 py-3 whitespace-nowrap border-b-0">CUIT</td><td class="border-b border-line px-4 py-3 whitespace-nowrap border-b-0">30-12345678-9</td><td class="border-b border-line px-4 py-3 whitespace-nowrap border-b-0">Arcos Plateados S.A.</td><td class="border-b border-line px-4 py-3 whitespace-nowrap border-b-0">contacto@empresa.com</td><td class="border-b border-line px-4 py-3 whitespace-nowrap border-b-0">+54 11 4444-4444</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <ul class="grid content-start gap-3 text-sm" role="list">
+                    <li class="flex gap-2"><span class="text-link"><svg th:replace="~{layout/iconos :: task_alt('size-5')}"></svg></span>
+                        <span><span class="font-semibold">TipoPersona:</span> HUMANA o JURIDICA. <span class="font-semibold">TipoDoc:</span> DNI o CUIT.</span></li>
+                    <li class="flex gap-2"><span class="text-link"><svg th:replace="~{layout/iconos :: task_alt('size-5')}"></svg></span>
+                        <span>Documento, nombre y email son obligatorios; el teléfono es opcional. Las filas incompletas se omiten.</span></li>
+                    <li class="flex gap-2"><span class="text-link"><svg th:replace="~{layout/iconos :: task_alt('size-5')}"></svg></span>
+                        <span>El email queda como medio de contacto predeterminado del donante.</span></li>
+                </ul>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>

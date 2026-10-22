@@ -1,17 +1,23 @@
 package ar.edu.utn.frba.ddsi.ssr.clients;
 
 import ar.edu.utn.frba.ddsi.ssr.dto.request.DonanteRequest;
+import ar.edu.utn.frba.ddsi.ssr.config.ClientesHttpConfig;
+import ar.edu.utn.frba.ddsi.ssr.config.TokenSesionInterceptor;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.EntidadRequest;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.ImportacionResultado;
+import ar.edu.utn.frba.ddsi.ssr.exceptions.ImportacionRechazadaException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.RegistroRechazadoException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.multipart.MultipartFile;
 
 /** Cliente HTTP de donaciones-service (parte del Modelo en MVC). */
 @Component
@@ -19,11 +25,21 @@ public class DonacionesClient {
 
     private final RestClient restClient;
 
+    /** Mismo servicio, pero con un timeout de lectura largo: un CSV de 20.000 filas tarda más de 10 s. */
+    private final RestClient restClientImportacion;
+
     public DonacionesClient(@Value("${servicios.donaciones.url}") String donacionesUrl,
-                            ClientHttpRequestFactory requestFactory) {
+                            ClientHttpRequestFactory requestFactory,
+                            TokenSesionInterceptor tokenSesion,
+                            @Value("${servicios.timeout.conexion-ms:3000}") long conexionMs,
+                            @Value("${servicios.timeout.importacion-ms:120000}") long importacionMs) {
         this.restClient = RestClient.builder()
                 .baseUrl(donacionesUrl)
                 .requestFactory(requestFactory)
+                .requestInterceptor(tokenSesion)   // token de la sesión en cada llamada
+                .build();
+        this.restClientImportacion = restClient.mutate()
+                .requestFactory(ClientesHttpConfig.crear(conexionMs, importacionMs))
                 .build();
     }
 
@@ -38,6 +54,29 @@ public class DonacionesClient {
     /** POST /entidades-beneficiarias. Mismo criterio de respuesta que {@link #crearDonante}. */
     public boolean crearEntidad(EntidadRequest entidad) {
         return crear("/entidades-beneficiarias", entidad);
+    }
+
+    /**
+     * POST /donantes/importaciones (multipart, campo "file"): importación masiva de donantes.
+     * Reenvía el archivo tal como lo subió la persona administradora.
+     */
+    public ImportacionResultado importarDonantes(MultipartFile archivo) {
+        MultipartBodyBuilder cuerpo = new MultipartBodyBuilder();
+        cuerpo.part("file", archivo.getResource());
+        try {
+            return restClientImportacion.post()
+                    .uri("/donantes/importaciones")
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .body(cuerpo.build())
+                    .retrieve()
+                    .body(ImportacionResultado.class);
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new ImportacionRechazadaException("No tenés permiso para importar donantes. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new ImportacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
     }
 
     private boolean crear(String ruta, Object cuerpo) {

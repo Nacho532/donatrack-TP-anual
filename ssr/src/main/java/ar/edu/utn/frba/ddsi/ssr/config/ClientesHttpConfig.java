@@ -20,6 +20,11 @@ public class ClientesHttpConfig {
     public ClientHttpRequestFactory clientHttpRequestFactory(
             @Value("${servicios.timeout.conexion-ms:3000}") long conexionMs,
             @Value("${servicios.timeout.lectura-ms:10000}") long lecturaMs) {
+        return crear(conexionMs, lecturaMs);
+    }
+
+    /** También lo usan los clientes que necesitan otro timeout de lectura (por ejemplo, la importación CSV). */
+    public static ClientHttpRequestFactory crear(long conexionMs, long lecturaMs) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofMillis(conexionMs))
                 .build();
