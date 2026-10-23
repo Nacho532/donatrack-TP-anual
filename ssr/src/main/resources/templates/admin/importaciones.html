@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout/head :: head('Importar donantes', ~{})}"></head>
+<head th:replace="~{layout/head :: head('Importar donantes', ~{::script})}">
+    <script th:src="@{/js/carga.js}" src="../../static/js/carga.js" defer></script>
+</head>
 <body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
 <header th:replace="~{layout/header :: encabezado('admin')}"></header>
 
@@ -63,8 +65,10 @@
         </div>
 
         <!-- Subida: archivo y botón en una sola fila en pantallas anchas -->
-        <form class="mt-8 rounded-ui border border-line bg-surface p-5 sm:p-6" th:action="@{/admin/importaciones}"
-              method="post" enctype="multipart/form-data" novalidate>
+        <!-- data-carga: static/js/carga.js muestra el spinner mientras se espera la respuesta -->
+        <form class="group mt-8 rounded-ui border border-line bg-surface p-5 sm:p-6" th:action="@{/admin/importaciones}"
+              method="post" enctype="multipart/form-data" novalidate
+              data-carga data-carga-mensaje="Importando el archivo. Puede tardar un par de minutos.">
             <div class="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
                 <div class="grid gap-2">
                     <label class="font-semibold" for="archivo">Archivo CSV</label>
@@ -73,10 +77,17 @@
                            type="file" id="archivo" name="archivo" accept=".csv,text/csv" required
                            aria-describedby="archivo-ayuda aviso-demora" th:attr="aria-invalid=${error} ? 'true' : null">
                 </div>
-                <button class="flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-8 text-base font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px md:min-w-48" type="submit">
-                    <svg th:replace="~{layout/iconos :: upload_file('size-5')}"></svg>Importar
+                <button class="flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-8 text-base font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px disabled:cursor-wait disabled:opacity-90 md:min-w-48" type="submit">
+                    <!-- Normal -->
+                    <span class="flex items-center gap-2 group-data-[cargando]:hidden">
+                        <svg th:replace="~{layout/iconos :: upload_file('size-5')}"></svg>Importar</span>
+                    <!-- Mientras se espera la respuesta (lo activa carga.js) -->
+                    <span class="hidden items-center gap-2 group-data-[cargando]:flex">
+                        <span class="size-5 animate-spin rounded-full border-2 border-on-brand/30 border-t-on-brand motion-reduce:animate-none" aria-hidden="true"></span>Importando…</span>
                 </button>
             </div>
+            <!-- Lo completa carga.js: los lectores de pantalla anuncian que empezó la importación -->
+            <p class="sr-only" role="status" data-carga-estado></p>
             <p class="mt-4 flex gap-2 text-sm text-muted" id="aviso-demora">
                 <svg th:replace="~{layout/iconos :: info('size-5')}"></svg>
                 <span>Un archivo de 20.000 filas puede tardar hasta un par de minutos. No cierres ni recargues la página mientras se importa.</span>
