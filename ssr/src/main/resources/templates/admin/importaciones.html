@@ -53,6 +53,29 @@
                     <dd class="mt-1 text-sm text-muted">Duración del procesamiento.</dd>
                 </div>
             </dl>
+
+            <!-- Detalle de las filas omitidas (donaciones devuelve hasta 100) -->
+            <div class="mt-6 rounded-ui border border-line bg-surface" th:if="${!resultado.errores.isEmpty()}">
+                <div class="flex flex-col gap-1 border-b border-line px-5 py-4 sm:flex-row sm:items-baseline sm:justify-between">
+                    <h3 class="font-bold tracking-tight">Filas que no se importaron</h3>
+                    <p class="text-sm text-muted" th:if="${resultado.hayOmitidasSinDetalle()}"
+                       th:text="|Se muestran ${resultado.errores.size()} de ${resultado.filasOmitidas} filas omitidas. Las filas vacías no se listan.|">Se muestran 100 de 2.345 filas omitidas.</p>
+                </div>
+                <div class="max-h-96 overflow-auto">
+                    <table class="w-full border-collapse text-sm">
+                        <caption class="sr-only">Filas del CSV que no se importaron, con el motivo</caption>
+                        <thead class="sticky top-0 bg-canvas">
+                            <tr><th class="border-b border-line px-4 py-3 text-left font-semibold whitespace-nowrap w-24" scope="col">Fila</th><th class="border-b border-line px-4 py-3 text-left font-semibold whitespace-nowrap" scope="col">Motivo</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="error : ${resultado.errores}">
+                                <td class="border-b border-line px-4 py-3 align-top font-semibold tabular-nums" th:text="${error.fila}">15</td>
+                                <td class="border-b border-line px-4 py-3 align-top" th:text="${error.motivo}">Falta el email.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </section>
 
         <!-- Error (archivo inválido, rechazado o servicio caído) -->
