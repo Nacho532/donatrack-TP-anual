@@ -7,6 +7,8 @@ public record DonanteResponse(
         String nombre, // Aquí irá el nombre o la razón social según corresponda
         String documento,
         String direccion,
-        TipoPersona tipoPersona
+        TipoPersona tipoPersona,
+        String email,        // email de contacto (es el usuario para ingresar)
+        boolean tieneCuenta  // true si ya tiene usuario en authentication-service
 ) {
 }

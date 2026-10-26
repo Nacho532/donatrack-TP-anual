@@ -13,8 +13,9 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 /**
- * Publica en RabbitMQ los donantes importados sin cuenta, para que authentication-service les cree
- * el usuario. Es asincrónico: la importación no espera a que se creen las cuentas.
+ * Publica en RabbitMQ los donantes sin cuenta (importados por CSV o registrados en el depósito), para que
+ * authentication-service les cree el usuario. Es asincrónico: el alta no espera a que se cree la cuenta.
+ * La routing key conserva el nombre "donante.importado" aunque también la use el alta en el depósito.
  */
 @Component
 public class CuentasRabbitPublisher implements ObservadorImportacionDonante {

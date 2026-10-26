@@ -10,6 +10,7 @@ import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donanteFactory.DonanteFactory;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
+import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorImportacionDonante;
 import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroDonante;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.DonanteRepository;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonanteService;
@@ -28,10 +29,13 @@ public class DonanteServiceImpl implements DonanteService {
 
     private final DonanteRepository donanteRepository;
     private final List<ObservadorRegistroDonante> observadoresRegistro;
+    private final List<ObservadorImportacionDonante> observadoresSinCuenta;
 
-    public DonanteServiceImpl(DonanteRepository donanteRepository, List<ObservadorRegistroDonante> observadoresRegistro) {
+    public DonanteServiceImpl(DonanteRepository donanteRepository, List<ObservadorRegistroDonante> observadoresRegistro,
+                              List<ObservadorImportacionDonante> observadoresSinCuenta) {
         this.donanteRepository = donanteRepository;
         this.observadoresRegistro = observadoresRegistro;
+        this.observadoresSinCuenta = observadoresSinCuenta;
     }
 
     private void validateCreateRequest(DatosRecibidosDonante donante) {
@@ -61,7 +65,9 @@ public class DonanteServiceImpl implements DonanteService {
                 nombreAMostrar,
                 donante.getDocumento(),
                 donante.getDireccion(),
-                donante.getTipoPersona()
+                donante.getTipoPersona(),
+                emailDe(donante),
+                donante.getUsuarioId() != null
         );
     }
 
@@ -185,5 +191,39 @@ public class DonanteServiceImpl implements DonanteService {
         }
         donante.setUsuarioId(usuarioId);
         donanteRepository.save(donante);
+    }
+
+    @Override
+    public DonanteResponse crearEnDeposito(DatosRecibidosDonante donanteDto) {
+        validateCreateRequest(donanteDto);
+        if (donanteDto.usuarioId() != null) {
+            throw new BusinessException("El alta en el depósito es para donantes sin cuenta: no lleva usuarioId.");
+        }
+        String email = emailDe(donanteDto.mediosDeContacto());
+        if (email == null || email.isBlank()) {
+            throw new BusinessException("El email es obligatorio: es el usuario con el que el donante va a ingresar.");
+        }
+
+        // Mismas validaciones que el alta normal (documento y email no repetidos) y mismos avisos de contactos
+        DonanteResponse creado = create(donanteDto).perfil();
+
+        // Mismo evento que la importación por CSV: auth crea la cuenta y notificaciones envía la bienvenida.
+        // Sin importacionId, así no aplica el límite de envíos por archivo.
+        PersonaDonante donante = getDonanteOrThrow(creado.id());
+        observadoresSinCuenta.forEach(o -> o.donanteImportadoSinCuenta(donante, email, null));
+        return creado;
+    }
+
+    /** Email de contacto del donante (el primero de tipo EMAIL), o null si no tiene. */
+    private static String emailDe(PersonaDonante donante) {
+        return emailDe(donante.getMediosDeContacto());
+    }
+
+    private static String emailDe(List<MedioDeContacto> medios) {
+        return medios == null ? null : medios.stream()
+                .filter(m -> m.getMedio() == TipoMedioDeContacto.EMAIL)
+                .map(MedioDeContacto::getContacto)
+                .findFirst()
+                .orElse(null);
     }
 }

@@ -28,4 +28,10 @@ public interface DonanteService {
      * Idempotente: si ya tiene esa cuenta no hace nada; si tiene otra, no la pisa.
      */
     void vincularCuenta(Long donanteId, UUID usuarioId);
+
+    /**
+     * Alta que hace la persona administradora en el depósito (req. UI 15): crea el perfil sin cuenta y pide
+     * que se la creen; el donante recibe por email su usuario y una contraseña temporal (correo de bienvenida).
+     */
+    DonanteResponse crearEnDeposito(DatosRecibidosDonante donante);
 }

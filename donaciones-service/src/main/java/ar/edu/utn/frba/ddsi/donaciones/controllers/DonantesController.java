@@ -44,6 +44,16 @@ public class DonantesController {
                 .body(resultado.perfil());
     }
 
+    /**
+     * Alta en el depósito, solo ADMIN (TokenInterceptor). Se separa de POST /donantes, que es público
+     * (registro): si ese endpoint creara cuentas, cualquiera podría generar cuentas y emails para direcciones ajenas.
+     */
+    @PostMapping("/deposito")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DonanteResponse registrarEnDeposito(@RequestBody DatosRecibidosDonante donante) {
+        return donantesService.crearEnDeposito(donante);
+    }
+
     @PutMapping("/{id}")
     public DonanteResponse actualizarDonante(@PathVariable Long id, @RequestBody DatosRecibidosDonante donanteDto) {
         return this.donantesService.update(id, donanteDto);
