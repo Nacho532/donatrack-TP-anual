@@ -171,6 +171,9 @@ public class DonacionServiceImpl implements DonacionService {
     @Override
     @Transactional // toda la carga (carga_donacion + sus donaciones) se persiste o no se persiste nada
     public DonacionesResponse registrarDonacion(DatosRecibidosDonaciones request) {
+        // 0. Datos obligatorios de la carga (400 con un mensaje claro, en lugar de un 500)
+        validarCarga(request);
+
         // 1. Verificar si existe el donante (si no existe, lanza 404 de forma automática)
         PersonaDonante personaDonante = getDonanteOrThrow(request.donanteId());
         personaDonante.setUltimaActividad(LocalDateTime.now());
@@ -192,6 +195,39 @@ public class DonacionServiceImpl implements DonacionService {
 
         // 4. El director construye y retorna la respuesta final
         return construirRespuesta(donacionesSegmentadas);
+    }
+
+    /**
+     * Valida lo que no depende de la base: donante, al menos un bien y, por cada bien, descripción, subcategoría,
+     * cantidad mayor a 0 y unidad. El vencimiento y el nuevo/usado dependen de la categoría y los valida el segmentador.
+     * Los bienes se numeran desde 1 en el mensaje, como los ve quien completa el formulario.
+     */
+    private static void validarCarga(DatosRecibidosDonaciones request) {
+        if (request == null || request.donanteId() == null) {
+            throw new BusinessException("Indicá el donante que entrega la donación.");
+        }
+        if (request.bienes() == null || request.bienes().isEmpty()) {
+            throw new BusinessException("La donación tiene que tener al menos un bien.");
+        }
+        for (int i = 0; i < request.bienes().size(); i++) {
+            BienInputDTO bien = request.bienes().get(i);
+            String fila = "Bien " + (i + 1) + ": ";
+            if (bien == null) {
+                throw new BusinessException(fila + "no tiene datos.");
+            }
+            if (bien.descripcion() == null || bien.descripcion().isBlank()) {
+                throw new BusinessException(fila + "falta la descripción.");
+            }
+            if (bien.subcategoriaId() == null) {
+                throw new BusinessException(fila + "elegí la subcategoría.");
+            }
+            if (bien.cantidad() <= 0) {
+                throw new BusinessException(fila + "la cantidad tiene que ser mayor a 0.");
+            }
+            if (bien.unidad() == null) {
+                throw new BusinessException(fila + "elegí la unidad.");
+            }
+        }
     }
 
     @Override
