@@ -4,11 +4,14 @@ import ar.edu.utn.frba.ddsi.ssr.dto.request.DonanteRequest;
 import ar.edu.utn.frba.ddsi.ssr.config.ClientesHttpConfig;
 import ar.edu.utn.frba.ddsi.ssr.config.TokenSesionInterceptor;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.EntidadRequest;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.DonanteResumen;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.ImportacionResultado;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ImportacionRechazadaException;
+import ar.edu.utn.frba.ddsi.ssr.exceptions.OperacionRechazadaException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.RegistroRechazadoException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpRequestFactory;
@@ -19,6 +22,8 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 /** Cliente HTTP de donaciones-service (parte del Modelo en MVC). */
 @Component
@@ -77,6 +82,44 @@ public class DonacionesClient {
             throw new ImportacionRechazadaException("No tenés permiso para importar donantes. Volvé a iniciar sesión.");
         } catch (HttpClientErrorException e) {
             throw new ImportacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+    }
+
+    /** GET /donantes/buscar?q= (por email o documento). Solo ADMIN. */
+    public List<DonanteResumen> buscarDonantes(String termino) {
+        try {
+            List<DonanteResumen> resultado = restClient.get()
+                    .uri(u -> u.path("/donantes/buscar").queryParam("q", termino).build())
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<DonanteResumen>>() {});
+            return resultado == null ? List.of() : resultado;
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OperacionRechazadaException("No tenés permiso para buscar donantes. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+    }
+
+    /**
+     * POST /donantes/deposito: alta que hace la persona administradora. Donaciones pide la cuenta a auth y
+     * notificaciones le envía al donante el correo de bienvenida con su usuario y contraseña temporal.
+     */
+    public DonanteResumen crearDonanteEnDeposito(DonanteRequest donante) {
+        try {
+            return restClient.post()
+                    .uri("/donantes/deposito")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(donante)
+                    .retrieve()
+                    .body(DonanteResumen.class);
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OperacionRechazadaException("No tenés permiso para registrar donantes. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
         } catch (RestClientException e) {
             throw new ServicioNoDisponibleException("donaciones", e);
         }

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Donantes', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('admin')}"></header>
+
+<!-- Panel: menú lateral pegado al borde + contenido a todo el ancho -->
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-admin :: menu('donantes')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Donantes</h1>
+                <p class="mt-2 max-w-3xl text-muted">Buscá a quien llega al depósito con una donación. Si todavía no está registrado, dalo de alta: le enviamos por email su usuario y una contraseña temporal.</p>
+            </div>
+            <div class="flex shrink-0 flex-wrap gap-3">
+                <a class="inline-flex min-h-12 items-center justify-center gap-2 rounded-ui border-2 border-ink px-5 font-semibold text-ink hover:bg-ink hover:text-surface" th:href="@{/admin/donantes/nuevo(tipo='persona')}" href="#">
+                    <svg th:replace="~{layout/iconos :: person_add('size-5')}"></svg>Nueva persona</a>
+                <a class="inline-flex min-h-12 items-center justify-center gap-2 rounded-ui border-2 border-ink px-5 font-semibold text-ink hover:bg-ink hover:text-surface" th:href="@{/admin/donantes/nuevo(tipo='organizacion')}" href="#">
+                    <svg th:replace="~{layout/iconos :: apartment('size-5')}"></svg>Nueva organización</a>
+            </div>
+        </div>
+
+        <!-- Avisos: el alta llega por flash; el error de búsqueda, en el modelo -->
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status" th:if="${exito}">
+            <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
+            <p class="font-semibold" th:text="${exito}">Registraste a Ana Pérez.</p>
+        </div>
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+            <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+            <div>
+                <p class="font-semibold text-danger">No pudimos buscar</p>
+                <p th:text="${error}">El servicio no responde.</p>
+            </div>
+        </div>
+
+        <!-- Buscador: GET, así la búsqueda queda en la URL y se puede volver atrás -->
+        <form class="mt-8 rounded-ui border border-line bg-surface p-5 sm:p-6" th:action="@{/admin/donantes}" method="get" role="search">
+            <label class="font-semibold" for="q">Email, DNI o CUIT</label>
+            <div class="mt-2 flex flex-col gap-3 sm:flex-row">
+                <input class="min-h-12 w-full rounded-ui border border-line bg-canvas px-4 text-base focus:border-link focus:outline-none" id="q" name="q" type="search"
+                       th:value="${q}" placeholder="ana@ejemplo.com o 30111222" autocomplete="off" required>
+                <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-6 font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px shrink-0" type="submit">
+                    <svg th:replace="~{layout/iconos :: search('size-5')}"></svg>Buscar</button>
+            </div>
+        </form>
+
+        <!-- Resultados -->
+        <section class="mt-6" th:if="${resultados != null}" aria-labelledby="titulo-resultados">
+            <h2 id="titulo-resultados" class="text-xl font-bold tracking-tight">
+                Resultados para «<span th:text="${q}">ana</span>»</h2>
+
+            <div class="mt-4 rounded-ui border border-line bg-surface p-6" th:if="${resultados.isEmpty()}">
+                <p class="font-semibold">No hay ningún donante con ese dato.</p>
+                <p class="mt-1 text-muted">Registralo ahora; completamos el formulario con lo que buscaste.</p>
+                <div class="mt-4 flex flex-wrap gap-3">
+                    <a class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-6 font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px" th:href="@{/admin/donantes/nuevo(tipo='persona', q=${q})}" href="#">
+                        <svg th:replace="~{layout/iconos :: person_add('size-5')}"></svg>Registrar persona</a>
+                    <a class="inline-flex min-h-12 items-center justify-center gap-2 rounded-ui border-2 border-ink px-5 font-semibold text-ink hover:bg-ink hover:text-surface" th:href="@{/admin/donantes/nuevo(tipo='organizacion', q=${q})}" href="#">
+                        <svg th:replace="~{layout/iconos :: apartment('size-5')}"></svg>Registrar organización</a>
+                </div>
+            </div>
+
+            <div class="mt-4 overflow-x-auto rounded-ui border border-line bg-surface" th:unless="${resultados.isEmpty()}">
+                <table class="w-full min-w-[40rem] text-left">
+                    <thead class="border-b border-line text-sm text-muted">
+                    <tr>
+                        <th class="px-5 py-3 font-semibold" scope="col">Nombre</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Tipo</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Documento</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Email</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Cuenta</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                    <tr th:each="d : ${resultados}">
+                        <td class="px-5 py-3 font-semibold" th:text="${d.nombre}">Ana Pérez</td>
+                        <td class="px-5 py-3" th:text="${d.esPersona()} ? 'Persona' : 'Organización'">Persona</td>
+                        <td class="px-5 py-3 tabular-nums" th:text="${d.documento}">30111222</td>
+                        <td class="px-5 py-3 break-all" th:text="${d.email} ?: '—'">ana@ejemplo.com</td>
+                        <td class="px-5 py-3">
+                            <span class="inline-flex rounded-ui bg-link/10 px-2 py-1 text-sm font-semibold text-link" th:if="${d.tieneCuenta}">Con cuenta</span>
+                            <span class="inline-flex rounded-ui bg-ink/5 px-2 py-1 text-sm font-semibold text-muted" th:unless="${d.tieneCuenta}">Sin cuenta</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

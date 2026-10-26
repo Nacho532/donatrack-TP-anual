@@ -4,6 +4,7 @@ import ar.edu.utn.frba.ddsi.ssr.clients.AuthClient;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.Genero;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.TipoEntidad;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.TipoMedioDeContacto;
+import ar.edu.utn.frba.ddsi.ssr.dto.request.ConCuenta;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.LoginForm;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.RegistroCuentaForm;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.RegistroEntidadForm;
@@ -16,10 +17,11 @@ import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
 import ar.edu.utn.frba.ddsi.ssr.services.RegistroService;
 import ar.edu.utn.frba.ddsi.ssr.session.SesionUsuario;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
+import jakarta.validation.groups.Default;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -64,7 +66,7 @@ public class RegistroController {
     }
 
     @PostMapping("/persona")
-    public String registrarPersona(@Valid @ModelAttribute(FORM) RegistroPersonaForm form, BindingResult validacion,
+    public String registrarPersona(@Validated({Default.class, ConCuenta.class}) @ModelAttribute(FORM) RegistroPersonaForm form, BindingResult validacion,
                                    Model model, HttpServletRequest request, RedirectAttributes redirect) {
         return procesar(form, validacion, model, request, redirect, VISTA_PERSONA,
                 () -> registroService.registrarPersona(form));
@@ -77,7 +79,7 @@ public class RegistroController {
     }
 
     @PostMapping("/organizacion")
-    public String registrarOrganizacion(@Valid @ModelAttribute(FORM) RegistroOrganizacionForm form, BindingResult validacion,
+    public String registrarOrganizacion(@Validated({Default.class, ConCuenta.class}) @ModelAttribute(FORM) RegistroOrganizacionForm form, BindingResult validacion,
                                         Model model, HttpServletRequest request, RedirectAttributes redirect) {
         return procesar(form, validacion, model, request, redirect, VISTA_ORGANIZACION,
                 () -> registroService.registrarOrganizacion(form));
@@ -90,7 +92,7 @@ public class RegistroController {
     }
 
     @PostMapping("/entidad")
-    public String registrarEntidad(@Valid @ModelAttribute(FORM) RegistroEntidadForm form, BindingResult validacion,
+    public String registrarEntidad(@Validated({Default.class, ConCuenta.class}) @ModelAttribute(FORM) RegistroEntidadForm form, BindingResult validacion,
                                    Model model, HttpServletRequest request, RedirectAttributes redirect) {
         return procesar(form, validacion, model, request, redirect, VISTA_ENTIDAD,
                 () -> registroService.registrarEntidad(form));

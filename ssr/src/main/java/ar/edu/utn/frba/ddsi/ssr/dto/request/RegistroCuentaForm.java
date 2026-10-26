@@ -19,11 +19,11 @@ public abstract class RegistroCuentaForm {
     @Email(message = "Revisá el formato del email, por ejemplo: nombre@mail.com.")
     private String email;
 
-    @NotBlank(message = "Elegí una contraseña.")
-    @Size(min = 8, max = 64, message = "La contraseña debe tener entre 8 y 64 caracteres.")
+    @NotBlank(message = "Elegí una contraseña.", groups = ConCuenta.class)
+    @Size(min = 8, max = 64, message = "La contraseña debe tener entre 8 y 64 caracteres.", groups = ConCuenta.class)
     private String password;
 
-    @NotBlank(message = "Repetí la contraseña.")
+    @NotBlank(message = "Repetí la contraseña.", groups = ConCuenta.class)
     private String passwordRepetida;
 
     /** Mismo criterio que authentication-service, así el email del perfil y el de la cuenta coinciden. */
@@ -31,7 +31,7 @@ public abstract class RegistroCuentaForm {
         return email == null ? null : email.trim().toLowerCase();
     }
 
-    @AssertTrue(message = "Las contraseñas no coinciden.")
+    @AssertTrue(message = "Las contraseñas no coinciden.", groups = ConCuenta.class)
     public boolean isPasswordsCoinciden() {
         return passwordRepetida == null || passwordRepetida.isEmpty() || passwordRepetida.equals(password);
     }
