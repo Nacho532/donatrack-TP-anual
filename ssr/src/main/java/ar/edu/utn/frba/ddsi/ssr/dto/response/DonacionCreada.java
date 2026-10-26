@@ -7,6 +7,7 @@ import java.io.Serializable;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Locale;
 
 /** Donación independiente que generó la segmentación (DonacionResumidaDTO de donaciones-service). */
@@ -18,8 +19,13 @@ public record DonacionCreada(
         String subcategoriaNombre,
         LocalDate fechaVencimiento,
         Boolean esNuevo,
-        String estado
+        String estado,
+        List<FotoReferencia> fotos
 ) implements Serializable {
+
+    public List<FotoReferencia> fotosOVacio() {
+        return fotos == null ? List.of() : fotos;
+    }
 
     /** "12 unidades", "2,5 kilogramos": sin decimales de más y con coma decimal. */
     public String cantidadTexto() {

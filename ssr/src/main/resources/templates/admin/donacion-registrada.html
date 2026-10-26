@@ -32,6 +32,7 @@
                         <th class="px-5 py-3 font-semibold" scope="col">Vencimiento</th>
                         <th class="px-5 py-3 font-semibold" scope="col">Estado del bien</th>
                         <th class="px-5 py-3 font-semibold" scope="col">Situación</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Fotos</th>
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
@@ -45,6 +46,14 @@
                         <td class="px-5 py-3">
                             <span class="inline-flex rounded-ui bg-link/10 px-2 py-1 text-sm font-semibold text-link"
                                   th:text="${d.estado == 'EN_DEPOSITO'} ? 'En el depósito' : ${d.estado}">En el depósito</span>
+                        </td>
+                        <td class="px-5 py-3">
+                            <div class="flex flex-wrap gap-2" th:unless="${d.fotosOVacio().isEmpty()}">
+                                <a th:each="f : ${d.fotosOVacio()}" th:href="@{/fotos/{id}(id=${f.archivoId})}" href="#" target="_blank" rel="noopener">
+                                    <img class="size-14 rounded-ui border border-line object-cover" th:src="@{/fotos/{id}(id=${f.archivoId})}"
+                                         th:alt="'Foto de ' + ${d.subcategoriaNombre} + ': ' + ${f.nombre}" alt="Foto" width="56" height="56" loading="lazy"></a>
+                            </div>
+                            <span class="text-muted" th:if="${d.fotosOVacio().isEmpty()}">—</span>
                         </td>
                     </tr>
                     </tbody>

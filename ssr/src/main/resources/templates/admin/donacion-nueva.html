@@ -2,6 +2,7 @@
 <!--
   Registrar una donación recibida en el depósito (P26). Sin ${donante}: buscador para elegirlo.
   Con ${donante}: formulario de bienes. Sin JavaScript: "Agregar otro bien" es un submit (accion=agregar).
+  Foto opcional por bien: el SSR la guarda apenas llega y la conserva en campos ocultos (fotoId, fotoNombre).
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout/head :: head('Registrar donación', ~{})}"></head>
@@ -59,7 +60,7 @@
         </th:block>
 
         <!-- ============ Paso 2: cargar los bienes ============ -->
-        <form class="mt-8 grid gap-6" th:if="${donante}" th:action="@{/admin/donaciones/nueva}" th:object="${form}" method="post" autocomplete="off" novalidate>
+        <form class="mt-8 grid gap-6" th:if="${donante}" th:action="@{/admin/donaciones/nueva}" th:object="${form}" method="post" enctype="multipart/form-data" autocomplete="off" novalidate>
             <input type="hidden" th:field="*{donanteId}">
 
             <div class="flex flex-col gap-3 rounded-ui border border-line bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -133,6 +134,28 @@
                                 <option value="true">Nuevo</option>
                                 <option value="false">Usado</option>
                             </select>
+                            <p th:replace="~{layout/campos :: error(${ruta})}"></p>
+                        </div>
+                        <!-- Foto opcional: si ya hay una, se muestra con "Quitar" y el campo sirve para cambiarla -->
+                        <div class="grid content-start gap-2 sm:col-span-2 xl:col-span-6" th:with="ruta=${'bienes[' + st.index + '].archivo'}">
+                            <input type="hidden" th:field="*{bienes[__${st.index}__].fotoId}">
+                            <input type="hidden" th:field="*{bienes[__${st.index}__].fotoNombre}">
+                            <div class="flex items-center gap-4" th:if="${b.tieneFoto()}">
+                                <img class="size-20 shrink-0 rounded-ui border border-line object-cover" th:src="@{/fotos/{id}(id=${b.fotoId})}"
+                                     th:alt="'Foto cargada: ' + ${b.fotoNombre}" alt="Foto cargada" width="80" height="80">
+                                <div class="grid gap-1">
+                                    <p class="text-sm"><span class="font-semibold">Foto cargada:</span> <span class="break-all" th:text="${b.fotoNombre}">leche.jpg</span></p>
+                                    <label class="inline-flex min-h-12 cursor-pointer items-center gap-2 text-sm font-semibold">
+                                        <input class="size-5 cursor-pointer accent-brand" type="checkbox" th:field="*{bienes[__${st.index}__].quitarFoto}">
+                                        Quitar esta foto</label>
+                                </div>
+                            </div>
+                            <label class="text-sm font-semibold" th:for="${'bienes' + st.index + '.archivo'}"
+                                   th:text="${b.tieneFoto()} ? 'Cambiar foto (opcional)' : 'Foto (opcional)'">Foto (opcional)</label>
+                            <p class="text-sm text-muted" th:id="${'bien' + st.index + '-archivo-ayuda'}">JPG o PNG, hasta 5 MB.</p>
+                            <input class="min-h-12 w-full rounded-ui border-2 border-muted bg-surface px-3 py-2 text-base text-ink outline-none hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 file:mr-3 file:cursor-pointer file:rounded-ui file:border-0 file:bg-ink/10 file:px-3 file:py-1.5 file:font-semibold file:text-ink cursor-pointer sm:max-w-md" type="file" accept="image/jpeg,image/png"
+                                   th:id="${'bienes' + st.index + '.archivo'}" th:name="${'bienes[' + st.index + '].archivo'}"
+                                   th:attr="aria-invalid=${#fields.hasErrors(ruta)} ? 'true' : null, aria-describedby=${#fields.hasErrors(ruta)} ? ${ruta + '-error'} : ${'bien' + st.index + '-archivo-ayuda'}">
                             <p th:replace="~{layout/campos :: error(${ruta})}"></p>
                         </div>
                     </div>

@@ -9,8 +9,13 @@ import ar.edu.utn.frba.ddsi.ssr.dto.response.CategoriaRespuesta;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionRegistrada;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonanteResumen;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.SubcategoriaRespuesta;
+import ar.edu.utn.frba.ddsi.ssr.exceptions.FotoInvalidaException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.OperacionRechazadaException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
+import ar.edu.utn.frba.ddsi.ssr.storage.AlmacenFotos;
+import ar.edu.utn.frba.ddsi.ssr.storage.FotoGuardada;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -21,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.io.UncheckedIOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +37,9 @@ import java.util.Map;
  * <p>Paso 1: elegir el donante (buscador o ?donante=id desde P25). Paso 2: cargar los bienes. Sin JavaScript:
  * las subcategorías van agrupadas por categoría en un solo select y "Agregar otro bien" es un submit que vuelve
  * a mostrar el formulario con una fila más.</p>
+ *
+ * <p>Cada bien puede llevar una foto. El SSR la guarda ({@link AlmacenFotos}) apenas llega, en cualquier envío, y a
+ * donaciones le manda solo el id: donaciones decide a qué donación independiente pertenece.</p>
  */
 @Controller
 @RequestMapping("/admin/donaciones")
@@ -45,12 +54,17 @@ public class AdminDonacionController {
     public record GrupoSubcategorias(CategoriaRespuesta categoria, List<SubcategoriaRespuesta> subcategorias) {
     }
 
+    private static final Logger log = LoggerFactory.getLogger(AdminDonacionController.class);
+
     private final DonacionesClient donacionesClient;
     private final CategoriasClient categoriasClient;
+    private final AlmacenFotos almacenFotos;
 
-    public AdminDonacionController(DonacionesClient donacionesClient, CategoriasClient categoriasClient) {
+    public AdminDonacionController(DonacionesClient donacionesClient, CategoriasClient categoriasClient,
+                                   AlmacenFotos almacenFotos) {
         this.donacionesClient = donacionesClient;
         this.categoriasClient = categoriasClient;
+        this.almacenFotos = almacenFotos;
     }
 
     /** Sin donante muestra el buscador; con ?donante=id, el formulario de bienes. */
@@ -98,8 +112,16 @@ public class AdminDonacionController {
         }
         model.addAttribute("donante", donante);
 
+        // En cualquier envío: se guardan las fotos nuevas, así no se pierden si hay que volver a mostrar el form
+        procesarFotos(form, validacion);
+
         if ("agregar".equals(accion)) {
             form.agregarFila();
+            return mostrarFormulario(model, form);
+        }
+
+        // Una foto rechazada se marca en su fila antes de descartar filas vacías (si no, el error quedaría en otra fila)
+        if (validacion.hasErrors()) {
             return mostrarFormulario(model, form);
         }
 
@@ -135,6 +157,38 @@ public class AdminDonacionController {
     @GetMapping("/registrada")
     public String registrada(Model model) {
         return model.containsAttribute("resultado") ? VISTA_RESULTADO : NUEVA;
+    }
+
+    /**
+     * Por cada fila: quita la foto si se pidió, guarda la nueva si se eligió un archivo (reemplaza a la anterior)
+     * y verifica que la que viaja en los campos ocultos siga existiendo. Un error queda en el campo de esa fila.
+     */
+    private void procesarFotos(DonacionForm form, BindingResult validacion) {
+        for (int i = 0; i < form.getBienes().size(); i++) {
+            BienForm bien = form.getBienes().get(i);
+            String campo = "bienes[" + i + "].archivo";
+            if (bien.isQuitarFoto()) {
+                bien.sacarFoto();
+                bien.setQuitarFoto(false);
+            }
+            if (bien.traeArchivo()) {
+                try {
+                    FotoGuardada foto = almacenFotos.guardar(bien.getArchivo());
+                    bien.setFotoId(foto.id());
+                    bien.setFotoNombre(foto.nombre());
+                } catch (FotoInvalidaException e) {
+                    validacion.rejectValue(campo, "foto", e.getMessage());
+                } catch (UncheckedIOException e) {
+                    log.error("No se pudo guardar una foto", e);
+                    validacion.rejectValue(campo, "foto", "No pudimos guardar la foto. Probá de nuevo.");
+                }
+            } else if (bien.tieneFoto() && almacenFotos.leer(bien.getFotoId()).isEmpty()) {
+                // El id llega de un campo oculto: solo se acepta si es una foto que existe
+                bien.sacarFoto();
+                validacion.rejectValue(campo, "foto", "La foto ya no está disponible. Subila de nuevo.");
+            }
+            bien.setArchivo(null);
+        }
     }
 
     /**

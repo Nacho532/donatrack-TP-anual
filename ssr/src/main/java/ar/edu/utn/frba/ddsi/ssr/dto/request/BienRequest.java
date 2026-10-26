@@ -11,6 +11,7 @@ public record BienRequest(
         double cantidad,
         UnidadMedida unidad,
         LocalDate fechaVencimiento,
-        Boolean esNuevo
+        Boolean esNuevo,
+        FotoRequest foto      // opcional
 ) {
 }
