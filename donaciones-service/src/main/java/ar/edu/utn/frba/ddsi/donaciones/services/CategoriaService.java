@@ -9,5 +9,6 @@ public interface CategoriaService {
     Categoria obtenerPorId(Long id);
     Categoria crear(Categoria categoria);
     Categoria actualizar(Long id, Categoria categoria);
+    /** @throws IllegalStateException si la categoría todavía tiene subcategorías */
     void eliminar(Long id);
 }

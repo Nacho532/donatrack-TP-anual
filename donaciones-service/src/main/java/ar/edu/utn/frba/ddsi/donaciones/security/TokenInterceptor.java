@@ -34,8 +34,19 @@ public class TokenInterceptor implements HandlerInterceptor {
 
     private record Regla(String metodo, String ruta, Set<String> roles) {}
 
+    private static final Set<String> SOLO_ADMIN = Set.of("ADMIN");
+
+    /**
+     * Rutas protegidas. "/**" cubre la ruta y todo lo que cuelga de ella
+     * (/categorias, /categorias/5, /categorias/5/subcategorias/2...).
+     * Los GET de categorías no tienen regla: los usan los formularios de donantes y entidades.
+     */
     private static final List<Regla> REGLAS = List.of(
-            new Regla("POST", "/donaciones-service/donantes/importaciones", Set.of("ADMIN"))
+            new Regla("POST", "/donaciones-service/donantes/importaciones", SOLO_ADMIN),
+            // Categorías y subcategorías: solo la persona administradora las crea, edita o elimina
+            new Regla("POST", "/donaciones-service/categorias/**", SOLO_ADMIN),
+            new Regla("PUT", "/donaciones-service/categorias/**", SOLO_ADMIN),
+            new Regla("DELETE", "/donaciones-service/categorias/**", SOLO_ADMIN)
     );
 
     private final AntPathMatcher rutas = new AntPathMatcher();

@@ -46,10 +46,8 @@ public class SubcategoriaServiceImpl implements SubcategoriaService {
 
         // Vinculamos la categoría extraída directamente desde la ruta URL
         subcategoria.setCategoria(categoriaReal);
-
-        if (subcategoriaRepository.findByNombre(subcategoria.getNombre()).isPresent()) {
-            throw new IllegalArgumentException("Ya existe una subcategoría con el nombre: " + subcategoria.getNombre());
-        }
+        subcategoria.setNombre(limpiar(subcategoria.getNombre()));
+        validarNombreLibre(subcategoria.getNombre(), categoriaReal, null);
 
         return subcategoriaRepository.save(subcategoria);
     }
@@ -57,8 +55,10 @@ public class SubcategoriaServiceImpl implements SubcategoriaService {
     @Override
     public Subcategoria actualizar(Long id, Long categoriaId, Subcategoria subcategoriaActualizada) {
         Subcategoria subcategoriaExistente = obtenerPorIdYCategoria(id, categoriaId);
+        String nombre = limpiar(subcategoriaActualizada.getNombre());
+        validarNombreLibre(nombre, subcategoriaExistente.getCategoria(), id);
 
-        subcategoriaExistente.setNombre(subcategoriaActualizada.getNombre());
+        subcategoriaExistente.setNombre(nombre);
         subcategoriaExistente.setDescripcion(subcategoriaActualizada.getDescripcion());
 
         return subcategoriaRepository.save(subcategoriaExistente);
@@ -67,6 +67,13 @@ public class SubcategoriaServiceImpl implements SubcategoriaService {
     @Override
     public void eliminar(Long id, Long categoriaId) {
         Subcategoria subcategoria = obtenerPorIdYCategoria(id, categoriaId);
+        long donaciones = subcategoriaRepository.contarDonaciones(id) + subcategoriaRepository.contarDonacionesRegistradas(id);
+        long necesidades = subcategoriaRepository.contarNecesidades(id);
+        if (donaciones + necesidades > 0) {
+            throw new IllegalStateException("La subcategoría \"" + subcategoria.getNombre() + "\" está en uso ("
+                    + donaciones + (donaciones == 1 ? " donación" : " donaciones") + " y "
+                    + necesidades + (necesidades == 1 ? " necesidad" : " necesidades") + "): no se puede eliminar.");
+        }
         subcategoriaRepository.delete(subcategoria);
     }
 
@@ -74,5 +81,26 @@ public class SubcategoriaServiceImpl implements SubcategoriaService {
         return categoriaRepository.findById(categoriaId)
                 .orElseThrow(() -> new IllegalArgumentException("La categoría con ID " + categoriaId + " no existe."));
     }
-}
 
+    /**
+     * El nombre no se puede repetir dentro de la misma categoría (sin distinguir mayúsculas), pero sí entre
+     * categorías distintas: "Infantil" puede estar en Vestimenta y en Mobiliario.
+     *
+     * @param idActual la subcategoría que se está editando (puede conservar su propio nombre), o null al crear
+     */
+    private void validarNombreLibre(String nombre, Categoria categoria, Long idActual) {
+        if (nombre == null || nombre.isEmpty()) {
+            throw new IllegalArgumentException("El nombre de la subcategoría es obligatorio.");
+        }
+        subcategoriaRepository.findByNombreIgnoreCaseAndCategoriaId(nombre, categoria.getId())
+                .filter(otra -> !otra.getId().equals(idActual))
+                .ifPresent(otra -> {
+                    throw new IllegalArgumentException("La categoría \"" + categoria.getNombre()
+                            + "\" ya tiene una subcategoría llamada \"" + otra.getNombre() + "\".");
+                });
+    }
+
+    private static String limpiar(String texto) {
+        return texto == null ? null : texto.trim();
+    }
+}

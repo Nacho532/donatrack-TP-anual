@@ -65,6 +65,9 @@ public class CategoriaController {
             return ResponseEntity.noContent().build(); // Retorna 204 No Content
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
+        } catch (IllegalStateException e) {
+            // Tiene subcategorías: 409 con el motivo en lugar del 500 de la base de datos
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
         }
     }
 }
