@@ -2,7 +2,7 @@
 <!--
   Menú lateral del panel de administración.
   Uso: <aside th:replace="~{layout/menu-admin :: menu('importaciones')}"></aside>
-  actual: sección marcada como página actual (inicio, importaciones).
+  actual: sección marcada como página actual (inicio, importaciones, categorias).
   Escritorio (≥ 1024 px): barra lateral fija a la izquierda. Pantallas chicas: fila horizontal
   desplazable arriba del contenido. Sin JavaScript.
 -->
@@ -18,6 +18,9 @@
             <li><a class="flex min-h-12 shrink-0 items-center gap-3 rounded-ui px-4 font-medium whitespace-nowrap text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent" th:href="@{/admin/importaciones}" href="#"
                    th:attr="aria-current=${actual == 'importaciones'} ? 'page' : null">
                 <svg th:replace="~{layout/iconos :: upload_file('size-5')}"></svg>Importar donantes</a></li>
+<li><a class="flex min-h-12 shrink-0 items-center gap-3 rounded-ui px-4 font-medium whitespace-nowrap text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent" th:href="@{/admin/categorias}" href="#"
+                   th:attr="aria-current=${actual == 'categorias'} ? 'page' : null">
+                <svg th:replace="~{layout/iconos :: category('size-5')}"></svg>Categorías</a></li>
         </ul>
     </nav>
 </aside>
