@@ -48,6 +48,9 @@ build/
 ### Fotos de evidencia que suben las entidades en el cliente liviano ###
 uploads/
 
+### Fotos que guarda el SSR (ssr.fotos.directorio) ###
+**/data/fotos/
+
 ### Enunciado del TP (no debe subirse al repo) ###
 *.pdf
 !docs/**/*.pdf
