@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<!--
+  Registrar una donación recibida en el depósito (P26). Sin ${donante}: buscador para elegirlo.
+  Con ${donante}: formulario de bienes. Sin JavaScript: "Agregar otro bien" es un submit (accion=agregar).
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Registrar donación', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('admin')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-admin :: menu('donaciones')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Registrar donación</h1>
+        <p class="mt-2 max-w-3xl text-muted">Cargá lo que el donante entregó en el depósito. El sistema la divide en una donación por subcategoría (y por vencimiento o estado) y todas quedan en el depósito.</p>
+
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+            <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+            <div>
+                <p class="font-semibold text-danger">No pudimos registrar la donación</p>
+                <p th:text="${error}">Bien 2: la cantidad tiene que ser mayor a 0.</p>
+            </div>
+        </div>
+
+        <!-- ============ Paso 1: elegir el donante ============ -->
+        <th:block th:unless="${donante}">
+            <form class="mt-8 rounded-ui border border-line bg-surface p-5 sm:p-6" th:action="@{/admin/donaciones/nueva}" method="get" role="search">
+                <h2 class="text-xl font-bold tracking-tight">1. ¿Quién dona?</h2>
+                <label class="mt-4 block font-semibold" for="q">Email, DNI o CUIT del donante</label>
+                <div class="mt-2 flex flex-col gap-3 sm:flex-row">
+                    <input class="min-h-12 w-full rounded-ui border border-line bg-canvas px-4 text-base focus:border-link focus:outline-none" id="q" name="q" type="search"
+                           th:value="${q}" placeholder="ana@ejemplo.com o 30111222" autocomplete="off" required>
+                    <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-6 font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px shrink-0" type="submit">
+                        <svg th:replace="~{layout/iconos :: search('size-5')}"></svg>Buscar</button>
+                </div>
+            </form>
+
+            <section class="mt-6" th:if="${resultados != null}" aria-labelledby="titulo-resultados">
+                <h2 id="titulo-resultados" class="sr-only">Resultados</h2>
+                <div class="rounded-ui border border-line bg-surface p-6" th:if="${resultados.isEmpty()}">
+                    <p class="font-semibold">No hay ningún donante con ese dato.</p>
+                    <p class="mt-1 text-muted">Primero registralo y después volvé a cargar la donación.</p>
+                    <a class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-6 font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px mt-4" th:href="@{/admin/donantes/nuevo(q=${q})}" href="#">
+                        <svg th:replace="~{layout/iconos :: person_add('size-5')}"></svg>Registrar donante</a>
+                </div>
+                <ul class="grid gap-3" role="list" th:unless="${resultados.isEmpty()}">
+                    <li class="flex flex-col gap-3 rounded-ui border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between" th:each="d : ${resultados}">
+                        <div>
+                            <p class="font-semibold" th:text="${d.nombre}">Ana Pérez</p>
+                            <p class="text-sm text-muted"><span th:text="${d.esPersona()} ? 'DNI' : 'CUIT'">DNI</span> <span class="tabular-nums" th:text="${d.documento}">30111222</span>
+                                <span th:if="${d.email}"> · <span class="break-all" th:text="${d.email}">ana@ejemplo.com</span></span></p>
+                        </div>
+                        <a class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-ink px-5 font-semibold text-ink hover:bg-ink hover:text-surface shrink-0" th:href="@{/admin/donaciones/nueva(donante=${d.id})}" href="#">
+                            Elegir<svg th:replace="~{layout/iconos :: arrow_forward('size-5')}"></svg></a>
+                    </li>
+                </ul>
+            </section>
+        </th:block>
+
+        <!-- ============ Paso 2: cargar los bienes ============ -->
+        <form class="mt-8 grid gap-6" th:if="${donante}" th:action="@{/admin/donaciones/nueva}" th:object="${form}" method="post" autocomplete="off" novalidate>
+            <input type="hidden" th:field="*{donanteId}">
+
+            <div class="flex flex-col gap-3 rounded-ui border border-line bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <p class="text-sm font-semibold text-muted">Donante</p>
+                    <p class="text-lg font-bold" th:text="${donante.nombre}">Ana Pérez</p>
+                    <p class="text-sm text-muted"><span th:text="${donante.esPersona()} ? 'DNI' : 'CUIT'">DNI</span> <span class="tabular-nums" th:text="${donante.documento}">30111222</span></p>
+                </div>
+                <a class="inline-flex min-h-12 items-center gap-1 rounded-ui font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/admin/donaciones/nueva}" href="#">Cambiar donante</a>
+            </div>
+
+            <div class="grid gap-2 rounded-ui border border-line bg-surface p-5">
+                <label class="font-semibold" for="descripcionGeneral">Descripción general</label>
+                <p class="text-sm text-muted" id="descripcionGeneral-ayuda">Opcional. Por ejemplo: "Colecta del colegio San Martín".</p>
+                <textarea class="min-h-12 w-full rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink outline-none placeholder:text-muted hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 aria-[invalid=true]:focus:ring-danger/25 min-h-24 py-2" id="descripcionGeneral" rows="2" maxlength="500" th:field="*{descripcionGeneral}" aria-describedby="descripcionGeneral-ayuda"></textarea>
+            </div>
+
+            <fieldset class="grid gap-4">
+                <legend class="text-xl font-bold tracking-tight">Bienes</legend>
+                <p class="text-muted">Una fila por cada cosa distinta. Las filas vacías no se guardan.</p>
+
+                <div class="rounded-ui border border-line bg-surface p-5" th:each="b, st : *{bienes}">
+                    <h3 class="font-bold" th:text="'Bien ' + ${st.count}">Bien 1</h3>
+                    <div class="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-6">
+                        <div class="grid content-start gap-2 sm:col-span-2 xl:col-span-3" th:with="ruta=${'bienes[' + st.index + '].descripcion'}">
+                            <label class="text-sm font-semibold" th:for="${'bienes' + st.index + '.descripcion'}">Qué es</label>
+                            <input class="min-h-12 w-full rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink outline-none placeholder:text-muted hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 aria-[invalid=true]:focus:ring-danger/25" type="text" maxlength="200" th:field="*{bienes[__${st.index}__].descripcion}"
+                                   placeholder="Por ejemplo: leche larga vida"
+                                    th:attr="aria-invalid=${#fields.hasErrors(ruta)} ? 'true' : null, aria-describedby=${#fields.hasErrors(ruta)} ? ${ruta + '-error'} : null">
+                            <p th:replace="~{layout/campos :: error(${ruta})}"></p>
+                        </div>
+                        <div class="grid content-start gap-2 sm:col-span-2 xl:col-span-3" th:with="ruta=${'bienes[' + st.index + '].subcategoriaId'}">
+                            <label class="text-sm font-semibold" th:for="${'bienes' + st.index + '.subcategoriaId'}">Subcategoría</label>
+                            <select class="min-h-12 w-full rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink outline-none placeholder:text-muted hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 aria-[invalid=true]:focus:ring-danger/25 cursor-pointer" th:field="*{bienes[__${st.index}__].subcategoriaId}"
+                                    th:attr="aria-invalid=${#fields.hasErrors(ruta)} ? 'true' : null, aria-describedby=${#fields.hasErrors(ruta)} ? ${ruta + '-error'} : null">
+                                <option value="">Elegí una subcategoría</option>
+                                <optgroup th:each="g : ${grupos}" th:label="${g.categoria.nombre}" label="Alimentos">
+                                    <option th:each="s : ${g.subcategorias}" th:value="${s.id}" th:text="${s.nombre}">Lácteos</option>
+                                </optgroup>
+                            </select>
+                            <p th:replace="~{layout/campos :: error(${ruta})}"></p>
+                        </div>
+                        <div class="grid content-start gap-2 xl:col-span-1" th:with="ruta=${'bienes[' + st.index + '].cantidad'}">
+                            <label class="text-sm font-semibold" th:for="${'bienes' + st.index + '.cantidad'}">Cantidad</label>
+                            <input class="min-h-12 w-full rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink outline-none placeholder:text-muted hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 aria-[invalid=true]:focus:ring-danger/25" type="number" min="0" step="any" inputmode="decimal" th:field="*{bienes[__${st.index}__].cantidad}"
+                                    th:attr="aria-invalid=${#fields.hasErrors(ruta)} ? 'true' : null, aria-describedby=${#fields.hasErrors(ruta)} ? ${ruta + '-error'} : null">
+                            <p th:replace="~{layout/campos :: error(${ruta})}"></p>
+                        </div>
+                        <div class="grid content-start gap-2 xl:col-span-1" th:with="ruta=${'bienes[' + st.index + '].unidad'}">
+                            <label class="text-sm font-semibold" th:for="${'bienes' + st.index + '.unidad'}">Unidad</label>
+                            <select class="min-h-12 w-full rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink outline-none placeholder:text-muted hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 aria-[invalid=true]:focus:ring-danger/25 cursor-pointer" th:field="*{bienes[__${st.index}__].unidad}"
+                                    th:attr="aria-invalid=${#fields.hasErrors(ruta)} ? 'true' : null, aria-describedby=${#fields.hasErrors(ruta)} ? ${ruta + '-error'} : null">
+                                <option value="">Elegí</option>
+                                <option th:each="u : ${unidades}" th:value="${u.name()}" th:text="${u.etiqueta}">Unidades</option>
+                            </select>
+                            <p th:replace="~{layout/campos :: error(${ruta})}"></p>
+                        </div>
+                        <div class="grid content-start gap-2 xl:col-span-2" th:with="ruta=${'bienes[' + st.index + '].fechaVencimiento'}">
+                            <label class="text-sm font-semibold" th:for="${'bienes' + st.index + '.fechaVencimiento'}">Vencimiento</label>
+                            <p class="text-sm text-muted" th:id="${'bien' + st.index + '-fechaVencimiento-ayuda'}">Solo alimentos.</p>
+                            <input class="min-h-12 w-full rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink outline-none placeholder:text-muted hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 aria-[invalid=true]:focus:ring-danger/25" type="date" th:field="*{bienes[__${st.index}__].fechaVencimiento}"
+                                    th:attr="aria-invalid=${#fields.hasErrors(ruta)} ? 'true' : null, aria-describedby=${#fields.hasErrors(ruta)} ? ${ruta + '-error'} : ${'bien' + st.index + '-fechaVencimiento-ayuda'}">
+                            <p th:replace="~{layout/campos :: error(${ruta})}"></p>
+                        </div>
+                        <div class="grid content-start gap-2 xl:col-span-2" th:with="ruta=${'bienes[' + st.index + '].esNuevo'}">
+                            <label class="text-sm font-semibold" th:for="${'bienes' + st.index + '.esNuevo'}">Estado</label>
+                            <p class="text-sm text-muted" th:id="${'bien' + st.index + '-esNuevo-ayuda'}">Solo mobiliario y vestimenta.</p>
+                            <select class="min-h-12 w-full rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink outline-none placeholder:text-muted hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 aria-[invalid=true]:focus:ring-danger/25 cursor-pointer" th:field="*{bienes[__${st.index}__].esNuevo}"
+                                    th:attr="aria-invalid=${#fields.hasErrors(ruta)} ? 'true' : null, aria-describedby=${#fields.hasErrors(ruta)} ? ${ruta + '-error'} : ${'bien' + st.index + '-esNuevo-ayuda'}">
+                                <option value="">No corresponde</option>
+                                <option value="true">Nuevo</option>
+                                <option value="false">Usado</option>
+                            </select>
+                            <p th:replace="~{layout/campos :: error(${ruta})}"></p>
+                        </div>
+                    </div>
+                </div>
+            </fieldset>
+
+            <div class="flex flex-col-reverse items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <!-- Enter en un campo envía el primer botón: agrega una fila, no guarda por accidente -->
+                <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-ink px-5 font-semibold text-ink hover:bg-ink hover:text-surface" type="submit" name="accion" value="agregar" th:disabled="${!form.puedeAgregarFila()}">
+                    <svg th:replace="~{layout/iconos :: add('size-5')}"></svg>Agregar otro bien</button>
+                <button class="flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-8 text-base font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px" type="submit" name="accion" value="guardar">
+                    <svg th:replace="~{layout/iconos :: inventory_2('size-5')}"></svg>Registrar donación</button>
+            </div>
+        </form>
+    </main>
+</div>
+
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

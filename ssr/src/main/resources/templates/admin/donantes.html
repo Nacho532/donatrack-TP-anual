@@ -71,6 +71,7 @@
                         <th class="px-5 py-3 font-semibold" scope="col">Documento</th>
                         <th class="px-5 py-3 font-semibold" scope="col">Email</th>
                         <th class="px-5 py-3 font-semibold" scope="col">Cuenta</th>
+                        <th class="px-5 py-3 font-semibold" scope="col"><span class="sr-only">Acciones</span></th>
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
@@ -82,6 +83,10 @@
                         <td class="px-5 py-3">
                             <span class="inline-flex rounded-ui bg-link/10 px-2 py-1 text-sm font-semibold text-link" th:if="${d.tieneCuenta}">Con cuenta</span>
                             <span class="inline-flex rounded-ui bg-ink/5 px-2 py-1 text-sm font-semibold text-muted" th:unless="${d.tieneCuenta}">Sin cuenta</span>
+                        </td>
+                        <td class="px-5 py-3 text-right">
+                            <a class="inline-flex min-h-12 items-center gap-1 rounded-ui font-semibold whitespace-nowrap text-link underline underline-offset-4 hover:text-link-strong"
+                               th:href="@{/admin/donaciones/nueva(donante=${d.id})}" href="#">Registrar donación</a>
                         </td>
                     </tr>
                     </tbody>

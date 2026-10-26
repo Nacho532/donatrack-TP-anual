@@ -2,7 +2,12 @@ package ar.edu.utn.frba.ddsi.ssr.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
-/** Donante tal como lo devuelven GET /donantes/buscar y POST /donantes/deposito de donaciones-service. */
+import java.io.Serializable;
+
+/**
+ * Donante tal como lo devuelven GET /donantes/{id}, GET /donantes/buscar y POST /donantes/deposito de donaciones-service.
+ * Serializable porque viaja como atributo flash al mostrar una donación registrada.
+ */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record DonanteResumen(
         Long id,
@@ -12,7 +17,7 @@ public record DonanteResumen(
         String tipoPersona,  // HUMANA o JURIDICA
         String email,
         boolean tieneCuenta
-) {
+) implements Serializable {
     public boolean esPersona() {
         return "HUMANA".equals(tipoPersona);
     }

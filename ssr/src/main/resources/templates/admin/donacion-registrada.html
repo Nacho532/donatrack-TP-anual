@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<!-- Resultado de la segmentación de una donación recibida (P26). Llega por flash: ${resultado} y ${donante}. -->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Donación registrada', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('admin')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-admin :: menu('donaciones')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <div class="flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status">
+            <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight">Donación registrada</h1>
+                <p class="text-muted">De <span class="font-semibold text-ink" th:text="${donante.nombre}">Ana Pérez</span>.
+                    Se dividió en <span class="font-semibold text-ink" th:text="${resultado.donaciones().size()}">2</span>
+                    <span th:text="${resultado.donaciones().size() == 1} ? 'donación' : 'donaciones'">donaciones</span>, todas en el depósito.</p>
+            </div>
+        </div>
+
+        <section class="mt-8" aria-labelledby="titulo-segmentacion">
+            <h2 id="titulo-segmentacion" class="text-xl font-bold tracking-tight">Resultado de la segmentación</h2>
+            <p class="mt-1 text-muted">Una donación por subcategoría, vencimiento y estado (nuevo o usado).</p>
+            <div class="mt-4 overflow-x-auto rounded-ui border border-line bg-surface">
+                <table class="w-full min-w-[40rem] text-left">
+                    <thead class="border-b border-line text-sm text-muted">
+                    <tr>
+                        <th class="px-5 py-3 font-semibold" scope="col">N.º</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Subcategoría</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Cantidad</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Vencimiento</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Estado del bien</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Situación</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                    <tr th:each="d : ${resultado.donaciones()}">
+                        <td class="px-5 py-3 tabular-nums" th:text="${d.id}">12</td>
+                        <td class="px-5 py-3 font-semibold" th:text="${d.subcategoriaNombre}">Lácteos</td>
+                        <td class="px-5 py-3 tabular-nums"
+                            th:text="${d.cantidadTexto()}">12 unidades</td>
+                        <td class="px-5 py-3 tabular-nums" th:text="${d.fechaVencimiento} ? ${#temporals.format(d.fechaVencimiento, 'dd/MM/yyyy')} : '—'">30/11/2026</td>
+                        <td class="px-5 py-3" th:text="${d.esNuevo == null} ? '—' : (${d.esNuevo} ? 'Nuevo' : 'Usado')">—</td>
+                        <td class="px-5 py-3">
+                            <span class="inline-flex rounded-ui bg-link/10 px-2 py-1 text-sm font-semibold text-link"
+                                  th:text="${d.estado == 'EN_DEPOSITO'} ? 'En el depósito' : ${d.estado}">En el depósito</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="mt-8 flex flex-wrap gap-3">
+            <a class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-6 font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px" th:href="@{/admin/donaciones/nueva(donante=${donante.id})}" href="#">
+                <svg th:replace="~{layout/iconos :: add('size-5')}"></svg>Otra donación de este donante</a>
+            <a class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-ink px-5 font-semibold text-ink hover:bg-ink hover:text-surface" th:href="@{/admin/donaciones/nueva}" href="#">Otro donante</a>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

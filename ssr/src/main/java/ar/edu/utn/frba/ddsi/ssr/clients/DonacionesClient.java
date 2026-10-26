@@ -4,6 +4,8 @@ import ar.edu.utn.frba.ddsi.ssr.dto.request.DonanteRequest;
 import ar.edu.utn.frba.ddsi.ssr.config.ClientesHttpConfig;
 import ar.edu.utn.frba.ddsi.ssr.config.TokenSesionInterceptor;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.EntidadRequest;
+import ar.edu.utn.frba.ddsi.ssr.dto.request.DonacionRequest;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionRegistrada;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonanteResumen;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.ImportacionResultado;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ImportacionRechazadaException;
@@ -118,6 +120,42 @@ public class DonacionesClient {
                     .body(DonanteResumen.class);
         } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
             throw new OperacionRechazadaException("No tenés permiso para registrar donantes. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+    }
+
+    /** GET /donantes/{id}: el donante elegido para registrar una donación. */
+    public DonanteResumen obtenerDonante(Long id) {
+        try {
+            return restClient.get().uri("/donantes/{id}", id).retrieve().body(DonanteResumen.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new OperacionRechazadaException("No encontramos a ese donante. Buscalo de nuevo.");
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OperacionRechazadaException("No tenés permiso para ver donantes. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+    }
+
+    /**
+     * POST /donaciones: registra la donación recibida en el depósito. Donaciones la segmenta en donaciones
+     * independientes (una por subcategoría, vencimiento y nuevo/usado), todas EN_DEPOSITO.
+     */
+    public DonacionRegistrada registrarDonacion(DonacionRequest donacion) {
+        try {
+            return restClient.post()
+                    .uri("/donaciones")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(donacion)
+                    .retrieve()
+                    .body(DonacionRegistrada.class);
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OperacionRechazadaException("No tenés permiso para registrar donaciones. Volvé a iniciar sesión.");
         } catch (HttpClientErrorException e) {
             throw new OperacionRechazadaException(MensajeDeError.de(e));
         } catch (RestClientException e) {
