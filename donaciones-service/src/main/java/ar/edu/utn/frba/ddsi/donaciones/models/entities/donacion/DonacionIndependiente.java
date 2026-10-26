@@ -140,6 +140,10 @@ public class DonacionIndependiente {
         this.cantidadTotal += bien.getCantidad();
     }
 
+    public void agregarFoto(Foto foto) {
+        this.fotos.add(foto);
+    }
+
     public void cambiarEstado(EstadoDonacion nuevoEstado, String motivo, String usuarioResponsable) {
         if (nuevoEstado == null) {
             throw new IllegalArgumentException("El nuevo estado no puede ser nulo.");

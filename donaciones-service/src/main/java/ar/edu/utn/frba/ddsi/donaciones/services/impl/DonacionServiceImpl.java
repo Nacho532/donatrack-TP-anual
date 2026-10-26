@@ -26,6 +26,10 @@ import java.util.List;
 @Service
 public class DonacionServiceImpl implements DonacionService {
 
+    // Largos máximos de la referencia a una foto (el id lo asigna el SSR: UUID + extensión)
+    private static final int MAX_ARCHIVO_ID = 100;
+    private static final int MAX_NOMBRE_FOTO = 255;
+
     private final DonanteRepository donanteRepository;
     private final DonacionRepository donacionRepository;
     private final SegmentadorDonacionesService segmentadorService;
@@ -227,6 +231,15 @@ public class DonacionServiceImpl implements DonacionService {
             if (bien.unidad() == null) {
                 throw new BusinessException(fila + "elegí la unidad.");
             }
+            if (bien.foto() != null) {
+                String archivoId = bien.foto().archivoId();
+                if (archivoId == null || archivoId.isBlank() || archivoId.length() > MAX_ARCHIVO_ID) {
+                    throw new BusinessException(fila + "la referencia de la foto no es válida.");
+                }
+                if (bien.foto().nombre() != null && bien.foto().nombre().length() > MAX_NOMBRE_FOTO) {
+                    throw new BusinessException(fila + "el nombre de la foto es demasiado largo.");
+                }
+            }
         }
     }
 
@@ -280,6 +293,9 @@ public class DonacionServiceImpl implements DonacionService {
                                 h.getMotivo(),
                                 h.getUsuarioResponsable()
                         ))
+                        .toList(),
+                d.getFotos().stream()
+                        .map(f -> new FotoDTO(f.getArchivoId(), f.getNombre()))
                         .toList()
         );
     }

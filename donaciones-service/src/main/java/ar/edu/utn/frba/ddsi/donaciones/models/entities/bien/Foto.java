@@ -15,15 +15,19 @@ public class Foto {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /**
+     * Id del archivo en el almacenamiento de fotos (lo asigna el SSR). Se guarda una referencia y no una ruta o URL:
+     * si cambia dónde se guardan las imágenes, este dato sigue sirviendo. La columna conserva su nombre original.
+     */
     @Column(name = "ruta_archivo", nullable = false)
-    private String rutaArchivo;
+    private String archivoId;
 
     @Column(name = "nombre")
     private String nombre;
 
 
-    public Foto(String rutaArchivo, String nombre) {
-        this.rutaArchivo = rutaArchivo;
+    public Foto(String archivoId, String nombre) {
+        this.archivoId = archivoId;
         this.nombre = nombre;
     }
 

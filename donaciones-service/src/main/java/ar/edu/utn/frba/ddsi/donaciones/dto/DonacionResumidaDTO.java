@@ -15,5 +15,6 @@ public record DonacionResumidaDTO(
         Boolean esNuevo,
         EstadoDonacion estado,
         List<BienResumidoDTO> bienesAsociados, // Trazabilidad de los bienes físicos agrupados
-        List<HistorialDonacionResumidoDTO> historial
+        List<HistorialDonacionResumidoDTO> historial,
+        List<FotoDTO> fotos
 ) {}

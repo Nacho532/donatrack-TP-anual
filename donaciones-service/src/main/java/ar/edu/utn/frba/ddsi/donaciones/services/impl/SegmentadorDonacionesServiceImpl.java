@@ -4,6 +4,7 @@ import ar.edu.utn.frba.ddsi.donaciones.dto.BienInputDTO;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Bien;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Foto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.categorias.Categoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
@@ -79,6 +80,11 @@ public class SegmentadorDonacionesServiceImpl implements SegmentadorDonacionesSe
                 nuevaDonacionIndependiente.agregarBien(nuevoBien);
 
                 mapaSegmentado.put(clave, nuevaDonacionIndependiente);
+            }
+
+            // La foto del bien queda en la donación independiente a la que fue a parar ese bien
+            if (dto.foto() != null) {
+                mapaSegmentado.get(clave).agregarFoto(new Foto(dto.foto().archivoId().trim(), dto.foto().nombre()));
             }
         }
 

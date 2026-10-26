@@ -10,6 +10,7 @@ public record BienInputDTO(
         double cantidad,
         UnidadMedida unidad,
         LocalDate fechaVencimiento, // Opcional (Alimentos)
-        Boolean esNuevo             // Opcional (Mobiliario/Ropa)
+        Boolean esNuevo,            // Opcional (Mobiliario/Ropa)
+        FotoInputDTO foto           // Opcional: referencia a la foto que guardó el SSR
 ) {
 }
