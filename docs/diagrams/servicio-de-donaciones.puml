@@ -79,7 +79,7 @@ class Cantidad {
 }
 
 class Foto {
-    - rutaArchivo: String
+    - archivoId: String
     - nombre: String
 }
 
@@ -214,6 +214,7 @@ class DonacionIndependiente {
     - double volumenM3
     + getEstado() : EstadoDonacion
     + agregarBien(Bien bien) void
+    + agregarFoto(Foto foto) void
     + cambiarEstado(EstadoDonacion nuevoEstado, String motivo, String usuarioResponsable) void
 }
 
