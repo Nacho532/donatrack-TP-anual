@@ -3,6 +3,7 @@ package ar.edu.utn.frba.ddsi.logistica.controllers;
 import ar.edu.utn.frba.ddsi.logistica.dto.ActualizarUbicacionRequest;
 import ar.edu.utn.frba.ddsi.logistica.dto.CambiarEstadoCamionRequest;
 import ar.edu.utn.frba.ddsi.logistica.dto.CamionRequest;
+import ar.edu.utn.frba.ddsi.logistica.exception.CamionNoEncontradoException;
 import ar.edu.utn.frba.ddsi.logistica.exception.UbicacionInvalidaException;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.EstadoCamion;
@@ -33,11 +34,11 @@ public class CamionController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Camion> obtenerPorId(@PathVariable String id) {
+    public ResponseEntity<?> obtenerPorId(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(camionService.obtenerPorId(new ObjectId(id)));
+            return ResponseEntity.ok(camionService.obtenerPorId(idDe(id)));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
+            return noEncontrado(e);
         }
     }
 
@@ -53,7 +54,9 @@ public class CamionController {
     @PutMapping("/{id}")
     public ResponseEntity<?> actualizar(@PathVariable String id, @RequestBody CamionRequest request) {
         try {
-            return ResponseEntity.ok(camionService.actualizar(new ObjectId(id), request));
+            return ResponseEntity.ok(camionService.actualizar(idDe(id), request));
+        } catch (CamionNoEncontradoException e) {
+            return noEncontrado(e);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
@@ -62,10 +65,10 @@ public class CamionController {
     @DeleteMapping("/{id}")
     public ResponseEntity<?> eliminar(@PathVariable String id) {
         try {
-            camionService.eliminar(new ObjectId(id));
+            camionService.eliminar(idDe(id));
             return ResponseEntity.noContent().build();
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
+            return noEncontrado(e);
         } catch (IllegalStateException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
         }
@@ -94,11 +97,23 @@ public class CamionController {
             return ResponseEntity.badRequest().body("Estado inválido: " + request.estado());
         }
         try {
-            return ResponseEntity.ok(camionService.cambiarEstado(new ObjectId(id), estado));
+            return ResponseEntity.ok(camionService.cambiarEstado(idDe(id), estado));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
+            return noEncontrado(e);
         } catch (IllegalStateException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
         }
+    }
+
+    /** Un id que no tiene el formato de Mongo no puede ser de ningún camión: se trata como inexistente (404). */
+    private static ObjectId idDe(String id) {
+        if (id == null || !ObjectId.isValid(id)) {
+            throw new CamionNoEncontradoException("El camión no existe.");
+        }
+        return new ObjectId(id);
+    }
+
+    private static ResponseEntity<String> noEncontrado(IllegalArgumentException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
     }
 }

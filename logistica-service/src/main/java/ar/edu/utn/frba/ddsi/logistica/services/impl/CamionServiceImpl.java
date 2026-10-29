@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.logistica.services.impl;
 
 import ar.edu.utn.frba.ddsi.logistica.dto.CamionRequest;
+import ar.edu.utn.frba.ddsi.logistica.exception.CamionNoEncontradoException;
 import ar.edu.utn.frba.ddsi.logistica.exception.UbicacionInvalidaException;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.EstadoCamion;
@@ -37,7 +38,7 @@ public class CamionServiceImpl implements CamionService {
     @Override
     public Camion obtenerPorId(ObjectId id) { //
         return camionRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("El camión con ID " + id + " no existe."));
+                .orElseThrow(() -> new CamionNoEncontradoException("El camión no existe. Puede que lo haya eliminado otra persona."));
     }
 
     @Override
