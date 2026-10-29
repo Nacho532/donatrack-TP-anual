@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<!--
+  Información legal, privacidad y accesibilidad (P04, req. UI 1.iii). Pública y estática.
+  Describe solo lo que la plataforma hace hoy: si cambia qué datos se guardan o con quién se comparten, hay que actualizarla.
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Información legal y privacidad', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('legal')}"></header>
+
+<main id="contenido" class="flex-1 px-4 py-10 sm:px-6 lg:py-16">
+    <div class="mx-auto max-w-7xl lg:px-4">
+        <h1 class="text-3xl font-bold tracking-tight text-balance sm:text-4xl">Información legal y privacidad</h1>
+        <p class="mt-2 max-w-3xl text-muted">Cómo funciona DonaTrack, qué hacemos con tus datos y cómo podés comunicarte con nosotros. Última actualización: octubre de 2026.</p>
+
+        <div class="mt-10 grid gap-10 lg:grid-cols-[14rem_1fr]">
+            <!-- Índice: enlaces a cada sección -->
+            <nav aria-label="En esta página" class="lg:sticky lg:top-24 lg:self-start">
+                <p class="text-sm font-semibold tracking-wide text-muted uppercase">En esta página</p>
+                <ul class="mt-3 grid gap-1" role="list">
+                    <li><a class="inline-flex min-h-12 items-center font-semibold text-link underline underline-offset-4 hover:text-link-strong" href="#terminos">Términos de uso</a></li>
+                    <li><a class="inline-flex min-h-12 items-center font-semibold text-link underline underline-offset-4 hover:text-link-strong" href="#privacidad">Privacidad</a></li>
+                    <li><a class="inline-flex min-h-12 items-center font-semibold text-link underline underline-offset-4 hover:text-link-strong" href="#cookies">Cookies y almacenamiento</a></li>
+                    <li><a class="inline-flex min-h-12 items-center font-semibold text-link underline underline-offset-4 hover:text-link-strong" href="#accesibilidad">Accesibilidad</a></li>
+                    <li><a class="inline-flex min-h-12 items-center font-semibold text-link underline underline-offset-4 hover:text-link-strong" href="#contacto">Contacto</a></li>
+                </ul>
+            </nav>
+
+            <div class="grid gap-12">
+                <section id="terminos" aria-labelledby="t-terminos">
+                    <h2 id="t-terminos" class="text-2xl font-bold tracking-tight scroll-mt-24">Términos de uso</h2>
+                    <p class="mt-3 max-w-3xl leading-relaxed">DonaTrack es la plataforma de UTN Solidaria (Facultad Regional Buenos Aires) para registrar donaciones de bienes, asignarlas a entidades beneficiarias y seguir su entrega. Usarla es gratuito.</p>
+                    <ul class="mt-3 grid max-w-3xl list-disc gap-2 pl-6 leading-relaxed marker:text-muted">
+                        <li>Los datos que cargues tienen que ser reales y estar actualizados. Si representás a una organización, tenés que estar autorizado a hacerlo.</li>
+                        <li>Tu cuenta es personal: no compartas tu contraseña.</li>
+                        <li>Las donaciones se asignan a las entidades según sus necesidades y la disponibilidad. Entregar un bien no da derecho a elegir quién lo recibe.</li>
+                        <li>UTN Solidaria puede dar de baja cuentas con datos falsos o usos indebidos de la plataforma.</li>
+                    </ul>
+                </section>
+
+                <section id="privacidad" aria-labelledby="t-privacidad">
+                    <h2 id="t-privacidad" class="text-2xl font-bold tracking-tight scroll-mt-24">Privacidad</h2>
+                    <p class="mt-3 max-w-3xl leading-relaxed">Tratamos los datos personales según la Ley 25.326 de Protección de los Datos Personales. El responsable es UTN Solidaria, Facultad Regional Buenos Aires.</p>
+
+                    <h3 class="mt-6 text-lg font-bold">Qué datos guardamos</h3>
+                    <ul class="mt-3 grid max-w-3xl list-disc gap-2 pl-6 leading-relaxed marker:text-muted">
+                        <li><strong>Personas donantes:</strong> nombre y apellido, DNI, fecha de nacimiento, género, dirección y medios de contacto (email, teléfono, WhatsApp).</li>
+                        <li><strong>Organizaciones donantes y entidades beneficiarias:</strong> razón social, CUIT o datos de la entidad, dirección, teléfono, ubicación y nombre y email de sus representantes.</li>
+                        <li><strong>Cuenta:</strong> email y contraseña. La contraseña no se guarda tal cual sino transformada con un algoritmo de un solo sentido (hash): nadie puede leerla, ni siquiera el equipo de la plataforma.</li>
+                        <li><strong>Donaciones:</strong> qué se donó, cuándo, su estado y a qué entidad llegó. Las fotos de los bienes y de las entregas se guardan sin metadatos: al subirlas les quitamos, por ejemplo, la ubicación GPS donde se sacaron.</li>
+                        <li><strong>Camiones en ruta:</strong> su ubicación mientras hacen una entrega, para el seguimiento.</li>
+                    </ul>
+
+                    <h3 class="mt-6 text-lg font-bold">Para qué los usamos</h3>
+                    <ul class="mt-3 grid max-w-3xl list-disc gap-2 pl-6 leading-relaxed marker:text-muted">
+                        <li>Registrar las donaciones y asignarlas a las necesidades de las entidades.</li>
+                        <li>Planificar las rutas de entrega y avisarte por tu medio de contacto preferido cuando tu donación es asignada, sale en camino o llega.</li>
+                        <li>Mostrarte tu historial y tus logros como donante.</li>
+                    </ul>
+                    <p class="mt-3 max-w-3xl leading-relaxed">No vendemos ni cedemos tus datos. Solo los usamos con servicios que hacen falta para que la plataforma funcione: el envío de emails y mensajes, y el cálculo de rutas, que recibe las direcciones de entrega.</p>
+
+                    <h3 class="mt-6 text-lg font-bold">Qué es público</h3>
+                    <p class="mt-3 max-w-3xl leading-relaxed">Sin iniciar sesión se ven las fotos de las donaciones entregadas (con la subcategoría, la cantidad y la entidad que las recibió) y el mapa de entregas. No se muestran datos personales de las personas donantes.</p>
+
+                    <h3 class="mt-6 text-lg font-bold">Tus derechos</h3>
+                    <ul class="mt-3 grid max-w-3xl list-disc gap-2 pl-6 leading-relaxed marker:text-muted">
+                        <li><strong>Acceso:</strong> podés pedir gratis, cada seis meses, qué datos tuyos tenemos (salvo que demuestres un interés legítimo para pedirlo antes). Respondemos dentro de los 10 días corridos.</li>
+                        <li><strong>Rectificación, actualización y supresión:</strong> podés pedir que corrijamos, actualicemos o borremos tus datos. Lo hacemos dentro de los 5 días hábiles. El historial de las donaciones ya entregadas se conserva para su trazabilidad.</li>
+                        <li>Para ejercerlos, escribinos al email de <a class="font-semibold text-link underline underline-offset-4 hover:text-link-strong" href="#contacto">contacto</a> desde la dirección de tu cuenta.</li>
+                    </ul>
+                    <p class="mt-3 max-w-3xl leading-relaxed">La Agencia de Acceso a la Información Pública, como órgano de control de la Ley 25.326, atiende las denuncias y reclamos por incumplimiento de las normas sobre protección de datos personales.</p>
+                </section>
+
+                <section id="cookies" aria-labelledby="t-cookies">
+                    <h2 id="t-cookies" class="text-2xl font-bold tracking-tight scroll-mt-24">Cookies y almacenamiento</h2>
+                    <ul class="mt-3 grid max-w-3xl list-disc gap-2 pl-6 leading-relaxed marker:text-muted">
+                        <li><strong>Cookie de sesión:</strong> solo cuando iniciás sesión, para mantenerla abierta. No la puede leer JavaScript, no viaja en los envíos de formularios de otros sitios y deja de valer al cerrar sesión o al cerrar el navegador.</li>
+                        <li><strong>Preferencia de tema:</strong> si elegís el modo claro u oscuro, se guarda en tu navegador (no en nuestros servidores).</li>
+                    </ul>
+                    <p class="mt-3 max-w-3xl leading-relaxed">No usamos cookies de publicidad ni de seguimiento, ni servicios de terceros en las páginas: las tipografías y los íconos se sirven desde nuestro propio servidor.</p>
+                </section>
+
+                <section id="accesibilidad" aria-labelledby="t-accesibilidad">
+                    <h2 id="t-accesibilidad" class="text-2xl font-bold tracking-tight scroll-mt-24">Accesibilidad</h2>
+                    <p class="mt-3 max-w-3xl leading-relaxed">Queremos que cualquier persona pueda usar DonaTrack, en línea con la Ley 26.653 de Accesibilidad de la Información en las Páginas Web. Seguimos las pautas WCAG 2.1, nivel AA:</p>
+                    <ul class="mt-3 grid max-w-3xl list-disc gap-2 pl-6 leading-relaxed marker:text-muted">
+                        <li>Contraste suficiente en el modo claro y en el oscuro.</li>
+                        <li>Se puede usar solo con teclado, con el foco siempre visible y un enlace para saltar al contenido.</li>
+                        <li>Los errores de los formularios se indican con texto e ícono, no solo con color, y los lectores de pantalla los anuncian.</li>
+                        <li>Las funciones principales andan sin JavaScript y las páginas se adaptan a pantallas chicas.</li>
+                    </ul>
+                    <p class="mt-3 max-w-3xl leading-relaxed">Si encontrás una barrera de accesibilidad, contanos en qué página y qué pasó, así la corregimos.</p>
+                </section>
+
+                <section id="contacto" aria-labelledby="t-contacto">
+                    <h2 id="t-contacto" class="text-2xl font-bold tracking-tight scroll-mt-24">Contacto</h2>
+                    <p class="mt-3 max-w-3xl leading-relaxed">Para consultas, para ejercer tus derechos sobre tus datos o para avisarnos de un problema, escribinos a
+                        <a class="font-semibold text-link underline underline-offset-4 hover:text-link-strong break-all" th:href="'mailto:' + ${contactoEmail}" th:text="${contactoEmail}" href="#">contacto@donatrack.example</a>.</p>
+                    <p class="mt-3 max-w-3xl leading-relaxed">UTN Solidaria · Facultad Regional Buenos Aires, Universidad Tecnológica Nacional.</p>
+                </section>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>
