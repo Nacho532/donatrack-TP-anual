@@ -16,6 +16,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -81,8 +82,21 @@ public class LogisticaClient {
 
     /** Entregas realizadas (GET /entregas?estado=ENTREGADA), las más recientes primero; hasta {@code limite}. */
     public List<EntregaPublica> listarEntregasRealizadas(int limite) {
+        return listarEntregasRealizadas(false, null, limite);
+    }
+
+    /**
+     * Entregas realizadas, las más recientes primero. Con {@code soloConFotos} solo las que tienen fotos de recepción;
+     * con {@code desde}, solo las entregadas desde esa fecha.
+     */
+    public List<EntregaPublica> listarEntregasRealizadas(boolean soloConFotos, LocalDate desde, int limite) {
         List<EntregaPublica> entregas = llamar(() -> restClient.get()
-                .uri(u -> u.path("/entregas").queryParam("estado", "ENTREGADA").queryParam("limite", limite).build())
+                .uri(u -> {
+                    u.path("/entregas").queryParam("estado", "ENTREGADA").queryParam("limite", limite);
+                    if (soloConFotos) u.queryParam("conFotos", true);
+                    if (desde != null) u.queryParam("desde", desde);
+                    return u.build();
+                })
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<EntregaPublica>>() {}));
         if (entregas == null) {
