@@ -4,6 +4,7 @@ import ar.edu.utn.frba.ddsi.ssr.config.TokenSesionInterceptor;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.EstadoCamion;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.CamionRequest;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.CamionRespuesta;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.EntregaPublica;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.OperacionRechazadaException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
 import org.springframework.beans.factory.annotation.Value;
@@ -76,6 +77,20 @@ public class LogisticaClient {
 
     public void eliminarCamion(String id) {
         llamar(() -> restClient.delete().uri(CAMION, id).retrieve().toBodilessEntity());
+    }
+
+    /** Entregas realizadas (GET /entregas?estado=ENTREGADA), las más recientes primero; hasta {@code limite}. */
+    public List<EntregaPublica> listarEntregasRealizadas(int limite) {
+        List<EntregaPublica> entregas = llamar(() -> restClient.get()
+                .uri(u -> u.path("/entregas").queryParam("estado", "ENTREGADA").queryParam("limite", limite).build())
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<EntregaPublica>>() {}));
+        if (entregas == null) {
+            return List.of();
+        }
+        return entregas.stream()
+                .sorted(Comparator.comparing(EntregaPublica::fechaEntrega, Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
     }
 
     /** Traduce las respuestas HTTP a excepciones que entiende el controller; los mensajes de logística se muestran tal cual. */

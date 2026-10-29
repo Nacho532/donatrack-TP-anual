@@ -123,3 +123,16 @@
         }
     }
 }
+
+/* Mapa de entregas (Leaflet, static/vendor/leaflet): globo y controles con los colores del tema y la tipografía del sitio */
+.leaflet-container {
+    font: inherit;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+    background: var(--tema-surface);
+    color: var(--tema-ink);
+}
+.leaflet-container a.leaflet-popup-close-button {
+    color: var(--tema-muted);
+}

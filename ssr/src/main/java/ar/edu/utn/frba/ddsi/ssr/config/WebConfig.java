@@ -22,6 +22,6 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(rolInterceptor)
                 .addPathPatterns("/**")
-                .excludePathPatterns("/css/**", "/js/**", "/fonts/**", "/img/**", "/fotos/**", "/error");
+                .excludePathPatterns("/css/**", "/js/**", "/fonts/**", "/img/**", "/vendor/**", "/fotos/**", "/error");
     }
 }
