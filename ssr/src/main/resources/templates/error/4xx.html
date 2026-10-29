@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<!-- Resto de los errores 4xx (por ejemplo, 400 o 405). ${status} lo agrega Spring Boot. -->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('No pudimos procesar el pedido', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('')}"></header>
+
+<main th:replace="~{layout/error :: tarjeta(${status}, 'No pudimos procesar el pedido',
+        'Algo del pedido no es válido. Volvé a la página anterior e intentá de nuevo.',
+        ~{layout/iconos :: error('size-7')})}"></main>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

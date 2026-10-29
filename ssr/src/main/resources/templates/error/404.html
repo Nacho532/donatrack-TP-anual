@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<!-- Spring Boot la muestra sola cuando no hay nada en la ruta pedida. -->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Página no encontrada', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('')}"></header>
+
+<main th:replace="~{layout/error :: tarjeta('404', 'No encontramos esta página',
+        'Puede que el enlace esté mal escrito o que la página ya no exista.',
+        ~{layout/iconos :: search('size-7')})}"></main>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

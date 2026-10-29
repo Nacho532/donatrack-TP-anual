@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<!-- Errores 5xx (500, servicio caído sin manejar). No se muestran detalles técnicos: quedan en el log del servidor. -->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Algo salió mal', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('')}"></header>
+
+<main th:replace="~{layout/error :: tarjeta(${status}, 'Algo salió mal',
+        'Tuvimos un problema para mostrar esta página. Probá de nuevo en unos minutos.',
+        ~{layout/iconos :: error('size-7')})}"></main>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>
