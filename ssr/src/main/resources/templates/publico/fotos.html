@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Galería pública de fotos de donaciones entregadas (P02, req. UI 1.i). Una tarjeta por foto de recepción,
-  con la subcategoría, la cantidad, la entidad y la fecha. Filtro y paginación por GET (sin JavaScript).
+  con la subcategoría, la cantidad, la entidad y la fecha. Paginación fija por GET (sin JavaScript).
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout/head :: head('Fotos de entregas', ~{})}"></head>
@@ -13,22 +13,6 @@
         <h1 class="text-3xl font-bold tracking-tight text-balance sm:text-4xl">Fotos de donaciones entregadas</h1>
         <p class="mt-2 max-w-3xl text-muted">Las entidades sacan estas fotos cuando reciben una donación. Así se ve a dónde llega lo que se dona.</p>
 
-        <!-- Filtro: la URL guarda la fecha y el tamaño de página -->
-        <form class="mt-8 flex flex-col gap-4 rounded-ui border border-line bg-surface p-5 sm:flex-row sm:items-end" th:action="@{/fotos}" method="get">
-            <div class="grid gap-2">
-                <label class="text-sm font-semibold" for="desde">Entregadas desde</label>
-                <input class="min-h-12 rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink hover:border-ink focus:border-brand focus:outline-none" id="desde" name="desde" type="date" th:value="${desde}">
-            </div>
-            <div class="grid gap-2">
-                <label class="text-sm font-semibold" for="porPagina">Fotos por página</label>
-                <select class="min-h-12 cursor-pointer rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink hover:border-ink focus:border-brand focus:outline-none" id="porPagina" name="porPagina">
-                    <option th:each="t : ${tamanios}" th:value="${t}" th:text="${t}" th:selected="${t == porPagina}">24</option>
-                </select>
-            </div>
-            <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-6 font-semibold text-on-brand hover:bg-brand-strong" type="submit">Ver fotos</button>
-            <a class="inline-flex min-h-12 items-center font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:if="${desde}" th:href="@{/fotos(porPagina=${porPagina})}" href="#">Quitar la fecha</a>
-        </form>
-
         <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
             <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
             <p th:text="${error}">No pudimos cargar las fotos.</p>
@@ -36,8 +20,7 @@
 
         <section class="mt-8" aria-labelledby="titulo-galeria" th:unless="${error}">
             <h2 id="titulo-galeria" class="sr-only">Galería</h2>
-            <p class="rounded-ui border border-line bg-surface p-6 text-muted" th:if="${total == 0}"
-               th:text="${desde} ? 'No hay fotos de entregas desde esa fecha.' : 'Todavía no hay fotos de entregas.'">Todavía no hay fotos de entregas.</p>
+            <p class="rounded-ui border border-line bg-surface p-6 text-muted" th:if="${total == 0}">Todavía no hay fotos de entregas.</p>
 
             <th:block th:unless="${total == 0}">
                 <p class="text-sm text-muted" th:text="${total} + (${total == 1} ? ' foto' : ' fotos') + (${paginas > 1} ? ' · página ' + ${pagina} + ' de ' + ${paginas} : '')">36 fotos · página 1 de 2</p>
@@ -60,13 +43,13 @@
                     </li>
                 </ul>
 
-                <!-- Paginación: enlaces que conservan el filtro -->
+                <!-- Paginación fija (24 por página) -->
                 <nav class="mt-8 flex items-center justify-between gap-4" aria-label="Páginas" th:if="${paginas > 1}">
-                    <a class="inline-flex min-h-12 items-center justify-center gap-1 rounded-ui border border-line bg-surface px-4 font-semibold hover:bg-ink/5" th:if="${pagina > 1}" th:href="@{/fotos(desde=${desde}, porPagina=${porPagina}, pagina=${pagina - 1})}" href="#">
+                    <a class="inline-flex min-h-12 items-center justify-center gap-1 rounded-ui border border-line bg-surface px-4 font-semibold hover:bg-ink/5" th:if="${pagina > 1}" th:href="@{/fotos(pagina=${pagina - 1})}" href="#">
                         <svg th:replace="~{layout/iconos :: arrow_back('size-5')}"></svg>Anterior</a>
                     <span th:unless="${pagina > 1}"></span>
                     <span class="text-sm text-muted" th:text="'Página ' + ${pagina} + ' de ' + ${paginas}">Página 1 de 2</span>
-                    <a class="inline-flex min-h-12 items-center justify-center gap-1 rounded-ui border border-line bg-surface px-4 font-semibold hover:bg-ink/5" th:if="${pagina < paginas}" th:href="@{/fotos(desde=${desde}, porPagina=${porPagina}, pagina=${pagina + 1})}" href="#">
+                    <a class="inline-flex min-h-12 items-center justify-center gap-1 rounded-ui border border-line bg-surface px-4 font-semibold hover:bg-ink/5" th:if="${pagina < paginas}" th:href="@{/fotos(pagina=${pagina + 1})}" href="#">
                         Siguiente<svg th:replace="~{layout/iconos :: arrow_forward('size-5')}"></svg></a>
                     <span th:unless="${pagina < paginas}"></span>
                 </nav>
