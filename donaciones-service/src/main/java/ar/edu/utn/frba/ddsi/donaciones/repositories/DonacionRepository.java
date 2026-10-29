@@ -33,4 +33,7 @@ public interface DonacionRepository extends JpaRepository<DonacionIndependiente,
     }
 
     List<DonacionIndependiente> findByEstadoIn(Collection<EstadoDonacion> estados);
+
+    /** True si alguna donación quedó asignada a una necesidad de la entidad (impide darla de baja). */
+    boolean existsByNecesidadConfirmada_Entidad_Id(Long entidadId);
 }

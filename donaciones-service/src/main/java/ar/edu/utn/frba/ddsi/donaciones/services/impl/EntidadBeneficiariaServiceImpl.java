@@ -2,11 +2,13 @@ package ar.edu.utn.frba.ddsi.donaciones.services.impl;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosEntidadBeneficiaria;
 import ar.edu.utn.frba.ddsi.donaciones.dto.EntidadBeneficiariaResponse;
+import ar.edu.utn.frba.ddsi.donaciones.dto.EntidadEliminadaResponse;
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAlta;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
 import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroEntidadBeneficiaria;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.EntidadBeneficiariaRepository;
 import ar.edu.utn.frba.ddsi.donaciones.services.EntidadBeneficiariaService;
 import org.springframework.stereotype.Service;
@@ -18,11 +20,14 @@ import java.util.List;
 public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaService {
 
     private final EntidadBeneficiariaRepository repository;
+    private final DonacionRepository donacionRepository;
     private final List<ObservadorRegistroEntidadBeneficiaria> observadoresRegistro;
 
     public EntidadBeneficiariaServiceImpl(EntidadBeneficiariaRepository repository,
+                                           DonacionRepository donacionRepository,
                                            List<ObservadorRegistroEntidadBeneficiaria> observadoresRegistro) {
         this.repository = repository;
+        this.donacionRepository = donacionRepository;
         this.observadoresRegistro = observadoresRegistro;
     }
 
@@ -73,6 +78,12 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
     public EntidadBeneficiariaResponse update(Long id, DatosRecibidosEntidadBeneficiaria datos) {
         EntidadBeneficiaria existente = getEntidadOrThrow(id);
         validarDatos(datos);
+        // Misma regla que el alta: la razón social no se repite (puede conservar la suya)
+        repository.findByRazonSocial(datos.razonSocial())
+                .filter(otra -> !otra.getId().equals(id))
+                .ifPresent(otra -> {
+                    throw new BusinessException("Ya existe otra entidad beneficiaria con la razón social: " + datos.razonSocial());
+                });
         // Se actualiza la entidad gestionada por JPA en lugar de reemplazarla por una copia
         existente.setRazonSocial(datos.razonSocial());
         existente.setDireccion(datos.direccion());
@@ -88,9 +99,15 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
     }
 
     @Override
-    public void deleteById(Long id) {
+    public EntidadEliminadaResponse deleteById(Long id) {
         EntidadBeneficiaria entidad = getEntidadOrThrow(id);
+        // Sus necesidades se borran con ella; si alguna ya recibió una donación asignada, se conserva el historial
+        if (donacionRepository.existsByNecesidadConfirmada_Entidad_Id(id)) {
+            throw new IllegalStateException("La entidad \"" + entidad.getRazonSocial()
+                    + "\" tiene donaciones asignadas y no puede darse de baja: se conserva su historial.");
+        }
         repository.delete(entidad);
+        return new EntidadEliminadaResponse(entidad.getId(), entidad.getUsuarioId());
     }
 
     private EntidadBeneficiaria getEntidadOrThrow(Long id) {
@@ -117,7 +134,10 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
                 entidad.getRazonSocial(),
                 entidad.getDireccion(),
                 entidad.getTelefono(),
-                entidad.getRepresentantes()
+                entidad.getRepresentantes(),
+                entidad.getLatitud(),
+                entidad.getLongitud(),
+                entidad.getUsuarioId() != null
         );
     }
 }

@@ -9,6 +9,9 @@ public record EntidadBeneficiariaResponse(
         String razonSocial,
         String direccion,
         String telefono,
-        List<Representante> representantes
+        List<Representante> representantes,
+        Double latitud,      // null si todavía no tiene ubicación cargada
+        Double longitud,
+        boolean tieneCuenta  // true si tiene usuario en authentication-service
 ) {
 }

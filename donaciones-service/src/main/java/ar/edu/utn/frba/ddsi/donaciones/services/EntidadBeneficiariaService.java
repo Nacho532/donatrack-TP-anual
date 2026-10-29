@@ -2,6 +2,7 @@ package ar.edu.utn.frba.ddsi.donaciones.services;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosEntidadBeneficiaria;
 import ar.edu.utn.frba.ddsi.donaciones.dto.EntidadBeneficiariaResponse;
+import ar.edu.utn.frba.ddsi.donaciones.dto.EntidadEliminadaResponse;
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAlta;
 
 import java.util.List;
@@ -17,5 +18,6 @@ public interface EntidadBeneficiariaService {
 
     EntidadBeneficiariaResponse update(Long id, DatosRecibidosEntidadBeneficiaria datos);
 
-    void deleteById(Long id);
+    /** Da de baja la entidad (y sus necesidades). 409 si tiene donaciones asignadas. */
+    EntidadEliminadaResponse deleteById(Long id);
 }

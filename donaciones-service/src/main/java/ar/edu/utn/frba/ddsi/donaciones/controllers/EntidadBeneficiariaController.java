@@ -43,9 +43,16 @@ public class EntidadBeneficiariaController {
         return service.update(id, datos);
     }
 
+    /**
+     * Baja de la entidad (solo ADMIN). 200 con el id de su cuenta, para quitarle también el acceso;
+     * 409 si tiene donaciones asignadas; 404 si no existe.
+     */
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
-        service.deleteById(id);
+    public ResponseEntity<?> delete(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(service.deleteById(id));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        }
     }
 }

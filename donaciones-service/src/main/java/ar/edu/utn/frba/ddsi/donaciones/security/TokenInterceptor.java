@@ -48,6 +48,9 @@ public class TokenInterceptor implements HandlerInterceptor {
             new Regla("GET", "/donaciones-service/donantes/buscar", SOLO_ADMIN),
             // Registro de una donación recibida en el depósito: la carga la persona administradora
             new Regla("POST", "/donaciones-service/donaciones", SOLO_ADMIN),
+            // Gestión de entidades beneficiarias (editar, ubicar, dar de baja). El alta es el registro público.
+            new Regla("PUT", "/donaciones-service/entidades-beneficiarias/*", SOLO_ADMIN),
+            new Regla("DELETE", "/donaciones-service/entidades-beneficiarias/*", SOLO_ADMIN),
             // Categorías y subcategorías: solo la persona administradora las crea, edita o elimina
             new Regla("POST", "/donaciones-service/categorias/**", SOLO_ADMIN),
             new Regla("PUT", "/donaciones-service/categorias/**", SOLO_ADMIN),
