@@ -72,7 +72,10 @@ public class AuthClient {
         }
     }
 
-    /** DELETE /auth/usuarios/{id}: compensación cuando donaciones rechaza el perfil. Endpoint interno. */
+    /**
+     * DELETE /auth/usuarios/{id}: compensación cuando donaciones rechaza el perfil, y baja de una entidad.
+     * Endpoint interno. Si la cuenta ya no existe (404) no hay nada que hacer.
+     */
     public void eliminarUsuario(UUID id) {
         try {
             restClient.delete()
@@ -80,6 +83,8 @@ public class AuthClient {
                     .header(HEADER_CLAVE_INTERNA, claveInterna)
                     .retrieve()
                     .toBodilessEntity();
+        } catch (HttpClientErrorException.NotFound e) {
+            // Ya estaba borrada
         } catch (RestClientException e) {
             throw new ServicioNoDisponibleException("autenticación", e);
         }

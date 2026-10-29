@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<!--
+  Ver y editar una entidad beneficiaria (P34): datos, representantes (filas manejadas por el servidor, sin JS),
+  ubicación, necesidades (solo consulta) y baja con confirmación.
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Editar entidad', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('admin')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-admin :: menu('entidades')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <div class="max-w-4xl">
+            <a class="inline-flex min-h-12 items-center gap-1 rounded-ui font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/admin/entidades}" href="#">
+                <svg th:replace="~{layout/iconos :: arrow_back('size-4')}"></svg>Volver a entidades</a>
+            <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl" th:text="${entidad} ? ${entidad.razonSocial} : 'Editar entidad'">Comedor Los Pibes</h1>
+            <p class="mt-2 text-muted" th:if="${entidad}">
+                <span th:text="${entidad.tieneCuenta} ? 'Tiene cuenta para ingresar.' : 'No tiene cuenta para ingresar.'">Tiene cuenta para ingresar.</span>
+                <span th:unless="${entidad.tieneUbicacion()}"> Sin ubicación: no aparece en el mapa.</span></p>
+
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status" th:if="${exito}">
+            <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
+            <p class="font-semibold" th:text="${exito}">Datos actualizados.</p>
+        </div>
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+            <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+            <div>
+                <p class="font-semibold text-danger">No se pudo completar la acción</p>
+                <p th:text="${error}">La entidad tiene donaciones asignadas.</p>
+            </div>
+        </div>
+
+            <form class="mt-6 grid gap-6" th:action="@{/admin/entidades/{id}(id=${entidadId})}" th:object="${form}" method="post" autocomplete="off" novalidate>
+                <fieldset class="rounded-ui border border-line bg-surface p-5 sm:p-8">
+                    <legend class="float-left w-full text-xl font-bold tracking-tight">Datos de la entidad</legend>
+                    <div class="clear-left grid gap-6 pt-6 sm:grid-cols-2">
+                        <div class="sm:col-span-2" th:insert="~{layout/campos :: texto('razonSocial', 'Razón social', 'text', null)}"></div>
+                        <div th:replace="~{layout/campos :: texto('direccion', 'Dirección', 'text', 'Calle, número y localidad.')}"></div>
+                        <div th:replace="~{layout/campos :: texto('telefono', 'Teléfono', 'tel', null)}"></div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="rounded-ui border border-line bg-surface p-5 sm:p-8">
+                    <legend class="float-left w-full text-xl font-bold tracking-tight">Representantes</legend>
+                    <p class="clear-left pt-2 text-muted">A sus emails llegan los avisos de la entidad. Para quitar uno, vaciá su fila.</p>
+                    <p class="mt-2" th:replace="~{layout/campos :: error('representantes')}"></p>
+                    <div class="mt-4 grid gap-4">
+                        <div class="grid gap-4 rounded-ui border border-line p-4 sm:grid-cols-2" th:each="r, st : *{representantes}">
+                            <div class="grid content-start gap-2" th:with="ruta=${'representantes[' + st.index + '].nombre'}">
+                                <label class="text-sm font-semibold" th:for="${'representantes' + st.index + '.nombre'}">Nombre y apellido</label>
+                                <input class="min-h-12 w-full rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink outline-none placeholder:text-muted hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 aria-[invalid=true]:focus:ring-danger/25" type="text" maxlength="255" th:field="*{representantes[__${st.index}__].nombre}"
+                                       th:attr="aria-invalid=${#fields.hasErrors(ruta)} ? 'true' : null, aria-describedby=${#fields.hasErrors(ruta)} ? ${ruta + '-error'} : null">
+                                <p th:replace="~{layout/campos :: error(${ruta})}"></p>
+                            </div>
+                            <div class="grid content-start gap-2" th:with="ruta=${'representantes[' + st.index + '].correoElectronico'}">
+                                <label class="text-sm font-semibold" th:for="${'representantes' + st.index + '.correoElectronico'}">Email</label>
+                                <input class="min-h-12 w-full rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink outline-none placeholder:text-muted hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 focus-visible:outline-none aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 aria-[invalid=true]:focus:ring-danger/25" type="email" maxlength="255" inputmode="email" th:field="*{representantes[__${st.index}__].correoElectronico}"
+                                       th:attr="aria-invalid=${#fields.hasErrors(ruta)} ? 'true' : null, aria-describedby=${#fields.hasErrors(ruta)} ? ${ruta + '-error'} : null">
+                                <p th:replace="~{layout/campos :: error(${ruta})}"></p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Enter en un campo envía el primer botón: agrega una fila, no guarda por accidente -->
+                    <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-ink px-4 font-semibold text-ink hover:bg-ink hover:text-surface mt-4" type="submit" name="accion" value="agregar" th:disabled="${!form.puedeAgregarFila()}">
+                        <svg th:replace="~{layout/iconos :: add('size-5')}"></svg>Agregar otro representante</button>
+                </fieldset>
+
+                <fieldset class="rounded-ui border border-line bg-surface p-5 sm:p-8">
+                    <legend class="float-left w-full text-xl font-bold tracking-tight">Ubicación</legend>
+                    <p class="clear-left pt-2 text-muted">Se usa para mostrarla en el mapa y para las rutas de entrega. Para obtenerla, buscá la dirección en un mapa (por ejemplo, OpenStreetMap), hacé clic derecho sobre el lugar y copiá las coordenadas.</p>
+                    <div class="grid gap-6 pt-6 sm:grid-cols-2">
+                        <div th:replace="~{layout/campos :: texto('latitud', 'Latitud', 'text', 'Por ejemplo: -34.6037')}"></div>
+                        <div th:replace="~{layout/campos :: texto('longitud', 'Longitud', 'text', 'Por ejemplo: -58.3816')}"></div>
+                        <p class="sm:col-span-2" th:replace="~{layout/campos :: error('ubicacionCompleta')}"></p>
+                    </div>
+                </fieldset>
+
+                <div class="flex flex-col-reverse items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <a class="inline-flex min-h-12 items-center gap-1 rounded-ui font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/admin/entidades}" href="#">Cancelar</a>
+                    <button class="flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-8 text-base font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px" type="submit" name="accion" value="guardar">
+                        <svg th:replace="~{layout/iconos :: check_circle('size-5')}"></svg>Guardar cambios</button>
+                </div>
+            </form>
+
+            <!-- Necesidades: solo consulta (las carga la entidad) -->
+            <section class="mt-10" aria-labelledby="titulo-necesidades">
+                <h2 id="titulo-necesidades" class="text-xl font-bold tracking-tight">Necesidades</h2>
+                <p class="mt-1 text-muted" th:if="${necesidades.isEmpty()}">La entidad todavía no cargó necesidades.</p>
+                <div class="mt-4 overflow-x-auto rounded-ui border border-line bg-surface" th:unless="${necesidades.isEmpty()}">
+                    <table class="w-full min-w-[40rem] text-left">
+                        <thead class="border-b border-line text-sm text-muted">
+                        <tr>
+                            <th class="px-5 py-3 font-semibold" scope="col">Necesidad</th>
+                            <th class="px-5 py-3 font-semibold" scope="col">Subcategoría</th>
+                            <th class="px-5 py-3 font-semibold" scope="col">Recibido</th>
+                            <th class="px-5 py-3 font-semibold" scope="col">Tipo</th>
+                            <th class="px-5 py-3 font-semibold" scope="col">Estado</th>
+                        </tr>
+                        </thead>
+                        <tbody class="divide-y divide-line">
+                        <tr th:each="n : ${necesidades}">
+                            <td class="px-5 py-3" th:text="${n.descripcion}">Leche para el desayuno</td>
+                            <td class="px-5 py-3" th:text="${n.subcategoriaNombre}">Lácteos</td>
+                            <td class="px-5 py-3 tabular-nums" th:text="${n.avanceTexto()}">3 de 10 unidades</td>
+                            <td class="px-5 py-3" th:text="${n.tipo == 'RECURRENTE'} ? 'Recurrente' : 'Puntual'">Puntual</td>
+                            <td class="px-5 py-3" th:text="${n.estado}">ABIERTA</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Baja -->
+            <section class="mt-10 rounded-ui border border-danger/40 bg-surface p-5 sm:p-6" aria-labelledby="titulo-baja" th:if="${entidad}">
+                <h2 id="titulo-baja" class="text-xl font-bold tracking-tight">Dar de baja</h2>
+                <p class="mt-1 text-muted">Se borran la entidad, sus necesidades y su acceso. No se puede si ya tiene donaciones asignadas (se conserva el historial).</p>
+                <details class="group mt-4">
+                    <summary class="list-none [&::-webkit-details-marker]:hidden inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-danger px-4 font-semibold text-danger hover:bg-danger/10">
+                        <svg th:replace="~{layout/iconos :: delete('size-5')}"></svg>Dar de baja
+                    </summary>
+                    <form class="mt-3 grid max-w-sm gap-3 rounded-ui border border-danger bg-danger/5 p-4"
+                          th:action="@{/admin/entidades/{id}/baja(id=${entidadId})}" method="post">
+                        <input type="hidden" name="razonSocial" th:value="${entidad.razonSocial}">
+                        <p class="text-sm">¿Dar de baja a <strong th:text="${entidad.razonSocial}">Comedor Los Pibes</strong>? No se puede deshacer.</p>
+                        <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-danger px-4 font-semibold text-danger hover:bg-danger/10" type="submit">Sí, dar de baja</button>
+                    </form>
+                </details>
+            </section>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!-- Gestión de entidades beneficiarias (P34). Modelo: entidades, q, sinUbicacion, total, totalSinUbicacion. -->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Entidades beneficiarias', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('admin')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-admin :: menu('entidades')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Entidades beneficiarias</h1>
+        <p class="mt-2 max-w-3xl text-muted">Las organizaciones que reciben donaciones. Cada una se registra sola; acá podés corregir sus datos, cargar su ubicación para el mapa y las rutas, o darla de baja.</p>
+
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status" th:if="${exito}">
+            <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
+            <p class="font-semibold" th:text="${exito}">Datos actualizados.</p>
+        </div>
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+            <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+            <div>
+                <p class="font-semibold text-danger">No se pudo completar la acción</p>
+                <p th:text="${error}">La entidad tiene donaciones asignadas.</p>
+            </div>
+        </div>
+
+        <div class="mt-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <!-- Filtro: la URL guarda la búsqueda -->
+            <nav aria-label="Filtrar entidades" th:if="${total != null}">
+                <ul class="flex flex-wrap gap-2" role="list">
+                    <li><a class="inline-flex min-h-12 items-center gap-2 rounded-ui border border-line bg-surface px-4 font-semibold hover:bg-ink/5 aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface" th:href="@{/admin/entidades(q=${q})}" href="#" th:attr="aria-current=${!sinUbicacion} ? 'page' : null">
+                        Todas <span class="tabular-nums opacity-80" th:text="${total}">12</span></a></li>
+                    <li><a class="inline-flex min-h-12 items-center gap-2 rounded-ui border border-line bg-surface px-4 font-semibold hover:bg-ink/5 aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface" th:href="@{/admin/entidades(q=${q}, sinUbicacion=true)}" href="#" th:attr="aria-current=${sinUbicacion} ? 'page' : null">
+                        Sin ubicación <span class="tabular-nums opacity-80" th:text="${totalSinUbicacion}">3</span></a></li>
+                </ul>
+            </nav>
+            <form class="flex w-full flex-col gap-2 sm:flex-row lg:max-w-md" th:action="@{/admin/entidades}" method="get" role="search">
+                <input type="hidden" name="sinUbicacion" th:value="${sinUbicacion}">
+                <label class="sr-only" for="q">Buscar por razón social o dirección</label>
+                <input class="min-h-12 w-full rounded-ui border border-line bg-surface px-4 text-base focus:border-link focus:outline-none" id="q" name="q" type="search"
+                       th:value="${q}" placeholder="Razón social o dirección" autocomplete="off">
+                <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-ink px-4 font-semibold text-ink hover:bg-ink hover:text-surface shrink-0" type="submit"><svg th:replace="~{layout/iconos :: search('size-5')}"></svg>Buscar</button>
+            </form>
+        </div>
+
+        <section class="mt-6" aria-labelledby="titulo-listado">
+            <h2 id="titulo-listado" class="sr-only">Listado de entidades</h2>
+            <div class="rounded-ui border border-line bg-surface p-6 text-muted" th:if="${entidades.isEmpty()} and ${error == null}">
+                <p th:text="${total == 0} ? 'Todavía no se registró ninguna entidad.' : 'No hay entidades que coincidan con la búsqueda.'">No hay entidades.</p>
+            </div>
+
+            <div class="overflow-x-auto rounded-ui border border-line bg-surface" th:unless="${entidades.isEmpty()}">
+                <table class="w-full min-w-[52rem] text-left">
+                    <thead class="border-b border-line text-sm text-muted">
+                    <tr>
+                        <th class="px-5 py-3 font-semibold" scope="col">Razón social</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Dirección</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Teléfono</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Representantes</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Ubicación</th>
+                        <th class="px-5 py-3 font-semibold" scope="col"><span class="sr-only">Acciones</span></th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                    <tr class="align-top" th:each="e : ${entidades}">
+                        <td class="px-5 py-4 font-semibold" th:text="${e.razonSocial}">Comedor Los Pibes</td>
+                        <td class="px-5 py-4" th:text="${e.direccion}">Av. Siempreviva 742, Lanús</td>
+                        <td class="px-5 py-4 whitespace-nowrap tabular-nums" th:text="${e.telefono} ?: '—'">11 4567-8901</td>
+                        <td class="px-5 py-4 text-sm">
+                            <span class="block" th:each="r : ${e.representantesOVacio()}"><span th:text="${r.nombre}">Ana Pérez</span>
+                                <span class="block break-all text-muted" th:text="${r.correoElectronico}">ana@ejemplo.org</span></span>
+                            <span class="text-muted" th:if="${e.representantesOVacio().isEmpty()}">—</span>
+                        </td>
+                        <td class="px-5 py-4">
+                            <span class="inline-flex rounded-ui bg-link/10 px-2 py-1 text-sm font-semibold whitespace-nowrap text-link" th:if="${e.tieneUbicacion()}">Cargada</span>
+                            <span class="inline-flex rounded-ui bg-danger/10 px-2 py-1 text-sm font-semibold whitespace-nowrap text-danger" th:unless="${e.tieneUbicacion()}">Falta</span>
+                        </td>
+                        <td class="px-5 py-4 text-right">
+                            <a class="inline-flex min-h-12 items-center gap-1 rounded-ui font-semibold text-link underline underline-offset-4 hover:text-link-strong whitespace-nowrap" th:href="@{/admin/entidades/{id}(id=${e.id})}" href="#">
+                                <svg th:replace="~{layout/iconos :: edit('size-4')}"></svg>Ver y editar</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>
