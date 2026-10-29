@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<!-- Gestión de camiones (P29). Modelo: camiones, filtro, estados, cantidades, total; avisos exito / error. -->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Camiones', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('admin')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-admin :: menu('camiones')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Camiones</h1>
+                <p class="mt-2 max-w-3xl text-muted">La flota con la que se planifican las rutas de entrega. Un camión fuera de servicio no se usa para rutas nuevas.</p>
+            </div>
+            <a class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-5 font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px shrink-0" th:href="@{/admin/camiones/nuevo}" href="#">
+                <svg th:replace="~{layout/iconos :: add('size-5')}"></svg>Agregar camión</a>
+        </div>
+
+        <!-- Avisos (llegan por flash después de cada acción) -->
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status" th:if="${exito}">
+            <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
+            <p class="font-semibold" th:text="${exito}">Camión agregado.</p>
+        </div>
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+            <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+            <div>
+                <p class="font-semibold text-danger">No se pudo completar la acción</p>
+                <p th:text="${error}">El camión tiene rutas asociadas y no puede eliminarse.</p>
+            </div>
+        </div>
+
+        <!-- Filtro por estado: enlaces, la URL guarda el filtro -->
+        <nav class="mt-8" aria-label="Filtrar por estado" th:if="${total != null}">
+            <ul class="flex flex-wrap gap-2" role="list">
+                <li><a class="inline-flex min-h-12 items-center gap-2 rounded-ui border border-line bg-surface px-4 font-semibold hover:bg-ink/5 aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface"
+                       th:href="@{/admin/camiones}" href="#" th:attr="aria-current=${filtro == null} ? 'page' : null">
+                    Todos <span class="tabular-nums opacity-80" th:text="${total}">6</span></a></li>
+                <li th:each="e : ${estados}"><a class="inline-flex min-h-12 items-center gap-2 rounded-ui border border-line bg-surface px-4 font-semibold hover:bg-ink/5 aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface"
+                       th:href="@{/admin/camiones(estado=${e.name()})}" href="#" th:attr="aria-current=${filtro == e} ? 'page' : null">
+                    <span th:text="${e.etiqueta}">Disponible</span> <span class="tabular-nums opacity-80" th:text="${cantidades.get(e)}">4</span></a></li>
+            </ul>
+        </nav>
+
+        <section class="mt-6" aria-labelledby="titulo-listado">
+            <h2 id="titulo-listado" class="sr-only">Listado de camiones</h2>
+
+            <div class="rounded-ui border border-line bg-surface p-6 text-muted" th:if="${camiones.isEmpty()} and ${error == null}">
+                <p th:text="${filtro == null} ? 'Todavía no hay camiones. Agregá el primero.' : 'No hay camiones en este estado.'">Todavía no hay camiones.</p>
+            </div>
+
+            <div class="overflow-x-auto rounded-ui border border-line bg-surface" th:unless="${camiones.isEmpty()}">
+                <table class="w-full min-w-[58rem] text-left">
+                    <thead class="border-b border-line text-sm text-muted">
+                    <tr>
+                        <th class="px-5 py-3 font-semibold" scope="col">Patente</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Volumen</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Altura</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Carga</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Estado</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Última ubicación</th>
+                        <th class="px-5 py-3 font-semibold" scope="col"><span class="sr-only">Acciones</span></th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                    <tr class="align-top" th:each="c : ${camiones}">
+                        <td class="px-5 py-4 font-bold tracking-wide tabular-nums" th:text="${c.patente}">AB123CD</td>
+                        <td class="px-5 py-4 tabular-nums" th:text="${c.volumenTexto()}">30 m³</td>
+                        <td class="px-5 py-4 tabular-nums" th:text="${c.alturaTexto()}">3,8 m</td>
+                        <td class="px-5 py-4 tabular-nums" th:text="${c.cargaTexto()}">12.000 kg</td>
+                        <td class="px-5 py-4">
+                            <span class="inline-flex rounded-ui px-2 py-1 text-sm font-semibold whitespace-nowrap"
+                                  th:classappend="${c.estado?.name() == 'DISPONIBLE'} ? 'bg-link/10 text-link' : (${c.enRuta()} ? 'bg-accent text-on-accent' : 'bg-danger/10 text-danger')"
+                                  th:text="${c.estado?.etiqueta}">Disponible</span>
+                        </td>
+                        <td class="px-5 py-4 text-sm">
+                            <th:block th:if="${c.ubicacionActual != null}">
+                                <span class="block tabular-nums" th:text="${#numbers.formatDecimal(c.ubicacionActual.latitud, 1, 5)} + ', ' + ${#numbers.formatDecimal(c.ubicacionActual.longitud, 1, 5)}">-34.60370, -58.38160</span>
+                                <span class="block text-muted" th:if="${c.ubicacionActual.fechaHora != null}"
+                                      th:text="${#temporals.format(c.ubicacionActual.fechaHora, 'dd/MM HH:mm')} + ' · ' + ${#numbers.formatDecimal(c.ubicacionActual.velocidad, 1, 0)} + ' km/h'">29/10 16:02 · 45 km/h</span>
+                            </th:block>
+                            <span class="text-muted" th:if="${c.ubicacionActual == null}">Sin datos</span>
+                        </td>
+                        <td class="px-5 py-4">
+                            <div class="flex flex-wrap items-start justify-end gap-2">
+                                <a class="inline-flex min-h-12 items-center gap-1 rounded-ui font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/admin/camiones/{id}/editar(id=${c.id})}" href="#">
+                                    <svg th:replace="~{layout/iconos :: edit('size-4')}"></svg>Editar</a>
+
+                                <!-- El estado "En ruta" lo maneja el sistema: no se ofrece cambiarlo ni eliminar -->
+                                <form th:unless="${c.enRuta()}" th:action="@{/admin/camiones/{id}/estado(id=${c.id})}" method="post">
+                                    <input type="hidden" name="volverA" th:value="${filtro?.name()}">
+                                    <input type="hidden" name="estado" th:value="${c.estado?.name() == 'FUERA_DE_SERVICIO'} ? 'DISPONIBLE' : 'FUERA_DE_SERVICIO'">
+                                    <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-ink px-4 font-semibold text-ink hover:bg-ink hover:text-surface whitespace-nowrap" type="submit"
+                                            th:text="${c.estado?.name() == 'FUERA_DE_SERVICIO'} ? 'Reactivar' : 'Poner fuera de servicio'">Poner fuera de servicio</button>
+                                </form>
+
+                                <details class="group" th:unless="${c.enRuta()}">
+                                    <summary class="list-none [&::-webkit-details-marker]:hidden inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-danger px-4 font-semibold text-danger hover:bg-danger/10">
+                                        <svg th:replace="~{layout/iconos :: delete('size-5')}"></svg>Eliminar
+                                    </summary>
+                                    <form class="mt-3 grid max-w-xs gap-3 rounded-ui border border-danger bg-danger/5 p-4 text-left"
+                                          th:action="@{/admin/camiones/{id}/eliminar(id=${c.id})}" method="post">
+                                        <input type="hidden" name="patente" th:value="${c.patente}">
+                                        <input type="hidden" name="volverA" th:value="${filtro?.name()}">
+                                        <p class="text-sm">¿Eliminar el camión <strong th:text="${c.patente}">AB123CD</strong>? Solo se puede si nunca tuvo rutas; si no, ponelo fuera de servicio.</p>
+                                        <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-danger px-4 font-semibold text-danger hover:bg-danger/10" type="submit">Sí, eliminar</button>
+                                    </form>
+                                </details>
+                                <span class="inline-flex min-h-12 items-center text-sm text-muted" th:if="${c.enRuta()}">En ruta: lo maneja el sistema</span>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>
