@@ -21,6 +21,10 @@ import org.springframework.context.annotation.Configuration;
  *                   ├─ logistica.entrega.exitosa ─► q.logistica.entrega-exitosa ├─► LogisticaEventListener
  *                   └─ logistica.entrega.fallida ─► q.logistica.entrega-fallida ┘
  *
+ *  incentivos ─► donatrack.exchange
+ *                   ├─ incentivos.mision.cumplida    ─► q.incentivos.mision-cumplida    ─┐
+ *                   └─ incentivos.categoria.cambiada ─► q.incentivos.categoria-cambiada ─┴─► IncentivosEventListener
+ *
  *  Si un mensaje falla después de los reintentos del listener (o no se puede leer),
  *  se rechaza sin requeue y Rabbit lo mueve por donatrack.dlx a &lt;cola&gt;.dlq.
  *
@@ -56,6 +60,12 @@ public class RabbitMqConfig {
 
   @Value("${donatrack.events.queues.usuario-creado}")
   private String queueUsuarioCreado;
+
+  @Value("${donatrack.events.queues.mision-cumplida}")
+  private String queueMisionCumplida;
+
+  @Value("${donatrack.events.queues.categoria-cambiada}")
+  private String queueCategoriaCambiada;
 
   @Value("${notificaciones.reintentos.cola}")
   private String queueReintentos;
@@ -142,6 +152,49 @@ public class RabbitMqConfig {
   @Bean
   public Binding bindingDlqUsuarioCreado() {
     return BindingBuilder.bind(dlqUsuarioCreado()).to(deadLetterExchange()).with(queueUsuarioCreado);
+  }
+
+  // ------------------------------------------------------------------ eventos de incentivos
+
+  /** Misión cumplida y cambio de categoría: se le avisa al donante. */
+  @Bean
+  public Queue queueMisionCumplida() {
+    return colaConDlq(queueMisionCumplida);
+  }
+
+  @Bean
+  public Queue queueCategoriaCambiada() {
+    return colaConDlq(queueCategoriaCambiada);
+  }
+
+  @Bean
+  public Binding bindingMisionCumplida() {
+    return BindingBuilder.bind(queueMisionCumplida()).to(donatrackExchange()).with("incentivos.mision.cumplida");
+  }
+
+  @Bean
+  public Binding bindingCategoriaCambiada() {
+    return BindingBuilder.bind(queueCategoriaCambiada()).to(donatrackExchange()).with("incentivos.categoria.cambiada");
+  }
+
+  @Bean
+  public Queue dlqMisionCumplida() {
+    return dlq(queueMisionCumplida);
+  }
+
+  @Bean
+  public Queue dlqCategoriaCambiada() {
+    return dlq(queueCategoriaCambiada);
+  }
+
+  @Bean
+  public Binding bindingDlqMisionCumplida() {
+    return BindingBuilder.bind(dlqMisionCumplida()).to(deadLetterExchange()).with(queueMisionCumplida);
+  }
+
+  @Bean
+  public Binding bindingDlqCategoriaCambiada() {
+    return BindingBuilder.bind(dlqCategoriaCambiada()).to(deadLetterExchange()).with(queueCategoriaCambiada);
   }
 
   // ------------------------------------------------------------------ reintentos de envío
