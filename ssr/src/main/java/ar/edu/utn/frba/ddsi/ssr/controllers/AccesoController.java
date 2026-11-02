@@ -53,7 +53,7 @@ public class AccesoController {
         }
 
         // Cada rol va a su panel (ver SesionUsuario.panel)
-        return "redirect:" + SesionUsuario.iniciar(request, respuesta).panel();
+        return "redirect:" + SesionUsuario.iniciar(request, respuesta, form.getEmail().trim().toLowerCase(java.util.Locale.ROOT)).panel();
     }
 
     @PostMapping("/salir")

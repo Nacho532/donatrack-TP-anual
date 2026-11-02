@@ -5,6 +5,8 @@ import ar.edu.utn.frba.ddsi.ssr.config.ClientesHttpConfig;
 import ar.edu.utn.frba.ddsi.ssr.config.TokenSesionInterceptor;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.EntidadRequest;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.DonacionRequest;
+import ar.edu.utn.frba.ddsi.ssr.dto.enums.EstadoDonacion;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionEnDeposito;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionRegistrada;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonanteResumen;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.ImportacionResultado;
@@ -26,6 +28,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
 /** Cliente HTTP de donaciones-service (parte del Modelo en MVC). */
 @Component
@@ -156,6 +159,53 @@ public class DonacionesClient {
                     .body(DonacionRegistrada.class);
         } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
             throw new OperacionRechazadaException("No tenés permiso para registrar donaciones. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+    }
+
+    /**
+     * GET /donaciones con filtros (los null no se envían). Solo ADMIN.
+     */
+    public List<DonacionEnDeposito> listarDonaciones(EstadoDonacion estado, Long donanteId, Long categoriaId, Long subcategoriaId) {
+        try {
+            List<DonacionEnDeposito> donaciones = restClient.get()
+                    .uri(u -> {
+                        u.path("/donaciones");
+                        if (estado != null) u.queryParam("estado", estado.name());
+                        if (donanteId != null) u.queryParam("donanteId", donanteId);
+                        if (categoriaId != null) u.queryParam("categoriaId", categoriaId);
+                        if (subcategoriaId != null) u.queryParam("subcategoriaId", subcategoriaId);
+                        return u.build();
+                    })
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<DonacionEnDeposito>>() {});
+            return donaciones == null ? List.of() : donaciones;
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OperacionRechazadaException("No tenés permiso para ver las donaciones. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+    }
+
+    /**
+     * POST /donaciones/{id}/baja: si la donación venció, donaciones la pasa a VENCIDA; si no, a CANCELADA con el
+     * motivo. Solo para donaciones EN_DEPOSITO. Solo ADMIN.
+     */
+    public DonacionEnDeposito darDeBaja(Long id, String motivo, String usuarioResponsable) {
+        try {
+            return restClient.post()
+                    .uri("/donaciones/{id}/baja", id)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("motivo", motivo, "usuarioResponsable", usuarioResponsable))
+                    .retrieve()
+                    .body(DonacionEnDeposito.class);
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OperacionRechazadaException("No tenés permiso para dar de baja donaciones. Volvé a iniciar sesión.");
         } catch (HttpClientErrorException e) {
             throw new OperacionRechazadaException(MensajeDeError.de(e));
         } catch (RestClientException e) {

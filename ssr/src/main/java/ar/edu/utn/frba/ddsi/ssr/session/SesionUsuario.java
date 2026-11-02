@@ -11,7 +11,7 @@ import java.util.UUID;
  * Datos de la persona que inició sesión, guardados en la sesión HTTP del servidor.
  * El token nunca se envía al navegador: solo viaja del SSR a los servicios.
  */
-public record SesionUsuario(String token, UUID id, String rol) implements Serializable {
+public record SesionUsuario(String token, UUID id, String rol, String email) implements Serializable {
 
     /** Nombre del atributo con el que se guarda en la HttpSession. */
     public static final String ATRIBUTO = "sesionUsuario";
@@ -27,12 +27,17 @@ public record SesionUsuario(String token, UUID id, String rol) implements Serial
         };
     }
 
+    /** Cómo se identifica a la persona en los registros de auditoría (historial de una donación): su email. */
+    public String descripcion() {
+        return email != null ? email : id.toString();
+    }
+
     /** Guarda la sesión al ingresar o al terminar el registro y la devuelve. */
-    public static SesionUsuario iniciar(HttpServletRequest request, LoginRespuesta respuesta) {
+    public static SesionUsuario iniciar(HttpServletRequest request, LoginRespuesta respuesta, String email) {
         HttpSession sesion = request.getSession();
         // Nuevo id de sesión al autenticarse: evita la fijación de sesión (session fixation)
         request.changeSessionId();
-        SesionUsuario usuario = new SesionUsuario(respuesta.token(), respuesta.id(), respuesta.rol());
+        SesionUsuario usuario = new SesionUsuario(respuesta.token(), respuesta.id(), respuesta.rol(), email);
         sesion.setAttribute(ATRIBUTO, usuario);
         return usuario;
     }

@@ -123,7 +123,7 @@ public class RegistroController {
     private String iniciarSesion(RegistroCuentaForm form, HttpServletRequest request, RedirectAttributes redirect) {
         try {
             SesionUsuario usuario = SesionUsuario.iniciar(request,
-                    authClient.login(new LoginForm(form.emailNormalizado(), form.getPassword())));
+                    authClient.login(new LoginForm(form.emailNormalizado(), form.getPassword())), form.emailNormalizado());
             return "redirect:" + usuario.panel();
         } catch (RuntimeException e) {
             redirect.addFlashAttribute("aviso", "Tu cuenta quedó creada. Ingresá con tu email y contraseña.");
