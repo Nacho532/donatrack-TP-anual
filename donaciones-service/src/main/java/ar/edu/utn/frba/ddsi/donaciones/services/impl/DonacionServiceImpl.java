@@ -193,7 +193,7 @@ public class DonacionServiceImpl implements DonacionService {
             donacionIndependiente.setCarga(carga);
             carga.getDonacionesSegmentadas().add(donacionIndependiente);
             donacionRepository.save(donacionIndependiente); // la carga se persiste en cascada con la primera donación
-            // Enviar peticion a incentivos
+            // Avisar a los observadores (incentivos recibe la donación por RabbitMQ, después del commit)
             observadoresRegistro.forEach(o -> o.donacionRegistrada(personaDonante, donacionIndependiente));
         }
 

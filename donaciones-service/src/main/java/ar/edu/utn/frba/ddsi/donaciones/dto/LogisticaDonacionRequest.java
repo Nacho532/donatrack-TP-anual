@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
  * a una entidad beneficiaria, para que Logística pueda incorporarla a la
  * próxima planificación de rutas.
  * <p>
- * Es un DTO plano (igual criterio que {@link IncentivosDonacionRequest} y
+ * Es un DTO plano (igual criterio que los eventos de dto.eventos y
  * {@link NotificacionRequest}): sólo viajan los datos primitivos que el otro
  * servicio necesita, nunca las entidades de dominio de Donaciones. Así
  * Logística no queda acoplada al modelo interno de Donaciones.
