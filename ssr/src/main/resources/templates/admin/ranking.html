@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<!-- Ranking mensual de donantes e historial (P31). Modelo: anio, mes, periodo, mesAbierto, meses, primerAnio, anioActual,
+     ranking (puede ser null), historial; aviso error. -->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Ranking mensual', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('admin')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-admin :: menu('ranking')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Ranking mensual</h1>
+        <p class="mt-2 max-w-3xl text-muted">Donantes más activos de cada mes según las misiones que cumplieron, sin importar su categoría.
+            El ranking se calcula y se guarda al cierre de cada mes.</p>
+
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+            <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+            <p th:text="${error}">No pudimos conectarnos con el servicio de incentivos.</p>
+        </div>
+
+        <!-- Selector de mes: GET, la URL guarda el mes elegido -->
+        <form class="mt-8 flex flex-wrap items-end gap-4 rounded-ui border border-line bg-surface p-5" th:action="@{/admin/ranking}" method="get">
+            <div class="grid gap-1">
+                <label class="font-semibold" for="mes">Mes</label>
+                <select class="min-h-12 rounded-ui border border-line bg-surface px-3" id="mes" name="mes">
+                    <option th:each="m : ${meses}" th:value="${m.numero}" th:text="${m.nombre}" th:selected="${m.numero == mes}">Octubre</option>
+                </select>
+            </div>
+            <div class="grid gap-1">
+                <label class="font-semibold" for="anio">Año</label>
+                <input class="min-h-12 w-28 rounded-ui border border-line bg-surface px-3 tabular-nums" id="anio" name="anio" type="number"
+                       th:min="${primerAnio}" th:max="${anioActual}" th:value="${anio}" required>
+            </div>
+            <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-5 font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px" type="submit">
+                <svg th:replace="~{layout/iconos :: search('size-5')}"></svg>Ver ranking</button>
+        </form>
+
+        <section class="mt-8" aria-labelledby="titulo-ranking">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="titulo-ranking" class="text-2xl font-bold" th:text="${periodo}">octubre de 2026</h2>
+                <p class="text-sm text-muted" th:if="${ranking != null and ranking.generadoEn() != null}"
+                   th:text="'Generado el ' + ${#temporals.format(ranking.generadoEn(), 'dd/MM/yyyy HH:mm')}">Generado el 01/11/2026 00:05</p>
+            </div>
+
+            <!-- Sin ranking para el mes -->
+            <div class="mt-4 rounded-ui border border-line bg-surface p-6 text-muted" th:if="${ranking == null and error == null}">
+                <p th:if="${mesAbierto}">Este mes todavía no terminó: su ranking se genera al cierre, el día 1 del mes siguiente.</p>
+                <p th:unless="${mesAbierto}">No hay ranking guardado para este mes. Elegí otro en el historial.</p>
+            </div>
+
+            <th:block th:if="${ranking != null}">
+                <div class="mt-4 rounded-ui border border-line bg-surface p-6 text-muted" th:if="${ranking.posiciones().isEmpty()}">
+                    <p>Ningún donante cumplió misiones en este mes.</p>
+                </div>
+
+                <th:block th:unless="${ranking.posiciones().isEmpty()}">
+                    <!-- Los tres primeros, destacados -->
+                    <ol class="mt-4 grid gap-4 md:grid-cols-3" role="list" aria-label="Los tres primeros">
+                        <li class="flex items-center gap-4 rounded-ui border p-5"
+                            th:each="p : ${ranking.podio()}"
+                            th:classappend="${p.posicion() == 1} ? 'border-accent bg-accent text-on-accent' : 'border-line bg-surface'">
+                            <span class="grid size-14 shrink-0 place-items-center rounded-full border-2 text-2xl font-bold tabular-nums"
+                                  th:classappend="${p.posicion() == 1} ? 'border-current' : 'border-ink'"
+                                  th:text="${p.posicion()}">1</span>
+                            <div class="min-w-0">
+                                <p class="truncate text-lg font-bold" th:text="${p.nombre()}">Ana Pérez</p>
+                                <p class="tabular-nums" th:classappend="${p.posicion() == 1} ? 'opacity-90' : 'text-muted'" th:text="${p.misionesTexto()}">4 misiones</p>
+                            </div>
+                        </li>
+                    </ol>
+
+                    <!-- Ranking completo -->
+                    <div class="mt-6 overflow-x-auto rounded-ui border border-line bg-surface">
+                        <table class="w-full min-w-[28rem] text-left">
+                            <caption class="sr-only" th:text="'Ranking completo de ' + ${periodo}">Ranking completo</caption>
+                            <thead class="border-b border-line text-sm text-muted">
+                            <tr>
+                                <th class="px-5 py-3 font-semibold" scope="col">Posición</th>
+                                <th class="px-5 py-3 font-semibold" scope="col">Donante</th>
+                                <th class="px-5 py-3 text-right font-semibold" scope="col">Misiones cumplidas</th>
+                            </tr>
+                            </thead>
+                            <tbody class="divide-y divide-line">
+                            <tr th:each="p : ${ranking.posiciones()}" th:classappend="${p.posicion() <= 3} ? 'font-semibold' : ''">
+                                <td class="px-5 py-3 tabular-nums" th:text="${p.posicion()}">1</td>
+                                <td class="px-5 py-3" th:text="${p.nombre()}">Ana Pérez</td>
+                                <td class="px-5 py-3 text-right tabular-nums" th:text="${p.misionesCumplidas()}">4</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </th:block>
+            </th:block>
+        </section>
+
+        <!-- Historial: los meses con ranking guardado -->
+        <section class="mt-10" aria-labelledby="titulo-historial">
+            <h2 id="titulo-historial" class="text-2xl font-bold">Historial</h2>
+            <p class="mt-4 text-muted" th:if="${historial.isEmpty() and error == null}">Todavía no hay rankings guardados.</p>
+            <ul class="mt-4 flex flex-wrap gap-2" role="list" th:unless="${historial.isEmpty()}">
+                <li th:each="h : ${historial}"><a class="inline-flex min-h-12 items-center gap-2 rounded-ui border border-line bg-surface px-4 font-semibold hover:bg-ink/5 aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface"
+                       th:href="@{/admin/ranking(anio=${h.anio()},mes=${h.mes()})}" href="#"
+                       th:attr="aria-current=${h.anio() == anio and h.mes() == mes} ? 'page' : null">
+                    <span th:text="${h.nombre()}">octubre de 2026</span>
+                    <span class="text-sm font-normal tabular-nums opacity-80" th:text="${h.participantes() == 1} ? '1 donante' : ${h.participantes()} + ' donantes'">12 donantes</span></a></li>
+            </ul>
+        </section>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>
