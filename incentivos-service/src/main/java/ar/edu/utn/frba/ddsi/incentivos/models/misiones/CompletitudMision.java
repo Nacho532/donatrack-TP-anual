@@ -1,45 +1,47 @@
 package ar.edu.utn.frba.ddsi.incentivos.models.misiones;
 
-import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.ContextoDonacion;
-import ar.edu.utn.frba.ddsi.incentivos.models.donaciones.Donacion;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.Setter;
+import ar.edu.utn.frba.ddsi.incentivos.models.actividad.DonacionRegistrada;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+import lombok.NoArgsConstructor;
 
-import java.util.List;
+import java.time.LocalDate;
+import java.util.Locale;
+import java.util.Objects;
 
-@Getter
-@AllArgsConstructor
-public class CompletitudMision implements CondicionMision{
-    private int categoriasRequeridas;
+/**
+ * Completitud: realizar donaciones de X categorías distintas. Cuenta la categoría del bien
+ * (Alimentos, Vestimenta...), no la subcategoría.
+ */
+@Entity
+@DiscriminatorValue(CompletitudMision.TIPO)
+@NoArgsConstructor
+public class CompletitudMision extends CondicionMision {
 
-    @Override
-    public void actualizarProgreso(ProgresoMision progreso, ContextoDonacion contexto) {
-        System.out.println("Historial size: " + contexto.getHistorialDonante().size());
-        System.out.println("Categorias distintas: " + getCategoriasRequeridas(contexto));
-        System.out.println("Categoria actual: " + contexto.getDonacionActual().getCategoria());
-        System.out.println("Ya esta: " + categoriaYaEsta(contexto));
-        if(!categoriaYaEsta(contexto)){
-            progreso.sumarProgreso();
-        }
+    public static final String TIPO = "COMPLETITUD";
+
+    public CompletitudMision(int categoriasDistintas) {
+        super(categoriasDistintas);
     }
 
     @Override
-    public boolean seCumplio(ProgresoMision progreso) {
-        return progreso.getAcumulado()>= categoriasRequeridas;
-    }
-
-    private boolean categoriaYaEsta(ContextoDonacion contexto){
-        return getCategoriasRequeridas(contexto).
-                contains(contexto.getDonacionActual().getCategoria());
-    }
-
-    private List<String> getCategoriasRequeridas(ContextoDonacion contexto){
-        return contexto.getHistorialDonante()
-                .stream()
-                .filter(d->!d.getId().equals(contexto.getDonacionActual().getId()))
-                .map(Donacion::getCategoria)
+    public int progreso(ActividadDonante actividad, LocalDate hoy) {
+        return (int) actividad.donaciones().stream()
+                .map(DonacionRegistrada::getCategoria)
+                .filter(Objects::nonNull)
+                .map(categoria -> categoria.trim().toLowerCase(Locale.ROOT))
+                .filter(categoria -> !categoria.isEmpty())
                 .distinct()
-                .toList();
+                .count();
+    }
+
+    @Override
+    public String descripcion() {
+        return "Doná bienes de " + getObjetivo() + " categorías distintas.";
+    }
+
+    @Override
+    public String tipo() {
+        return TIPO;
     }
 }

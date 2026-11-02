@@ -1,0 +1,104 @@
+{
+  "name": "DonaTrack - Difusión de insignias",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "insignia-obtenida",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "b6f1c1a0-0001-4c1e-9a10-000000000001",
+      "name": "Insignia obtenida",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "insignia-obtenida"
+    },
+    {
+      "parameters": {
+        "operation": "multiStep",
+        "operations": {
+          "operations": [
+            {
+              "operation": "create",
+              "backgroundColor": "#0f766e",
+              "width": 1080,
+              "height": 1080
+            },
+            {
+              "operation": "text",
+              "text": "DonaTrack",
+              "fontSize": 64,
+              "fontColor": "#ccfbf1",
+              "positionX": 80,
+              "positionY": 160,
+              "lineLength": 30
+            },
+            {
+              "operation": "text",
+              "text": "={{ 'Insignia ' + $json.body.insignia }}",
+              "fontSize": 80,
+              "fontColor": "#ffffff",
+              "positionX": 80,
+              "positionY": 480,
+              "lineLength": 22
+            },
+            {
+              "operation": "text",
+              "text": "={{ $json.body.nombreDonante + ' · ' + $json.body.categoria }}",
+              "fontSize": 48,
+              "fontColor": "#ffffff",
+              "positionX": 80,
+              "positionY": 760,
+              "lineLength": 36
+            }
+          ]
+        },
+        "options": {
+          "format": "png",
+          "fileName": "insignia.png"
+        }
+      },
+      "id": "b6f1c1a0-0002-4c1e-9a10-000000000002",
+      "name": "Imagen de la insignia",
+      "type": "n8n-nodes-base.editImage",
+      "typeVersion": 1,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "@donatrack_comunidad",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {
+          "caption": "={{ $('Insignia obtenida').item.json.body.texto }}"
+        }
+      },
+      "id": "b6f1c1a0-0003-4c1e-9a10-000000000003",
+      "name": "Publicar en el canal",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [720, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Bot de DonaTrack"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Insignia obtenida": {
+      "main": [[{ "node": "Imagen de la insignia", "type": "main", "index": 0 }]]
+    },
+    "Imagen de la insignia": {
+      "main": [[{ "node": "Publicar en el canal", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

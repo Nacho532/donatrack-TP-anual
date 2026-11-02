@@ -1,9 +1,11 @@
 # Infraestructura para desarrollo local de DonaTrack.
-#   docker compose up -d            -> levanta RabbitMQ, MySQL y MongoDB
+#   docker compose up -d            -> levanta RabbitMQ, MySQL, MongoDB y n8n
 #   http://localhost:15672          -> consola de RabbitMQ (guest / guest)
+#   http://localhost:5678           -> n8n (flujo de difusión de insignias: incentivos-service/n8n)
 #
 # Los puertos coinciden con los valores por defecto de cada application.properties:
 #   notificaciones-service -> MySQL en localhost:3307 (root / tu_password)
+#   incentivos-service     -> MySQL en localhost:3307 (base incentivos_db) y n8n en localhost:5678
 #   logistica-service      -> MongoDB en localhost:27017
 #   todos                  -> RabbitMQ en localhost:5672
 services:
@@ -39,6 +41,17 @@ services:
     volumes:
       - mongo-data:/data/db
 
+  n8n:
+    image: n8nio/n8n
+    ports:
+      - "5678:5678"
+    environment:
+      GENERIC_TIMEZONE: America/Argentina/Buenos_Aires
+      TZ: America/Argentina/Buenos_Aires
+    volumes:
+      - n8n-data:/home/node/.n8n
+
 volumes:
   mysql-data:
   mongo-data:
+  n8n-data:
