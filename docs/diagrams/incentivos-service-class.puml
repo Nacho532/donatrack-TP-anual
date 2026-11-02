@@ -1,92 +1,136 @@
 @startuml
-'https://plantuml.com/class-diagram
-class Categoria {
+title incentivos-service - Modelo de dominio
+
+skinparam classAttributeIconSize 0
+hide empty members
+
+package categorias {
+  class Categoria <<Entity>> {
     - id : Long
     - orden : int
     - nombre : String
+    + misionEn(posicion : int) : Optional<Mision>
+    + cantidadDeMisiones() : int
+  }
 }
-class ContextoDonacion {
+
+package misiones {
+  class Mision <<Entity>> {
+    - id : Long
+    - nombre : String
+    + descripcion() : String
+    + objetivo() : int
+  }
+
+  abstract class CondicionMision <<Entity>> {
+    - id : Long
+    - objetivo : int
+    + {abstract} progreso(actividad : ActividadDonante, hoy : LocalDate) : int
+    + {abstract} descripcion() : String
+    + {abstract} tipo() : String
+    + seCumple(progreso : int) : boolean
+    + perdioProgreso(actividad : ActividadDonante, hoy : LocalDate) : boolean
+  }
+  class RachaMision
+  class CompletitudMision
+  class HabilDonadorMision
+  class DonacionesExitosasMision
+
+  class ActividadDonante <<record>> {
+    donaciones : List<DonacionRegistrada>
+    entregas : List<EntregaRecibida>
+  }
 }
-class Donacion {
+
+package donantes {
+  class Donante <<Entity>> {
+    - id : Long
+    - nombre : String
+    - misionesCompletadasEnCategoria : int
+    - inicioMisionActual : LocalDateTime
+    + {static} nuevo(id, nombre, primeraCategoria) : Donante
+    + misionActual() : Optional<Mision>
+    + completoSuCategoria() : boolean
+    + completarMisionActual(cuando : LocalDateTime) : Insignia
+    + subirA(categoria : Categoria, cuando : LocalDateTime) : void
+  }
+  class Insignia <<Entity>> {
+    - id : Long
+    - obtenidaEn : LocalDateTime
+    - visible : boolean
+    + cambiarVisibilidad(visible : boolean) : void
+  }
+}
+
+package actividad {
+  class DonacionRegistrada <<Entity>> {
     - id : Long
     - donanteId : Long
-    - cantidadBienes : int
     - categoria : String
-    - fecha : LocalDate
+    - subcategoria : String
+    - cantidadBienes : int
+    - fecha : LocalDateTime
+  }
+  class EntregaRecibida <<Entity>> {
+    - donacionId : Long
+    - donanteId : Long
+    - entidadBeneficiariaId : Long
+    - fecha : LocalDateTime
+  }
 }
-class Donante {
-    - nombreDonante : String
-    - idDonante : long
-    - misionesCompletadasEnCategoria : int
-    + {static} nuevo(id: Long, nombreDonante: String, primerCategoria: Categoria) : Donante
-    + getMisionActual() : Mision
-    + completarMisionActual() : void
-    + subirCategoria(nuevaCategoria: Categoria) : void
-    + completoTodasLasMisiones() : boolean
-    + agregarObservador(observador: ObservadorInsignia) : void
-}
-class Insignia {
-}
-interface CondicionMision {
-    + seCumplio(progreso: ProgresoMision) : boolean
-    + actualizarProgreso(progreso: ProgresoMision, contexto: ContextoDonacion) : void
-}
-class CompletitudMision implements CondicionMision {
-    - categoriasRequeridas : int
-    + actualizarProgreso(progreso: ProgresoMision, contexto: ContextoDonacion) : void
-    + seCumplio(progreso: ProgresoMision) : boolean
-    - categoriaYaEsta(contexto: ContextoDonacion) : boolean
-    - getCategoriasRequeridas(contexto: ContextoDonacion) : List<String>
-}
-class HabilDonadorMision implements CondicionMision {
-    - cantidadBienesRequeridos : int
-    + actualizarProgreso(progreso: ProgresoMision, contexto: ContextoDonacion) : void
-    + seCumplio(progreso: ProgresoMision) : boolean
-}
-class RachaMision implements CondicionMision {
-    - mesesRachaNecesarios : int
-    + actualizarProgreso(progreso: ProgresoMision, contexto: ContextoDonacion) : void
-    + seCumplio(progreso: ProgresoMision) : boolean
-    - existeDonacionMesPasado(contexto: ContextoDonacion) : boolean
-    - fechasDonacionesPasadas(contexto: ContextoDonacion) : List<LocalDate>
-}
-class Mision {
-    - id : long
+
+package rankings {
+  class RankingMensual <<Entity>> {
+    - anio : int
+    - mes : int
+    - generadoEn : LocalDateTime
+    + destacados() : List<PosicionRanking>
+    + posicionDe(donanteId : Long) : Optional<PosicionRanking>
+  }
+  class PosicionRanking <<Embeddable>> {
+    - posicion : int
+    - donanteId : Long
     - nombre : String
-}
-class ProgresoMision {
-    - acumulado : int
-    + sumarProgreso() : void
-}
-interface ObservadorInsignia {
-    + serNotificadoDe(nombreDonante: String, insignia: Insignia) : void
+    - misionesCumplidas : int
+  }
 }
 
-' --- Donante ---
-Donante "1" --> "1" Categoria : categoriaActual
-Donante "1" --> "1" ProgresoMision : progresoActual
-Donante "1" --> "*" Insignia : insignias
-Donante "1" --> "*" ObservadorInsignia : observadores
+package observers {
+  interface ObservadorIncentivos {
+    + misionCumplida(datos : MisionCumplida) : void
+    + categoriaCambiada(datos : CambioDeCategoria) : void
+  }
+  class NotificacionesRabbitObserver
+  class DifusionN8nObserver
+}
 
-' --- Categoria ---
-Categoria "1" *-- "1..*" Mision
+class IncentivosService <<Service>> {
+  + registrarDonacion(evento : DonacionRegistradaEvent) : void
+  + registrarEntrega(evento : EntregaExitosaEvent) : void
+  + misiones(donanteId : Long) : MisionesDonanteResponse
+  + insignias(donanteId : Long) : List<InsigniaResponse>
+  + cambiarVisibilidad(donanteId, insigniaId, visible) : InsigniaResponse
+  + perfilPublico(donanteId : Long) : PerfilPublicoResponse
+}
 
-' --- Mision ---
-Mision "1" --> "1" CondicionMision : condicionMision
+Categoria "1" *-- "1..*" Mision : misiones {ordenadas}
+Mision "1" *-- "1" CondicionMision : condicion
+CondicionMision <|-- RachaMision
+CondicionMision <|-- CompletitudMision
+CondicionMision <|-- HabilDonadorMision
+CondicionMision <|-- DonacionesExitosasMision
+CondicionMision ..> ActividadDonante : usa
+ActividadDonante --> "*" DonacionRegistrada
+ActividadDonante --> "*" EntregaRecibida
 
-' --- Insignia ---
-Insignia "1" --> "1" Mision : mision
+Donante "*" --> "1" Categoria : categoria
+Donante "1" *-- "*" Insignia : insignias
+Insignia "*" --> "1" Mision : mision
 
-' --- ContextoDonacion ---
-ContextoDonacion "1" --> "1" Donacion : donacionActual
-ContextoDonacion "1" --> "*" Donacion : historialDonante
+RankingMensual "1" *-- "*" PosicionRanking : posiciones {ordenadas}
 
-' --- Dependencias transitivas (parámetros de metodo) ---
-CompletitudMision ..> ProgresoMision : usa
-CompletitudMision ..> ContextoDonacion : usa
-HabilDonadorMision ..> ProgresoMision : usa
-HabilDonadorMision ..> ContextoDonacion : usa
-RachaMision ..> ProgresoMision : usa
-RachaMision ..> ContextoDonacion : usa
-
+ObservadorIncentivos <|.. NotificacionesRabbitObserver
+ObservadorIncentivos <|.. DifusionN8nObserver
+IncentivosService --> "*" ObservadorIncentivos : avisa después del commit
+IncentivosService ..> Donante
 @enduml
