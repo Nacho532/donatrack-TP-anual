@@ -10,4 +10,9 @@ import java.util.Map;
 
 public interface AlgoritmoAsignacion {
     double puntuar(DonacionIndependiente donacion, Necesidad necesidad);
+
+    /** Nombre para mostrar junto a su ranking cuando los algoritmos no coinciden. */
+    default String nombre() {
+        return getClass().getSimpleName();
+    }
 }

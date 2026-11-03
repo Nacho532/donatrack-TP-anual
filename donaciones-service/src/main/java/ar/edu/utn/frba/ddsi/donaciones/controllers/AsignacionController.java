@@ -51,7 +51,7 @@ public class AsignacionController {
             @PathVariable Long donacionId,
             @PathVariable Long necesidadId,
             @RequestBody ConfirmarAsignacionRequest request) {
-        asignacionService.confirmarAsignacion(donacionId, necesidadId, request.volumenM3());
+        asignacionService.confirmarAsignacion(donacionId, necesidadId, request.volumenM3(), request.usuarioResponsable());
         return ResponseEntity.ok("Asignación confirmada exitosamente.");
     }
 
@@ -66,6 +66,8 @@ public class AsignacionController {
     private Map<String, Object> mapearRespuesta(ResultadoAsignacion resultadoAsignacion) {
         Map<String, Object> respuesta = new HashMap<>();
         respuesta.put("huboInterseccion",resultadoAsignacion.isHuboInterseccion());
+        // Nombre de cada algoritmo, en el mismo orden que resultadosPorAlgoritmo
+        respuesta.put("algoritmos", asignacionService.nombresDeAlgoritmos());
         List<ResultadoResponse> interseccion = resultadoAsignacion.getInterseccion().stream()
                 .map(n -> new ResultadoResponse(
                         n.getId(),

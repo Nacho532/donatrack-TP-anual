@@ -26,6 +26,11 @@ public class PrioridadSubAtendidos implements AlgoritmoAsignacion{
     }
 
     @Override
+    public String nombre() {
+        return "Prioridad a entidades sub-atendidas";
+    }
+
+    @Override
     public double puntuar(DonacionIndependiente donacion, Necesidad necesidad) {
 
         LocalDateTime haceUnTrimestre = LocalDateTime.now().minusMonths(3);

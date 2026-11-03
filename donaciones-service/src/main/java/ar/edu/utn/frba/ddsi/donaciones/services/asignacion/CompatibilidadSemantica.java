@@ -26,6 +26,11 @@ public class CompatibilidadSemantica implements AlgoritmoAsignacion{
     private double pesoTipo;
 
     @Override
+    public String nombre() {
+        return "Compatibilidad semántica";
+    }
+
+    @Override
     public double puntuar(DonacionIndependiente donacion, Necesidad necesidad) {
 
         String descDonacion = donacion.getSubcategoria().getDescripcion();

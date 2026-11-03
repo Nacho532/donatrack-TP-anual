@@ -73,12 +73,17 @@ public class AsignacionService {
                 .toList();
     }
 
+    /** Nombres de los algoritmos, en el mismo orden que sus rankings en ResultadoAsignacion. */
+    public List<String> nombresDeAlgoritmos() {
+        return algoritmos.stream().map(AlgoritmoAsignacion::nombre).toList();
+    }
+
     public ResultadoAsignacion obtenerRankingGuardado(Long donacionId) {
         return propuestaRepo.buscarPorDonacionId(donacionId);
     }
 
     @Transactional
-    public void confirmarAsignacion(Long donacionId, long necesidadId, double volumenM3){
+    public void confirmarAsignacion(Long donacionId, long necesidadId, double volumenM3, String usuarioResponsable){
 
         if (volumenM3 <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -105,7 +110,7 @@ public class AsignacionService {
         donacionFinal.cambiarEstado(
                 EstadoDonacion.ASIGNADA,
                 "Asignación confirmada a: " + necesidadFinal.getEntidad().getRazonSocial(),
-                "Administrador"
+                usuarioResponsable == null || usuarioResponsable.isBlank() ? "Administrador" : usuarioResponsable
         );
         donacionRepo.save(donacionFinal);
 

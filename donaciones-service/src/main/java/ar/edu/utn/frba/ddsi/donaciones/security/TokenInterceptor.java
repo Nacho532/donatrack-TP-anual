@@ -52,6 +52,11 @@ public class TokenInterceptor implements HandlerInterceptor {
             // logistica-service, que llama sin token de usuario.
             new Regla("GET", "/donaciones-service/donaciones", SOLO_ADMIN),
             new Regla("POST", "/donaciones-service/donaciones/*/baja", SOLO_ADMIN),
+            // Asignación de donaciones a necesidades (P28): rankings, confirmación y ejecución a demanda
+            new Regla("GET", "/donaciones-service/donaciones/*/asignaciones", SOLO_ADMIN),
+            new Regla("POST", "/donaciones-service/donaciones/*/asignaciones", SOLO_ADMIN),
+            new Regla("PUT", "/donaciones-service/donaciones/*/asignaciones/*", SOLO_ADMIN),
+            new Regla("POST", "/donaciones-service/asignaciones-masivas", SOLO_ADMIN),
             // Gestión de entidades beneficiarias (editar, ubicar, dar de baja). El alta es el registro público.
             new Regla("PUT", "/donaciones-service/entidades-beneficiarias/*", SOLO_ADMIN),
             new Regla("DELETE", "/donaciones-service/entidades-beneficiarias/*", SOLO_ADMIN),
