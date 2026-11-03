@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- Detalle de una ruta (P30): entregas en orden con dirección y estado. Modelo: ruta, entidades (id -> razón social). -->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Detalle de ruta', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('admin')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-admin :: menu('rutas')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <a class="inline-flex min-h-12 items-center gap-1 font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/admin/rutas}" href="#">
+            <svg th:replace="~{layout/iconos :: arrow_back('size-5')}"></svg>Volver a rutas</a>
+
+        <div class="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2">
+            <h1 class="text-3xl font-bold tracking-tight sm:text-4xl"
+                th:text="'Ruta del ' + (${ruta.fecha() != null} ? ${#temporals.format(ruta.fecha(), 'dd/MM/yyyy')} : '—')">Ruta del 04/11/2026</h1>
+            <span class="inline-flex rounded-ui px-2 py-1 text-sm font-semibold"
+                  th:classappend="${ruta.estado()?.name() == 'INICIADA'} ? 'bg-accent text-on-accent' : (${ruta.estado()?.name() == 'PLANIFICADA'} ? 'bg-link/10 text-link' : 'bg-ink/5 text-ink')"
+                  th:text="${ruta.estado()?.etiqueta}">Iniciada</span>
+        </div>
+        <p class="mt-2 text-muted">
+            Camión <strong class="tracking-wide text-ink" th:text="${ruta.patente()}">AB123CD</strong> ·
+            <span th:text="${ruta.entregas().size()} + (${ruta.entregas().size() == 1} ? ' entrega' : ' entregas')">5 entregas</span> · sale del depósito
+        </p>
+
+        <p class="mt-6 rounded-ui border border-line bg-surface p-6 text-muted" th:if="${ruta.entregas().isEmpty()}">La ruta no tiene entregas.</p>
+
+        <ol class="mt-6 grid gap-3" role="list" th:unless="${ruta.entregas().isEmpty()}">
+            <li class="flex gap-4 rounded-ui border border-line bg-surface p-5" th:each="e : ${ruta.entregas()}">
+                <span class="grid size-10 shrink-0 place-items-center rounded-full border-2 border-ink font-bold tabular-nums" th:text="${e.orden()}">1</span>
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-lg font-bold" th:text="${entidades.get(e.entidadBeneficiariaId())} ?: ('Entidad ' + ${e.entidadBeneficiariaId()})">Comedor Los Pibes</p>
+                        <span class="inline-flex rounded-ui px-2 py-1 text-sm font-semibold whitespace-nowrap"
+                              th:classappend="${e.estado()?.name() == 'ENTREGADA'} ? 'bg-link/10 text-link' : (${e.estado()?.name() == 'NO_RECIBIDA'} ? 'bg-danger/10 text-danger' : (${e.estado()?.name() == 'EN_TRASLADO'} ? 'bg-accent text-on-accent' : 'bg-ink/5 text-ink'))"
+                              th:text="${e.estado()?.etiqueta}">Entregada</span>
+                    </div>
+                    <p class="text-muted" th:text="${e.direccionDestino()}">Av. Rivadavia 7200, Flores</p>
+                    <p class="mt-1" th:if="${e.donacion() != null}"
+                       th:text="'Donación N° ' + ${e.donacion().donacionId()} + ' · ' + ${e.donacion().subcategoria()} + ' · ' + ${e.donacion().cantidadTexto()}">Donación N° 12 · Lácteos · 24</p>
+                    <p class="mt-1 text-sm text-muted" th:if="${e.fechaEntrega() != null}"
+                       th:text="'Entregada el ' + ${#temporals.format(e.fechaEntrega(), 'dd/MM/yyyy HH:mm')}">Entregada el 04/11/2026 11:20</p>
+                    <p class="mt-1 text-sm" th:if="${e.justificacionFallo() != null}">
+                        <span class="font-semibold text-danger">No recibida:</span> <span th:text="${e.justificacionFallo()}">La entidad estaba cerrada</span></p>
+                </div>
+            </li>
+        </ol>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

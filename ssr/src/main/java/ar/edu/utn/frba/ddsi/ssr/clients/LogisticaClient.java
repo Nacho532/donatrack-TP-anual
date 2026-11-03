@@ -4,12 +4,17 @@ import ar.edu.utn.frba.ddsi.ssr.config.TokenSesionInterceptor;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.EstadoCamion;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.CamionRequest;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.CamionRespuesta;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionEnRevision;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.RutaDetalle;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.RutaResumen;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.EntregaPublica;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.OperacionRechazadaException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -105,6 +110,63 @@ public class LogisticaClient {
         return entregas.stream()
                 .sorted(Comparator.comparing(EntregaPublica::fechaEntrega, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
+    }
+
+    // ------------------------------------------------------------------ rutas y revisión (P30)
+
+    /** Todas las rutas (GET /rutas), con la cantidad de entregas y cómo terminaron. */
+    public List<RutaResumen> listarRutas() {
+        List<RutaResumen> rutas = llamar(() -> restClient.get().uri("/rutas").retrieve()
+                .body(new ParameterizedTypeReference<List<RutaResumen>>() {}));
+        return rutas == null ? List.of() : rutas;
+    }
+
+    /** Una ruta con sus entregas en orden (GET /rutas/{id}). */
+    public RutaDetalle obtenerRuta(String id) {
+        RutaDetalle ruta = llamar(() -> restClient.get().uri("/rutas/{id}", id).retrieve().body(RutaDetalle.class));
+        if (ruta == null) {
+            throw new OperacionRechazadaException("La ruta no existe.");
+        }
+        return ruta;
+    }
+
+    /**
+     * Pide la planificación a demanda (POST /plan-route/planificar). Logística responde 202 si mandó lotes al
+     * planificador externo (las rutas aparecen cuando este responde) o 200 con el motivo si no había nada que planificar.
+     */
+    public String planificar() {
+        ResponseEntity<String> respuesta = llamar(() -> restClient.post().uri("/plan-route/planificar")
+                .retrieve().toEntity(String.class));
+        if (respuesta.getStatusCode().isSameCodeAs(HttpStatus.ACCEPTED)) {
+            return "Planificación solicitada. Las rutas nuevas aparecen cuando responde el planificador.";
+        }
+        String cuerpo = respuesta.getBody();
+        return cuerpo == null || cuerpo.isBlank() ? "No había nada para planificar." : cuerpo;
+    }
+
+    /** Donaciones pendientes de entrega que necesitan una decisión (GET /donaciones?requiereRevisionManual=true). */
+    public List<DonacionEnRevision> listarEnRevision() {
+        List<DonacionEnRevision> casos = llamar(() -> restClient.get()
+                .uri(u -> u.path("/donaciones").queryParam("requiereRevisionManual", true).build())
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<DonacionEnRevision>>() {}));
+        return casos == null ? List.of() : casos;
+    }
+
+    /** Entrega no recibida: la donación volvió al depósito (POST /donaciones/{id}/devolver-al-deposito). */
+    public void devolverAlDeposito(Long donacionId, String motivo, String usuarioResponsable) {
+        llamar(() -> restClient.post().uri("/donaciones/{id}/devolver-al-deposito", donacionId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("motivo", motivo, "usuarioResponsable", usuarioResponsable))
+                .retrieve().toBodilessEntity());
+    }
+
+    /** No asignada por el planificador: vuelve a la próxima planificación (POST /donaciones/{id}/replanificar). */
+    public void replanificar(Long donacionId, String usuarioResponsable) {
+        llamar(() -> restClient.post().uri("/donaciones/{id}/replanificar", donacionId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("usuarioResponsable", usuarioResponsable))
+                .retrieve().toBodilessEntity());
     }
 
     /** Traduce las respuestas HTTP a excepciones que entiende el controller; los mensajes de logística se muestran tal cual. */
