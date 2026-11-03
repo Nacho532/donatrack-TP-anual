@@ -1,6 +1,18 @@
 <!DOCTYPE html>
+<!--
+  Dashboard administrativo (P24). Modelo: sinAsignar, vencidas, entregasHoy, aRevisar (null si su servicio no
+  respondió), flota (camiones en ruta), errorFlota.
+  El listado de la flota es la página: se ve sin JavaScript. static/js/dashboard.js lo dibuja en el mapa (Leaflet,
+  alojado en este servidor) y lo refresca cada 15 segundos con /admin/flota.
+-->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout/head :: head('Administración', ~{})}"></head>
+<head th:replace="~{layout/head :: head('Administración', ~{::extras})}">
+    <th:block th:fragment="extras">
+        <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}" href="../../static/vendor/leaflet/leaflet.css">
+        <script th:src="@{/vendor/leaflet/leaflet.js}" src="../../static/vendor/leaflet/leaflet.js" defer></script>
+        <script th:src="@{/js/dashboard.js}" src="../../static/js/dashboard.js" defer></script>
+    </th:block>
+</head>
 <body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
 <header th:replace="~{layout/header :: encabezado('admin')}"></header>
 
@@ -10,7 +22,95 @@
 
     <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Panel de administración</h1>
-        <p class="mt-2 max-w-2xl text-muted">Elegí una sección en el menú.</p>
+        <p class="mt-2 max-w-3xl text-muted">Lo que necesita atención hoy y dónde están los camiones.</p>
+
+        <!-- Indicadores: cada uno lleva a la sección donde se resuelve -->
+        <section class="mt-8" aria-labelledby="titulo-indicadores">
+            <h2 id="titulo-indicadores" class="sr-only">Indicadores</h2>
+            <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" role="list">
+                <li>
+                    <a class="flex h-full flex-col rounded-ui border border-line bg-surface p-5 hover:border-ink" th:href="@{/admin/asignaciones}" href="#">
+                        <span class="text-4xl font-bold tabular-nums" th:text="${sinAsignar} ?: '—'">8</span>
+                        <span class="mt-1 font-semibold">Donaciones por asignar</span>
+                        <span class="mt-auto pt-2 text-sm text-muted">En depósito y sin vencer</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="flex h-full flex-col rounded-ui border p-5 hover:border-ink" th:href="@{/admin/donaciones}" href="#"
+                       th:classappend="${vencidas != null and vencidas > 0} ? 'border-danger bg-danger/10' : 'border-line bg-surface'">
+                        <span class="text-4xl font-bold tabular-nums" th:classappend="${vencidas != null and vencidas > 0} ? 'text-danger' : ''"
+                              th:text="${vencidas} ?: '—'">2</span>
+                        <span class="mt-1 font-semibold">Vencidas en depósito</span>
+                        <span class="mt-auto pt-2 text-sm text-muted">Para dar de baja</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="flex h-full flex-col rounded-ui border border-line bg-surface p-5 hover:border-ink" th:href="@{/admin/rutas}" href="#">
+                        <span class="text-4xl font-bold tabular-nums" th:text="${entregasHoy} ?: '—'">5</span>
+                        <span class="mt-1 font-semibold">Entregas de hoy</span>
+                        <span class="mt-auto pt-2 text-sm text-muted">Recibidas por las entidades</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="flex h-full flex-col rounded-ui border p-5 hover:border-ink" th:href="@{/admin/rutas}" href="#"
+                       th:classappend="${aRevisar != null and aRevisar > 0} ? 'border-danger bg-danger/10' : 'border-line bg-surface'">
+                        <span class="text-4xl font-bold tabular-nums" th:classappend="${aRevisar != null and aRevisar > 0} ? 'text-danger' : ''"
+                              th:text="${aRevisar} ?: '—'">1</span>
+                        <span class="mt-1 font-semibold">Entregas a revisar</span>
+                        <span class="mt-auto pt-2 text-sm text-muted">No recibidas o sin asignar a una ruta</span>
+                    </a>
+                </li>
+            </ul>
+            <p class="mt-3 text-sm text-muted" th:if="${sinDonaciones != null or sinLogistica != null}">
+                "—": el servicio de <span th:text="${sinDonaciones != null and sinLogistica != null} ? 'donaciones y el de logística' : (${sinDonaciones != null} ? 'donaciones' : 'logística')">logística</span> no respondió.</p>
+        </section>
+
+        <!-- Flota en ruta -->
+        <section class="mt-10" aria-labelledby="titulo-flota">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="titulo-flota" class="text-2xl font-bold">Camiones en ruta
+                    <span class="text-base font-semibold text-muted tabular-nums" data-cantidad-flota th:text="'(' + ${flota.size()} + ')'">(2)</span></h2>
+                <p class="text-sm text-muted">
+                    <span data-estado-flota>Se actualiza al cargar la página.</span>
+                    <a class="font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/admin}" href="#" data-actualizar>Actualizar</a>
+                </p>
+            </div>
+
+            <div class="mt-4 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${errorFlota}">
+                <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+                <p th:text="${errorFlota}">No pudimos obtener la ubicación de los camiones.</p>
+            </div>
+
+            <!-- Mapa: oculto hasta que dashboard.js lo dibuja (sin JavaScript no aparece un recuadro vacío) -->
+            <div id="mapa-flota" class="mt-4 h-[50vh] min-h-72 w-full overflow-hidden rounded-ui border border-line bg-surface" hidden
+                 role="region" aria-label="Mapa con la ubicación de los camiones en ruta"
+                 th:attr="data-iconos=@{/vendor/leaflet/images/},data-url=@{/admin/flota},data-rutas=@{/admin/rutas/}"></div>
+
+            <p class="mt-4 rounded-ui border border-line bg-surface p-6 text-muted" data-sin-flota
+               th:hidden="${!flota.isEmpty()}" th:unless="${errorFlota}">No hay camiones en ruta en este momento.</p>
+
+            <ul class="mt-4 grid gap-3 md:grid-cols-2" role="list" data-flota>
+                <li class="rounded-ui border border-line bg-surface p-5" th:each="c : ${flota}"
+                    th:attr="data-ruta=${c.rutaId()},data-patente=${c.patente()},
+                             data-lat=${c.tieneUbicacion()} ? ${c.latitud()} : null,
+                             data-lon=${c.tieneUbicacion()} ? ${c.longitud()} : null">
+                    <div class="flex items-baseline justify-between gap-2">
+                        <p class="text-lg font-bold tracking-wide" th:text="${c.patente()}">AB123CD</p>
+                        <a class="font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/admin/rutas/{id}(id=${c.rutaId()})}" href="#">Ver ruta</a>
+                    </div>
+                    <!-- Avance sobre la ruta -->
+                    <div class="mt-2 h-2 overflow-hidden rounded-full bg-ink/10" role="progressbar" aria-label="Avance de la ruta"
+                         aria-valuemin="0" aria-valuemax="100" th:attr="aria-valuenow=${c.avancePorcentaje()}" data-barra>
+                        <div class="h-full bg-brand" th:style="'width:' + ${c.avancePorcentaje()} + '%'" data-barra-relleno></div>
+                    </div>
+                    <p class="mt-2 text-sm" data-resumen th:text="${c.avancePorcentaje()} + '% · ' + ${c.resumen()}">40% · 2 de 5 entregas resueltas</p>
+                    <p class="mt-1 text-sm text-muted" data-ubicacion
+                       th:text="${c.tieneUbicacion()}
+                                ? ('Última ubicación: ' + ${#temporals.format(c.ultimaActualizacion(), 'dd/MM HH:mm')} + (${c.velocidad() != null} ? ' · ' + ${#numbers.formatDecimal(c.velocidad(), 1, 0)} + ' km/h' : ''))
+                                : 'Sin ubicación reportada todavía'">Última ubicación: 03/11 15:20 · 42 km/h</p>
+                </li>
+            </ul>
+        </section>
     </main>
 </div>
 

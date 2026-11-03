@@ -3,6 +3,7 @@ package ar.edu.utn.frba.ddsi.ssr.clients;
 import ar.edu.utn.frba.ddsi.ssr.config.TokenSesionInterceptor;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.EstadoCamion;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.CamionRequest;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.CamionEnRuta;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.CamionRespuesta;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionEnRevision;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.RutaDetalle;
@@ -110,6 +111,15 @@ public class LogisticaClient {
         return entregas.stream()
                 .sorted(Comparator.comparing(EntregaPublica::fechaEntrega, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
+    }
+
+    // ------------------------------------------------------------------ dashboard (P24)
+
+    /** Camiones con una ruta iniciada, con su última ubicación y el avance (GET /rutas/activas). */
+    public List<CamionEnRuta> flotaEnRuta() {
+        List<CamionEnRuta> flota = llamar(() -> restClient.get().uri("/rutas/activas").retrieve()
+                .body(new ParameterizedTypeReference<List<CamionEnRuta>>() {}));
+        return flota == null ? List.of() : flota;
     }
 
     // ------------------------------------------------------------------ rutas y revisión (P30)
