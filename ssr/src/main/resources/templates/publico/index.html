@@ -1,10 +1,115 @@
 <!DOCTYPE html>
+<!--
+  Portada pública (P01, req. UI 1). Modelo: destacados (entregas del último mes), podio y mesRanking (null si
+  incentivos no respondió o todavía no hay ranking). Las secciones con datos se ocultan si no hay datos.
+-->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout/head :: head('Inicio', ~{})}"></head>
 <body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
 <header th:replace="~{layout/header :: encabezado('inicio')}"></header>
 
-<main id="contenido" class="flex-1"></main>
+<main id="contenido" class="flex-1">
+    <!-- Propósito -->
+    <section class="bg-brand text-on-brand" aria-labelledby="titulo-portada">
+        <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+            <h1 id="titulo-portada" class="max-w-3xl text-4xl font-bold tracking-tight text-balance sm:text-5xl">Cada donación, desde el depósito hasta quien la necesita</h1>
+            <p class="mt-5 max-w-2xl text-lg text-on-brand-muted">DonaTrack es la plataforma de UTN Solidaria para registrar las donaciones de bienes, asignarlas
+                a comedores, hogares y otras entidades según lo que necesitan, y seguir cada entrega hasta que llega. Quien dona sabe dónde terminó lo que dio.</p>
+            <div class="mt-8 flex flex-wrap gap-3">
+                <a class="inline-flex min-h-12 items-center justify-center gap-2 rounded-ui bg-surface px-6 font-semibold text-ink hover:bg-surface/90" th:href="@{/registro}" href="#">Quiero donar</a>
+                <a class="inline-flex min-h-12 items-center justify-center gap-2 rounded-ui border-2 border-current px-6 font-semibold hover:bg-on-brand/10" th:href="@{/ingresar}" href="#">Ingresar</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <!-- Cómo funciona -->
+        <section class="py-12" aria-labelledby="titulo-como">
+            <h2 id="titulo-como" class="text-2xl font-bold tracking-tight sm:text-3xl">Cómo funciona</h2>
+            <ol class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" role="list">
+                <li class="rounded-ui border border-line bg-surface p-5">
+                    <span class="grid size-10 place-items-center rounded-full bg-accent font-bold text-on-accent">1</span>
+                    <h3 class="mt-3 text-lg font-bold">En el depósito</h3>
+                    <p class="mt-1 text-muted">Recibimos la donación, la registramos y la separamos por tipo de bien.</p>
+                </li>
+                <li class="rounded-ui border border-line bg-surface p-5">
+                    <span class="grid size-10 place-items-center rounded-full bg-accent font-bold text-on-accent">2</span>
+                    <h3 class="mt-3 text-lg font-bold">Asignada</h3>
+                    <p class="mt-1 text-muted">La asignamos a la entidad que más la necesita, según lo que cargaron las entidades.</p>
+                </li>
+                <li class="rounded-ui border border-line bg-surface p-5">
+                    <span class="grid size-10 place-items-center rounded-full bg-accent font-bold text-on-accent">3</span>
+                    <h3 class="mt-3 text-lg font-bold">En camino</h3>
+                    <p class="mt-1 text-muted">Sale en un camión con una ruta planificada; se puede seguir en el mapa.</p>
+                </li>
+                <li class="rounded-ui border border-line bg-surface p-5">
+                    <span class="grid size-10 place-items-center rounded-full bg-accent font-bold text-on-accent">4</span>
+                    <h3 class="mt-3 text-lg font-bold">Entregada</h3>
+                    <p class="mt-1 text-muted">La entidad confirma que la recibió y sube fotos. Te avisamos en cada paso.</p>
+                </li>
+            </ol>
+        </section>
+
+        <!-- Destacados del último mes -->
+        <section class="border-t border-line py-12" aria-labelledby="titulo-destacados" th:unless="${destacados.isEmpty()}">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
+                <h2 id="titulo-destacados" class="text-2xl font-bold tracking-tight sm:text-3xl">Entregadas en el último mes</h2>
+                <a class="font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/fotos}" href="#">Ver todas las fotos</a>
+            </div>
+            <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="list">
+                <li class="overflow-hidden rounded-ui border border-line bg-surface" th:each="d : ${destacados}">
+                    <img class="aspect-[4/3] w-full object-cover" th:if="${d.fotoId() != null}" th:src="@{/fotos/{id}(id=${d.fotoId()})}"
+                         th:alt="'Foto de la entrega de ' + ${d.subcategoria()} + ' en ' + ${d.entidad()}" alt="Foto de la entrega"
+                         width="400" height="300" loading="lazy">
+                    <div class="p-5">
+                        <p class="text-lg font-bold"><span th:text="${d.subcategoria()}">Lácteos</span>
+                            <span class="font-normal text-muted tabular-nums" th:text="'· ' + ${d.cantidad()}">· 24</span></p>
+                        <p class="mt-1" th:text="'Para ' + ${d.entidad()}">Para Comedor Los Pibes</p>
+                        <p class="mt-1 text-sm text-muted" th:if="${d.fecha() != null}"
+                           th:text="'Entregada el ' + ${#temporals.format(d.fecha(), 'dd/MM/yyyy')}">Entregada el 28/10/2026</p>
+                    </div>
+                </li>
+            </ul>
+        </section>
+
+        <!-- Los tres primeros del ranking mensual -->
+        <section class="border-t border-line py-12" aria-labelledby="titulo-podio" th:if="${podio != null and !podio.isEmpty()}">
+            <h2 id="titulo-podio" class="text-2xl font-bold tracking-tight sm:text-3xl">Donantes más activos</h2>
+            <p class="mt-2 text-muted" th:text="'Los que más misiones cumplieron en ' + ${mesRanking} + '.'">Los que más misiones cumplieron en octubre de 2026.</p>
+            <ol class="mt-6 grid gap-4 md:grid-cols-3" role="list">
+                <li class="flex items-center gap-4 rounded-ui border p-5" th:each="p : ${podio}"
+                    th:classappend="${p.posicion() == 1} ? 'border-accent bg-accent text-on-accent' : 'border-line bg-surface'">
+                    <span class="grid size-14 shrink-0 place-items-center rounded-full border-2 text-2xl font-bold tabular-nums"
+                          th:classappend="${p.posicion() == 1} ? 'border-current' : 'border-ink'" th:text="${p.posicion()}">1</span>
+                    <div class="min-w-0">
+                        <p class="truncate text-lg font-bold" th:text="${p.nombre()}">Valeria Ruiz</p>
+                        <p class="font-semibold" th:if="${p.categoria() != null}" th:text="${p.categoria()}">Transformador</p>
+                        <p class="text-sm" th:classappend="${p.posicion() == 1} ? 'opacity-90' : 'text-muted'" th:text="${p.misionesTexto()}">3 misiones cumplidas</p>
+                    </div>
+                </li>
+            </ol>
+        </section>
+
+        <!-- Accesos -->
+        <section class="border-t border-line py-12" aria-labelledby="titulo-accesos">
+            <h2 id="titulo-accesos" class="text-2xl font-bold tracking-tight sm:text-3xl">Conocé más</h2>
+            <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" role="list">
+                <li><a class="flex h-full flex-col rounded-ui border border-line bg-surface p-5 hover:border-ink" th:href="@{/fotos}" href="#">
+                    <span class="text-lg font-bold">Fotos de las entregas</span>
+                    <span class="mt-1 text-muted">Lo que recibieron las entidades, sin necesidad de ingresar.</span></a></li>
+                <li><a class="flex h-full flex-col rounded-ui border border-line bg-surface p-5 hover:border-ink" th:href="@{/mapa}" href="#">
+                    <span class="text-lg font-bold">Mapa de entregas</span>
+                    <span class="mt-1 text-muted">Dónde llegaron las donaciones.</span></a></li>
+                <li><a class="flex h-full flex-col rounded-ui border border-line bg-surface p-5 hover:border-ink" th:href="@{/registro}" href="#">
+                    <span class="text-lg font-bold">Registrarse o ingresar</span>
+                    <span class="mt-1 text-muted">Para donantes y entidades beneficiarias.</span></a></li>
+                <li><a class="flex h-full flex-col rounded-ui border border-line bg-surface p-5 hover:border-ink" th:href="@{/legal}" href="#">
+                    <span class="text-lg font-bold">Información legal</span>
+                    <span class="mt-1 text-muted">Términos, privacidad y accesibilidad.</span></a></li>
+            </ul>
+        </section>
+    </div>
+</main>
 
 <footer th:replace="~{layout/footer :: pie}"></footer>
 </body>

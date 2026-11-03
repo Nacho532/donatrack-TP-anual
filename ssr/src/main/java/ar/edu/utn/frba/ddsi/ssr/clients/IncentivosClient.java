@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.ssr.clients;
 
 import ar.edu.utn.frba.ddsi.ssr.config.TokenSesionInterceptor;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.PerfilPublico;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.RankingMensual;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.RankingResumen;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.OperacionRechazadaException;
@@ -51,6 +52,28 @@ public class IncentivosClient {
         List<RankingResumen> meses = llamar(() -> restClient.get().uri("/rankings").retrieve()
                 .body(new ParameterizedTypeReference<List<RankingResumen>>() {}));
         return meses == null ? List.of() : meses;
+    }
+
+    /**
+     * Los tres primeros del último ranking (GET /rankings/destacados, público). Para la portada: si no hay ranking o
+     * incentivos no responde, vacío (la sección no se muestra).
+     */
+    public Optional<RankingMensual> destacados() {
+        try {
+            return Optional.ofNullable(restClient.get().uri("/rankings/destacados").retrieve().body(RankingMensual.class));
+        } catch (RestClientException e) {
+            return Optional.empty();
+        }
+    }
+
+    /** Categoría de un donante (GET /donantes/{id}/publico, público). Vacío si incentivos no responde. */
+    public Optional<String> categoriaDe(Long donanteId) {
+        try {
+            PerfilPublico perfil = restClient.get().uri("/donantes/{id}/publico", donanteId).retrieve().body(PerfilPublico.class);
+            return Optional.ofNullable(perfil).map(PerfilPublico::categoria);
+        } catch (RestClientException e) {
+            return Optional.empty();
+        }
     }
 
     /** 404 se distingue del resto de los errores: para el ranking significa "ese mes no tiene ranking". */
