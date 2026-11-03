@@ -38,6 +38,12 @@ public class DonacionAEntregar {
 
     @Setter(AccessLevel.NONE)
     private boolean requiereRevisionManual;
+    /**
+     * true si la revisión es por una entrega que la entidad no recibió (en donaciones queda ENTREGA_FALLIDA);
+     * false si es porque el planificador no pudo asignarla varias veces (en donaciones sigue ASIGNADA).
+     */
+    @Setter(AccessLevel.NONE)
+    private boolean entregaNoRecibida;
 
     public DonacionAEntregar() {
     }
@@ -52,6 +58,25 @@ public class DonacionAEntregar {
         this.volumenM3 = volumenM3;
     }
 
+    /**
+     * La entidad informó que no recibió la entrega: el caso lo revisa una persona administradora (Entrega 3)
+     * y no se replanifica sola. En donaciones queda ENTREGA_FALLIDA, cuya única salida es volver al depósito.
+     */
+    public void registrarEntregaNoRecibida(String motivo) {
+        this.intentosFallidos++;
+        this.ultimoMotivoFallo = motivo;
+        this.requiereRevisionManual = true;
+        this.entregaNoRecibida = true;
+    }
+
+    /** Revisión de una que el planificador no pudo asignar: vuelve a entrar en la próxima planificación. */
+    public void volverAPlanificar() {
+        this.requiereRevisionManual = false;
+        this.entregaNoRecibida = false;
+        this.intentosFallidos = 0;
+    }
+
+    /** Fallo del planificador (no pudo asignarla): se reintenta sola hasta {@value #MAX_INTENTOS_FALLIDOS} veces. */
     public void registrarFallo(String motivo) {
         this.intentosFallidos++;
         this.ultimoMotivoFallo = motivo;

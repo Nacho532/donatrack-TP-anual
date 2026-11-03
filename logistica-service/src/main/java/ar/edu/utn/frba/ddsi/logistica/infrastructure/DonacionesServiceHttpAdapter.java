@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.time.LocalDateTime;
 
@@ -43,6 +45,34 @@ public class DonacionesServiceHttpAdapter implements DonacionesServiceClient {
     @Override
     public void marcarEntregaFallida(Long donacionId, String motivo) {
         actualizarEstado(donacionId, "ENTREGA_FALLIDA", motivo, null, null, null);
+    }
+
+    @Override
+    public void devolverAlDeposito(Long donacionId, String motivo, String usuarioResponsable) {
+        cambiarEstadoOFallar(donacionId, "EN_DEPOSITO", motivo, usuarioResponsable);
+    }
+
+    /**
+     * A diferencia de {@link #actualizarEstado}, si donaciones rechaza el cambio se informa: la revisión la está
+     * haciendo una persona y logística no debe cambiar nada si donaciones no acompaña.
+     */
+    private void cambiarEstadoOFallar(Long donacionId, String estado, String motivo, String usuarioResponsable) {
+        ActualizarEstadoDonacionRequest request = new ActualizarEstadoDonacionRequest(
+                estado, motivo, usuarioResponsable, null, null, null);
+        try {
+            restClient.patch()
+                    .uri(donacionesUrl + "/donaciones/{id}", donacionId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(request)
+                    .retrieve()
+                    .toBodilessEntity();
+            log.info("Donacion {} pasada a {} en Donaciones por {}", donacionId, estado, usuarioResponsable);
+        } catch (RestClientResponseException e) {
+            throw new IllegalStateException("Donaciones no aceptó el cambio de la donación " + donacionId + " a " + estado
+                    + ": " + e.getResponseBodyAsString());
+        } catch (RestClientException e) {
+            throw new IllegalStateException("No se pudo contactar al servicio de donaciones: " + e.getMessage());
+        }
     }
 
     private void actualizarEstado(Long donacionId, String estado, String motivo,

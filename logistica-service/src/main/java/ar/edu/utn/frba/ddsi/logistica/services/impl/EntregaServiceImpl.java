@@ -65,7 +65,7 @@ public class EntregaServiceImpl implements EntregaService {
         entregaRepository.save(entrega);
 
         DonacionAEntregar donacion = entrega.getDonacion();
-        donacion.registrarFallo(motivo);
+        donacion.registrarEntregaNoRecibida(motivo);
         donacionPendienteRepository.guardar(donacion);
 
         eventPublisher.publicarEntregaFallida(new EntregaFallidaEvent(

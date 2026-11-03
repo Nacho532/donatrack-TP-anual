@@ -48,7 +48,14 @@ public class TokenInterceptor implements HandlerInterceptor {
             new Regla("POST", "/logistica-service/camiones", SOLO_ADMIN),
             new Regla("PUT", "/logistica-service/camiones/*", SOLO_ADMIN),
             new Regla("DELETE", "/logistica-service/camiones/*", SOLO_ADMIN),
-            new Regla("PATCH", "/logistica-service/camiones/*/estado", SOLO_ADMIN)
+            new Regla("PATCH", "/logistica-service/camiones/*/estado", SOLO_ADMIN),
+            // Rutas y revisión de entregas no recibidas (P30). El detalle de una ruta también lo usa el chofer.
+            new Regla("GET", "/logistica-service/rutas", SOLO_ADMIN),
+            new Regla("GET", "/logistica-service/rutas/*", Set.of("ADMIN", "CHOFER")),
+            new Regla("POST", "/logistica-service/plan-route/planificar", SOLO_ADMIN),
+            new Regla("GET", "/logistica-service/donaciones", SOLO_ADMIN),
+            new Regla("POST", "/logistica-service/donaciones/*/replanificar", SOLO_ADMIN),
+            new Regla("POST", "/logistica-service/donaciones/*/devolver-al-deposito", SOLO_ADMIN)
     );
 
     private final AntPathMatcher rutas = new AntPathMatcher();

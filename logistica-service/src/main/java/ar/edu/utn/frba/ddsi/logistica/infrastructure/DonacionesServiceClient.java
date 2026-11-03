@@ -7,4 +7,10 @@ public interface DonacionesServiceClient {
     void marcarEnTraslado(Long donacionId, String linkSeguimiento);
     void marcarEntregada(Long donacionId, String camionPatente, LocalDateTime fechaHoraEntrega);
     void marcarEntregaFallida(Long donacionId, String motivo);
+
+    /**
+     * Revisión de una entrega no recibida: la donación volvió al depósito (de ENTREGA_FALLIDA a EN_DEPOSITO, la única
+     * salida del diagrama de estados). Falla si donaciones la rechaza.
+     */
+    void devolverAlDeposito(Long donacionId, String motivo, String usuarioResponsable);
 }
