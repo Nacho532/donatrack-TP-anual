@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<!-- Elegir la entidad final de una donación (P28). Modelo: donacion, propuesta, necesidadElegida (flash); avisos exito / error. -->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Elegir entidad', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('admin')}"></header>
+
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-admin :: menu('asignaciones')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <a class="inline-flex min-h-12 items-center gap-1 font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/admin/asignaciones}" href="#">
+            <svg th:replace="~{layout/iconos :: arrow_back('size-5')}"></svg>Volver a pendientes</a>
+
+        <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl" th:text="'Donación N° ' + ${donacion.id()}">Donación N° 12</h1>
+        <p class="mt-2 text-lg">
+            <strong th:text="${donacion.subcategoriaNombre()}">Lácteos</strong> ·
+            <span th:text="${donacion.cantidadTexto()}">24 litros</span>
+            <span th:if="${!donacion.condicionTexto().isEmpty()}" th:text="' · ' + ${donacion.condicionTexto()}"> · Nuevo</span>
+            <span th:if="${donacion.fechaVencimiento() != null}" th:text="' · vence el ' + ${#temporals.format(donacion.fechaVencimiento(), 'dd/MM/yyyy')}"> · vence el 10/11/2026</span>
+        </p>
+
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status" th:if="${exito}">
+            <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
+            <p class="font-semibold" th:text="${exito}">Se volvieron a calcular las entidades propuestas.</p>
+        </div>
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+            <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+            <div>
+                <p class="font-semibold text-danger">No se pudo asignar</p>
+                <p th:text="${error}">Indicá el volumen.</p>
+            </div>
+        </div>
+
+        <!-- Sin candidatas -->
+        <div class="mt-8 rounded-ui border border-line bg-surface p-6" th:if="${propuesta.sinCandidatas()}">
+            <p class="font-semibold">Ninguna entidad tiene una necesidad de esta subcategoría.</p>
+            <p class="mt-1 text-muted">La donación queda en depósito. Cuando una entidad cargue una necesidad, volvé a calcular.</p>
+        </div>
+
+        <th:block th:unless="${propuesta.sinCandidatas()}">
+            <!-- Coincidencias: las necesidades que eligieron todos los algoritmos -->
+            <section class="mt-8" aria-labelledby="titulo-coincidencias" th:if="${propuesta.huboInterseccion()}">
+                <h2 id="titulo-coincidencias" class="text-2xl font-bold">Coinciden los dos algoritmos</h2>
+                <p class="mt-1 text-muted">Estas entidades aparecieron en el ranking de ambos algoritmos. Elegí la que recibe la donación.</p>
+                <div class="mt-4 grid gap-3 md:grid-cols-2">
+                    <th:block th:each="c : ${propuesta.interseccion()}" th:insert="~{admin/candidata :: candidata(${c})}"></th:block>
+                </div>
+            </section>
+
+            <!-- Sin coincidencias: el ranking de cada algoritmo -->
+            <section class="mt-8" aria-labelledby="titulo-rankings" th:unless="${propuesta.huboInterseccion()}">
+                <h2 id="titulo-rankings" class="text-2xl font-bold">Los algoritmos no coincidieron</h2>
+                <p class="mt-1 text-muted">Se muestra lo que propuso cada uno, de mayor a menor puntaje. Elegí la entidad que recibe la donación.</p>
+                <div class="mt-4 grid gap-6 lg:grid-cols-2">
+                    <div th:each="r : ${propuesta.rankings()}">
+                        <h3 class="text-lg font-bold" th:text="${r.algoritmo()}">Compatibilidad semántica</h3>
+                        <p class="mt-2 text-muted" th:if="${r.candidatas().isEmpty()}">Sin propuestas.</p>
+                        <ol class="mt-2 grid gap-3" role="list">
+                            <li th:each="c : ${r.candidatas()}" th:insert="~{admin/candidata :: candidata(${c})}"></li>
+                        </ol>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Confirmación -->
+            <form id="confirmar" class="mt-8 grid max-w-xl gap-4 rounded-ui border border-line bg-surface p-5"
+                  th:action="@{/admin/asignaciones/{id}(id=${donacion.id()})}" method="post">
+                <div class="grid gap-1">
+                    <label class="font-semibold" for="volumen">Volumen de la donación (m³)</label>
+                    <input class="min-h-12 w-40 rounded-ui border border-line bg-surface px-3 tabular-nums" id="volumen" name="volumen"
+                           type="text" inputmode="decimal" required placeholder="0,5" aria-describedby="ayuda-volumen">
+                    <p id="ayuda-volumen" class="text-sm text-muted">Lo usa logística para saber cuánto lugar ocupa en el camión.</p>
+                </div>
+                <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-5 font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px justify-self-start" type="submit">
+                    <svg th:replace="~{layout/iconos :: check_circle('size-5')}"></svg>Confirmar asignación</button>
+                <p class="text-sm text-muted">La donación pasa a <strong>Asignada</strong>, se avisa a la entidad y al donante, y logística la incluye en la próxima planificación de rutas.</p>
+            </form>
+        </th:block>
+
+        <form class="mt-6" th:action="@{/admin/asignaciones/{id}/recalcular(id=${donacion.id()})}" method="post">
+            <button class="inline-flex min-h-12 cursor-pointer items-center gap-2 font-semibold text-link underline underline-offset-4 hover:text-link-strong" type="submit">
+                Volver a calcular las propuestas</button>
+        </form>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

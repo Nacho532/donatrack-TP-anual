@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!--
+  Opción del formulario de asignación (P28): una necesidad candidata con su entidad.
+  Uso: <li th:insert="~{admin/candidata :: candidata(${c})}"></li>. El radio pertenece al formulario "confirmar".
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="candidata(c)">
+    <label class="flex cursor-pointer gap-3 rounded-ui border border-line bg-surface p-4 hover:border-ink has-[:checked]:border-ink has-[:checked]:ring-2 has-[:checked]:ring-ink">
+        <input class="mt-1 size-5 shrink-0 accent-current" type="radio" name="necesidadId" form="confirmar"
+               th:value="${c.necesidadId()}" th:checked="${necesidadElegida != null and necesidadElegida == c.necesidadId()}" required>
+        <span class="min-w-0">
+            <span class="block font-bold" th:text="${c.razonSocial()}">Comedor Los Pibes</span>
+            <span class="block" th:text="${c.descripcionNecesidad()}">Leche para la merienda de 60 chicos</span>
+            <span class="mt-1 flex flex-wrap gap-2 text-sm">
+                <span class="text-muted" th:text="'Necesita ' + ${c.cantidadTexto()}">Necesita 40</span>
+                <span class="inline-flex rounded-ui px-2 font-semibold"
+                      th:classappend="${c.extraordinaria()} ? 'bg-danger/10 text-danger' : 'bg-ink/5 text-ink'"
+                      th:text="${c.tipoTexto()}">Recurrente</span>
+            </span>
+        </span>
+    </label>
+</th:block>
+</body>
+</html>

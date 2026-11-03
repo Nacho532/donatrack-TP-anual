@@ -8,6 +8,7 @@ import ar.edu.utn.frba.ddsi.ssr.dto.request.DonacionRequest;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionEnDeposito;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionRegistrada;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.PropuestaAsignacion;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonanteResumen;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.ImportacionResultado;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ImportacionRechazadaException;
@@ -206,6 +207,77 @@ public class DonacionesClient {
                     .body(DonacionEnDeposito.class);
         } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
             throw new OperacionRechazadaException("No tenés permiso para dar de baja donaciones. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+    }
+
+    // ------------------------------------------------------------------ asignación (P28)
+
+    /** GET /donaciones/{id}. */
+    public DonacionEnDeposito obtenerDonacion(Long id) {
+        DonacionEnDeposito donacion = consultar(() -> restClient.get().uri("/donaciones/{id}", id).retrieve()
+                .body(DonacionEnDeposito.class));
+        if (donacion == null) {
+            throw new OperacionRechazadaException("La donación N° " + id + " no existe.");
+        }
+        return donacion;
+    }
+
+    /**
+     * Resultado de los algoritmos de asignación para la donación: el guardado (GET) o, si todavía no se calculó
+     * (404), se calcula en el momento (POST). Solo ADMIN.
+     */
+    public PropuestaAsignacion propuestaDeAsignacion(Long donacionId) {
+        try {
+            PropuestaAsignacion guardada = restClient.get().uri("/donaciones/{id}/asignaciones", donacionId)
+                    .retrieve().body(PropuestaAsignacion.class);
+            if (guardada != null) {
+                return guardada;
+            }
+        } catch (HttpClientErrorException.NotFound e) {
+            // todavía no se calculó: se calcula abajo
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OperacionRechazadaException("No tenés permiso para asignar donaciones. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+        return calcularAsignacion(donacionId);
+    }
+
+    /** POST /donaciones/{id}/asignaciones: corre los algoritmos para la donación y guarda el resultado. Solo ADMIN. */
+    public PropuestaAsignacion calcularAsignacion(Long donacionId) {
+        return consultar(() -> restClient.post().uri("/donaciones/{id}/asignaciones", donacionId)
+                .retrieve().body(PropuestaAsignacion.class));
+    }
+
+    /** PUT /donaciones/{id}/asignaciones/{necesidadId}: confirma la necesidad final. Solo ADMIN. */
+    public void confirmarAsignacion(Long donacionId, Long necesidadId, double volumenM3, String usuarioResponsable) {
+        consultar(() -> restClient.put().uri("/donaciones/{id}/asignaciones/{necesidadId}", donacionId, necesidadId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("volumenM3", volumenM3, "usuarioResponsable", usuarioResponsable))
+                .retrieve().toBodilessEntity());
+    }
+
+    /** POST /asignaciones-masivas: corre los algoritmos para todas las donaciones en depósito. Devuelve cuántas. */
+    public int ejecutarAsignacionMasiva() {
+        String respuesta = consultar(() -> restClient.post().uri("/asignaciones-masivas").retrieve().body(String.class));
+        java.util.regex.Matcher numero = java.util.regex.Pattern.compile("(\\d+)").matcher(respuesta == null ? "" : respuesta);
+        return numero.find() ? Integer.parseInt(numero.group(1)) : 0;
+    }
+
+    /** Traduce las respuestas HTTP de las consultas y acciones de administración. */
+    private <T> T consultar(java.util.function.Supplier<T> llamada) {
+        try {
+            return llamada.get();
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OperacionRechazadaException("No tenés permiso para hacer esto. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new OperacionRechazadaException("La donación ya no existe.");
         } catch (HttpClientErrorException e) {
             throw new OperacionRechazadaException(MensajeDeError.de(e));
         } catch (RestClientException e) {
