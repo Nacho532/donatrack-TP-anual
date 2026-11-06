@@ -25,6 +25,10 @@ import org.springframework.context.annotation.Configuration;
  *                   ├─ incentivos.mision.cumplida    ─► q.incentivos.mision-cumplida    ─┐
  *                   └─ incentivos.categoria.cambiada ─► q.incentivos.categoria-cambiada ─┴─► IncentivosEventListener
  *
+ *  donaciones ─► donatrack.exchange
+ *                   ├─ donaciones.donacion.asignada ─► q.donaciones.donacion-asignada ─┐
+ *                   └─ donaciones.donante.inactivo  ─► q.donaciones.donante-inactivo  ─┴─► DonacionesEventListener
+ *
  *  Si un mensaje falla después de los reintentos del listener (o no se puede leer),
  *  se rechaza sin requeue y Rabbit lo mueve por donatrack.dlx a &lt;cola&gt;.dlq.
  *
@@ -66,6 +70,12 @@ public class RabbitMqConfig {
 
   @Value("${donatrack.events.queues.categoria-cambiada}")
   private String queueCategoriaCambiada;
+
+  @Value("${donatrack.events.queues.donacion-asignada}")
+  private String queueDonacionAsignada;
+
+  @Value("${donatrack.events.queues.donante-inactivo}")
+  private String queueDonanteInactivo;
 
   @Value("${notificaciones.reintentos.cola}")
   private String queueReintentos;
@@ -195,6 +205,48 @@ public class RabbitMqConfig {
   @Bean
   public Binding bindingDlqCategoriaCambiada() {
     return BindingBuilder.bind(dlqCategoriaCambiada()).to(deadLetterExchange()).with(queueCategoriaCambiada);
+  }
+
+  // ------------------------------------------------------------------ eventos de donaciones
+
+  @Bean
+  public Queue queueDonacionAsignada() {
+    return colaConDlq(queueDonacionAsignada);
+  }
+
+  @Bean
+  public Queue queueDonanteInactivo() {
+    return colaConDlq(queueDonanteInactivo);
+  }
+
+  @Bean
+  public Binding bindingDonacionAsignada() {
+    return BindingBuilder.bind(queueDonacionAsignada()).to(donatrackExchange()).with("donaciones.donacion.asignada");
+  }
+
+  @Bean
+  public Binding bindingDonanteInactivo() {
+    return BindingBuilder.bind(queueDonanteInactivo()).to(donatrackExchange()).with("donaciones.donante.inactivo");
+  }
+
+  @Bean
+  public Queue dlqDonacionAsignada() {
+    return dlq(queueDonacionAsignada);
+  }
+
+  @Bean
+  public Queue dlqDonanteInactivo() {
+    return dlq(queueDonanteInactivo);
+  }
+
+  @Bean
+  public Binding bindingDlqDonacionAsignada() {
+    return BindingBuilder.bind(dlqDonacionAsignada()).to(deadLetterExchange()).with(queueDonacionAsignada);
+  }
+
+  @Bean
+  public Binding bindingDlqDonanteInactivo() {
+    return BindingBuilder.bind(dlqDonanteInactivo()).to(deadLetterExchange()).with(queueDonanteInactivo);
   }
 
   // ------------------------------------------------------------------ reintentos de envío
