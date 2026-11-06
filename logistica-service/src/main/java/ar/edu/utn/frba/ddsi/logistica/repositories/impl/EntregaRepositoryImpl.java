@@ -45,6 +45,13 @@ public class EntregaRepositoryImpl implements EntregaRepository {
     }
 
     @Override
+    public List<Entrega> findByDonacion(Long donacionId) {
+        return datastore.find(Entrega.class)
+                .filter(Filters.eq("donacion.donacionId", donacionId))
+                .iterator().toList();
+    }
+
+    @Override
     public List<Entrega> findFiltradas(EstadoEntrega estado, Boolean conFotos, LocalDateTime desde, Integer limite) {
         Query<Entrega> query = datastore.find(Entrega.class);
         if (estado != null) {

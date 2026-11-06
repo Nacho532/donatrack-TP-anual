@@ -84,6 +84,11 @@ public class EntregaServiceImpl implements EntregaService {
     }
 
     @Override
+    public List<Entrega> obtenerPorDonacion(Long donacionId) {
+        return entregaRepository.findByDonacion(donacionId);
+    }
+
+    @Override
     public List<Entrega> obtenerFiltradas(EstadoEntrega estado, Boolean conFotos, LocalDateTime desde, Integer limite) {
         return entregaRepository.findFiltradas(estado, conFotos, desde, limite);
     }

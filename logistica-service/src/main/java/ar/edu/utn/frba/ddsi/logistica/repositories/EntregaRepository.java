@@ -15,4 +15,7 @@ public interface EntregaRepository {
     List<Entrega> findByEntidad(Long entidadId, EstadoEntrega estado);
     List<Entrega> findFiltradas(EstadoEntrega estado, Boolean conFotos, LocalDateTime desde, Integer limite);
     List<Entrega> findByDonante(Long donanteId, EstadoEntrega estado);
+
+    /** Las entregas de una donación (puede haber más de una si la primera no se recibió). */
+    List<Entrega> findByDonacion(Long donacionId);
 }

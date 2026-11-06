@@ -5,6 +5,7 @@ import ar.edu.utn.frba.ddsi.logistica.dto.EntregaDTO;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.EstadoEntrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Foto;
+import ar.edu.utn.frba.ddsi.logistica.security.AccesoDonante;
 import ar.edu.utn.frba.ddsi.logistica.security.AccesoEntidad;
 import ar.edu.utn.frba.ddsi.logistica.services.EntregaService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,10 +28,25 @@ public class EntregaController {
 
     private final EntregaService entregaService;
     private final AccesoEntidad accesoEntidad;
+    private final AccesoDonante accesoDonante;
 
-    public EntregaController(EntregaService entregaService, AccesoEntidad accesoEntidad) {
+    public EntregaController(EntregaService entregaService, AccesoEntidad accesoEntidad, AccesoDonante accesoDonante) {
         this.entregaService = entregaService;
         this.accesoEntidad = accesoEntidad;
+        this.accesoDonante = accesoDonante;
+    }
+
+    /**
+     * Las entregas de una donación, de la primera a la última (trazabilidad del donante, P12). Un donante solo ve
+     * las de sus donaciones (403).
+     */
+    @GetMapping("/donaciones/{donacionId}")
+    public ResponseEntity<List<EntregaDTO>> obtenerPorDonacion(@PathVariable Long donacionId, HttpServletRequest httpRequest) {
+        List<Entrega> entregas = entregaService.obtenerPorDonacion(donacionId);
+        entregas.forEach(e -> accesoDonante.verificar(httpRequest, e.getDonanteId()));
+        return ResponseEntity.ok(entregas.stream()
+                .sorted(java.util.Comparator.comparing(Entrega::getIdAsString))
+                .map(EntregaDTO::new).toList());
     }
 
     /** Una entrega. Una entidad solo ve las suyas. */

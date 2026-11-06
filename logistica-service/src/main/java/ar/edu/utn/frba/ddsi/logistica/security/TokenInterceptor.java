@@ -62,6 +62,7 @@ public class TokenInterceptor implements HandlerInterceptor {
             // Lo de una entidad beneficiaria (panel de la entidad, P19): la entidad o la persona administradora
             new Regla("GET", "/logistica-service/donaciones/entidades/*/pendientes", Set.of("ENTIDAD", "ADMIN")),
             new Regla("GET", "/logistica-service/entregas/entidades/*", Set.of("ENTIDAD", "ADMIN")),
+            new Regla("GET", "/logistica-service/entregas/donaciones/*", Set.of("DONANTE", "ADMIN")), // trazabilidad (P12)
             new Regla("GET", "/logistica-service/rutas/entidades/*/activas", Set.of("ENTIDAD", "ADMIN")), // seguimiento (P23)
             new Regla("GET", "/logistica-service/rutas/donantes/*/activas", Set.of("DONANTE", "ADMIN")), // panel del donante (P10)
             // Una entrega: verla y confirmar la recepción o informar que no llegó (P22). La entidad, solo las suyas.

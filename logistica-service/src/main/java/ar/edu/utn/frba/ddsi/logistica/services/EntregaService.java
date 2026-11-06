@@ -13,5 +13,7 @@ public interface EntregaService {
     Entrega confirmarRecepcion(ObjectId entregaId, List<Foto> fotos, String usuarioResponsable);
     Entrega registrarNoRecibida(ObjectId entregaId, String motivo, String usuarioResponsable);
     List<Entrega> obtenerPorEntidad(Long entidadId, EstadoEntrega estado);
+
+    List<Entrega> obtenerPorDonacion(Long donacionId);
     List<Entrega> obtenerFiltradas(EstadoEntrega estado, Boolean conFotos, LocalDateTime desde, Integer limite);
 }
