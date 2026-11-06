@@ -6,6 +6,7 @@ import ar.edu.utn.frba.ddsi.ssr.config.TokenSesionInterceptor;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.EntidadRequest;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.DonacionRequest;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.EstadoDonacion;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionDetalle;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionEnDeposito;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionRegistrada;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.PropuestaAsignacion;
@@ -230,6 +231,24 @@ public class DonacionesClient {
                     .body(DonacionEnDeposito.class);
         } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
             throw new OperacionRechazadaException("No tenés permiso para dar de baja donaciones. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+    }
+
+    /**
+     * GET /donaciones/{id} con su trazabilidad (detalle del donante, P12). Null si no existe; si es de otro donante,
+     * donaciones responde 403 y se informa como sin permiso.
+     */
+    public DonacionDetalle detalleDonacion(Long id) {
+        try {
+            return restClient.get().uri("/donaciones/{id}", id).retrieve().body(DonacionDetalle.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            return null;
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OperacionRechazadaException("No tenés permiso para ver esa donación.");
         } catch (HttpClientErrorException e) {
             throw new OperacionRechazadaException(MensajeDeError.de(e));
         } catch (RestClientException e) {

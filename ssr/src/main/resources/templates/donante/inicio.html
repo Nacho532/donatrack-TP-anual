@@ -90,7 +90,8 @@
                 <ul class="mt-4 divide-y divide-line rounded-ui border border-line bg-surface" role="list" th:if="${ultimas != null and !ultimas.isEmpty()}">
                     <li class="flex flex-wrap items-center justify-between gap-2 px-5 py-4" th:each="d : ${ultimas}">
                         <span>
-                            <span class="block font-semibold" th:text="${d.subcategoriaNombre()}">Lácteos</span>
+                            <a class="block font-semibold text-link underline underline-offset-4 hover:text-link-strong"
+                               th:href="@{/donante/donaciones/{id}(id=${d.id()})}" href="#" th:text="${d.subcategoriaNombre()}">Lácteos</a>
                             <span class="block text-sm text-muted" th:text="${d.cantidadTexto()} + ' · N° ' + ${d.id()}">24 litros · N° 12</span>
                         </span>
                         <span th:replace="~{layout/estados :: donacion(${d.estado()})}"></span>

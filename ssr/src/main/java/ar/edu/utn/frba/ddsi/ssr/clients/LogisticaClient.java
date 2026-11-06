@@ -165,7 +165,15 @@ public class LogisticaClient {
                 .retrieve().toBodilessEntity());
     }
 
-    // ------------------------------------------------------------------ panel del donante (P10)
+    // ------------------------------------------------------------------ panel del donante (P10) y detalle (P12)
+
+    /** Las entregas de una donación, de la primera a la última (GET /entregas/donaciones/{id}). */
+    public List<EntregaDetalle> entregasDeDonacion(Long donacionId) {
+        List<EntregaDetalle> entregas = llamar(() -> restClient.get()
+                .uri("/entregas/donaciones/{id}", donacionId).retrieve()
+                .body(new ParameterizedTypeReference<List<EntregaDetalle>>() {}));
+        return entregas == null ? List.of() : entregas;
+    }
 
     /** Entregas en traslado de las donaciones del donante (GET /rutas/donantes/{id}/activas). */
     public List<EntregaEnCamino> enCaminoDelDonante(Long donanteId) {

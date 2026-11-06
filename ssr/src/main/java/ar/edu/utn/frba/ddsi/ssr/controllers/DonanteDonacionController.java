@@ -2,6 +2,8 @@ package ar.edu.utn.frba.ddsi.ssr.controllers;
 
 import ar.edu.utn.frba.ddsi.ssr.clients.CategoriasClient;
 import ar.edu.utn.frba.ddsi.ssr.clients.DonacionesClient;
+import ar.edu.utn.frba.ddsi.ssr.clients.LogisticaClient;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionDetalle;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.CategoriaRespuesta;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionEnDeposito;
@@ -14,7 +16,9 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,8 +26,8 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Mis donaciones, con filtros (pantalla P11, req. UI 5). Solo DONANTE; donaciones-service además fuerza que sean las
- * del donante de la cuenta.
+ * Mis donaciones, con filtros (pantalla P11, req. UI 5), y el detalle con la trazabilidad de cada una (P12). Solo
+ * DONANTE; donaciones-service y logística además verifican que sean del donante de la cuenta.
  *
  * <p>Los filtros son un formulario GET sin JavaScript: estados (varios), una categoría y subcategorías (varias), tal
  * como los recibe {@code GET /donaciones}. La URL guarda el filtro. Las más recientes primero.</p>
@@ -40,12 +44,49 @@ public class DonanteDonacionController {
     private final DonanteEnSesion donanteEnSesion;
     private final DonacionesClient donacionesClient;
     private final CategoriasClient categoriasClient;
+    private final LogisticaClient logisticaClient;
 
     public DonanteDonacionController(DonanteEnSesion donanteEnSesion, DonacionesClient donacionesClient,
-                                     CategoriasClient categoriasClient) {
+                                     CategoriasClient categoriasClient, LogisticaClient logisticaClient) {
         this.donanteEnSesion = donanteEnSesion;
         this.donacionesClient = donacionesClient;
         this.categoriasClient = categoriasClient;
+        this.logisticaClient = logisticaClient;
+    }
+
+    /**
+     * Detalle y trazabilidad (P12): datos, bienes y fotos, entidad destino y recorrido (donaciones), y las entregas con
+     * camión, fecha y fotos de recepción o el motivo si no se recibió (logística). Si logística no responde, se muestra
+     * igual lo de donaciones.
+     */
+    @GetMapping("/donante/donaciones/{id}")
+    public String detalle(@PathVariable Long id, HttpSession sesion, Model model, RedirectAttributes redirect) {
+        try {
+            DonanteResumen donante = donanteEnSesion.donante(sesion).orElse(null);
+            if (donante == null) {
+                return "redirect:/donante";
+            }
+            DonacionDetalle donacion = donacionesClient.detalleDonacion(id);
+            if (donacion == null || !donante.id().equals(donacion.donanteId())) {
+                redirect.addFlashAttribute("error", "No encontramos la donación N° " + id + " entre las tuyas.");
+                return "redirect:/donante/donaciones";
+            }
+            model.addAttribute("donacion", donacion);
+        } catch (OperacionRechazadaException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return "redirect:/donante/donaciones";
+        } catch (ServicioNoDisponibleException e) {
+            redirect.addFlashAttribute("error", SIN_SERVICIO);
+            return "redirect:/donante/donaciones";
+        }
+        model.addAttribute("sinLogistica", false);
+        try {
+            model.addAttribute("entregas", logisticaClient.entregasDeDonacion(id));
+        } catch (OperacionRechazadaException | ServicioNoDisponibleException e) {
+            model.addAttribute("entregas", List.of());
+            model.addAttribute("sinLogistica", true);
+        }
+        return "donante/donacion";
     }
 
     @GetMapping("/donante/donaciones")

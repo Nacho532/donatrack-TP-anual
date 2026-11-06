@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!--
+  Detalle y trazabilidad de una donación del donante (P12). Modelo: donacion (DonacionDetalle), entregas (de
+  logística; vacía si todavía no salió del depósito), sinLogistica (logística no respondió).
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Donación N° ' + ${donacion.id()}, ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('donante')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-donante :: menu('donaciones')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <div class="max-w-4xl">
+            <a class="inline-flex min-h-12 items-center gap-1 rounded-ui font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/donante/donaciones}" href="#">
+                <svg th:replace="~{layout/iconos :: arrow_back('size-4')}"></svg>Volver a mis donaciones</a>
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+                <h1 class="text-3xl font-bold tracking-tight sm:text-4xl" th:text="${donacion.subcategoriaNombre()}">Lácteos</h1>
+                <span th:replace="~{layout/estados :: donacion(${donacion.estado()})}"></span>
+            </div>
+            <p class="mt-1 text-muted tabular-nums" th:text="'Donación N° ' + ${donacion.id()} + (${donacion.fechaRegistro() != null} ? ' · registrada el ' + ${#temporals.format(donacion.fechaRegistro(), 'dd/MM/yyyy')} : '')">Donación N° 12 · registrada el 02/11/2026</p>
+
+            <!-- Datos -->
+            <section class="mt-6 rounded-ui border border-line bg-surface p-5 sm:p-6" aria-labelledby="titulo-datos">
+                <h2 id="titulo-datos" class="text-xl font-bold">Qué donaste</h2>
+                <dl class="mt-4 grid gap-4 sm:grid-cols-3">
+                    <div>
+                        <dt class="text-sm text-muted">Cantidad</dt>
+                        <dd class="font-semibold tabular-nums" th:text="${donacion.cantidadTexto()}">24 litros</dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm text-muted">Vencimiento</dt>
+                        <dd class="font-semibold tabular-nums" th:text="${donacion.fechaVencimiento() != null} ? ${#temporals.format(donacion.fechaVencimiento(), 'dd/MM/yyyy')} : 'No vence'">20/12/2026</dd>
+                    </div>
+                    <div th:unless="${donacion.condicionTexto().isEmpty()}">
+                        <dt class="text-sm text-muted">Condición</dt>
+                        <dd class="font-semibold" th:text="${donacion.condicionTexto()}">Nuevo</dd>
+                    </div>
+                </dl>
+                <th:block th:unless="${donacion.bienesAsociados().isEmpty()}">
+                    <h3 class="mt-5 text-sm font-semibold text-muted">Bienes incluidos</h3>
+                    <ul class="mt-2 grid gap-1" role="list">
+                        <li th:each="b : ${donacion.bienesAsociados()}">
+                            <span th:text="${b.descripcion()}">Leche entera</span>
+                            <span class="text-muted tabular-nums" th:text="'· ' + ${b.cantidadTexto()}">· 24 litros</span>
+                        </li>
+                    </ul>
+                </th:block>
+                <ul class="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4" role="list" th:unless="${donacion.fotos().isEmpty()}">
+                    <li th:each="f : ${donacion.fotos()}">
+                        <a class="block overflow-hidden rounded-ui border border-line" th:href="@{/fotos/{id}(id=${f.archivoId()})}" href="#" target="_blank" rel="noopener">
+                            <img class="aspect-square w-full object-cover" th:src="@{/fotos/{id}(id=${f.archivoId()})}" src="" loading="lazy"
+                                 th:alt="'Foto del bien: ' + (${f.nombre()} ?: 'foto')" alt="Foto del bien">
+                        </a>
+                    </li>
+                </ul>
+            </section>
+
+            <!-- Entidad destino -->
+            <section class="mt-6 rounded-ui border border-line bg-surface p-5 sm:p-6" aria-labelledby="titulo-destino">
+                <h2 id="titulo-destino" class="text-xl font-bold">A quién va</h2>
+                <p class="mt-2 text-lg font-semibold" th:if="${donacion.entidadRazonSocial()}" th:text="${donacion.entidadRazonSocial()}">Comedor Los Pibes</p>
+                <p class="mt-2 text-muted" th:unless="${donacion.entidadRazonSocial()}">Todavía no se asignó a una entidad. Se asigna según las necesidades que cargan las entidades.</p>
+            </section>
+
+            <!-- Entregas: camión, fecha, fotos de recepción o motivo -->
+            <section class="mt-6 rounded-ui border border-line bg-surface p-5 sm:p-6" aria-labelledby="titulo-entrega">
+                <h2 id="titulo-entrega" class="text-xl font-bold">Entrega</h2>
+                <p class="mt-2 text-muted" th:if="${sinLogistica}">No pudimos consultar la entrega en este momento.</p>
+                <p class="mt-2 text-muted" th:if="${!sinLogistica and entregas.isEmpty()}">Todavía no salió del depósito.</p>
+                <article class="mt-4 border-t border-line pt-4 first-of-type:border-t-0 first-of-type:pt-0" th:each="e : ${entregas}">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex rounded-ui px-2 py-1 text-sm font-semibold"
+                              th:classappend="${e.estado() == null} ? 'bg-ink/5 text-ink' : (${e.estado().name() == 'EN_TRASLADO'} ? 'bg-accent text-on-accent' : (${e.estado().name() == 'ENTREGADA'} ? 'bg-link/10 text-link' : (${e.estado().name() == 'NO_RECIBIDA'} ? 'bg-danger/10 text-danger' : 'bg-ink/5 text-ink')))"
+                              th:text="${e.estado() == null} ? 'Planificada' : (${e.estado().name() == 'PENDIENTE'} ? 'Planificada' : ${e.estado().etiqueta})">Entregada</span>
+                        <span class="font-semibold tracking-wide" th:if="${e.patenteCamion()}" th:text="'Camión ' + ${e.patenteCamion()}">Camión AB123CD</span>
+                    </div>
+                    <p class="mt-2" th:if="${e.estado() != null and e.estado().name() == 'ENTREGADA' and e.fechaEntrega() != null}"
+                       th:text="'Recibida el ' + ${#temporals.format(e.fechaEntrega(), 'dd/MM/yyyy')} + ' a las ' + ${#temporals.format(e.fechaEntrega(), 'HH:mm')}">Recibida el 03/11/2026 a las 11:20</p>
+                    <p class="mt-2" th:if="${e.estado() != null and e.estado().name() == 'NO_RECIBIDA'}"
+                       th:text="'No se pudo entregar: ' + (${e.justificacionFallo()} ?: 'sin motivo informado')">No se pudo entregar: la entidad estaba cerrada.</p>
+                    <ul class="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4" role="list" th:unless="${e.fotos().isEmpty()}">
+                        <li th:each="f : ${e.fotos()}">
+                            <a class="block overflow-hidden rounded-ui border border-line" th:href="@{/fotos/{id}(id=${f.rutaArchivo()})}" href="#" target="_blank" rel="noopener">
+                                <img class="aspect-square w-full object-cover" th:src="@{/fotos/{id}(id=${f.rutaArchivo()})}" src="" loading="lazy"
+                                     th:alt="'Foto de la recepción: ' + (${f.nombre()} ?: 'foto')" alt="Foto de la recepción">
+                            </a>
+                        </li>
+                    </ul>
+                </article>
+            </section>
+
+            <!-- Línea de tiempo: historial de estados (auditoría) -->
+            <section class="mt-6 rounded-ui border border-line bg-surface p-5 sm:p-6" aria-labelledby="titulo-historial">
+                <h2 id="titulo-historial" class="text-xl font-bold">Recorrido</h2>
+                <ol class="mt-4 grid gap-0" role="list">
+                    <li class="relative border-l-2 border-line pb-5 pl-5 last:pb-0" th:each="h : ${donacion.lineaDeTiempo()}">
+                        <span class="absolute top-1.5 -left-[7px] size-3 rounded-full bg-ink" aria-hidden="true"></span>
+                        <p class="font-semibold" th:text="${h.estadoNuevo() != null} ? ${h.estadoNuevo().etiqueta} : 'Cambio de estado'">En depósito</p>
+                        <p class="text-sm text-muted tabular-nums" th:if="${h.fecha()}" th:text="${#temporals.format(h.fecha(), 'dd/MM/yyyy HH:mm')}">02/11/2026 10:15</p>
+                        <p class="mt-1 text-sm" th:if="${h.motivo()}" th:text="${h.motivo()}">Ingreso al depósito</p>
+                        <p class="text-sm text-muted" th:if="${h.usuarioResponsable()}" th:text="'Registró: ' + ${h.usuarioResponsable()}">Registró: admin@donatrack.org</p>
+                    </li>
+                </ol>
+            </section>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>
