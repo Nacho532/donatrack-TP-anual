@@ -34,6 +34,9 @@ public class RabbitMqConfig {
     @Value("${donatrack.queues.entregas-fallidas}")
     private String queueEntregasFallidas;
 
+    @Value("${donatrack.queues.ruta-iniciada}")
+    private String queueRutaIniciada;
+
     @Value("${donatrack.queues.usuario-creado}")
     private String queueUsuarioCreado;
 
@@ -85,6 +88,27 @@ public class RabbitMqConfig {
     @Bean
     public Binding bindingDlqEntregasFallidas() {
         return BindingBuilder.bind(dlqEntregasFallidas()).to(deadLetterExchange()).with(queueEntregasFallidas);
+    }
+
+    /** Inicio de ruta: las donaciones de la ruta pasan a EN_TRASLADO. */
+    @Bean
+    public Queue queueRutaIniciada() {
+        return colaConDlq(queueRutaIniciada);
+    }
+
+    @Bean
+    public Binding bindingRutaIniciada() {
+        return BindingBuilder.bind(queueRutaIniciada()).to(donatrackExchange()).with("logistica.ruta.iniciada");
+    }
+
+    @Bean
+    public Queue dlqRutaIniciada() {
+        return QueueBuilder.durable(queueRutaIniciada + ".dlq").build();
+    }
+
+    @Bean
+    public Binding bindingDlqRutaIniciada() {
+        return BindingBuilder.bind(dlqRutaIniciada()).to(deadLetterExchange()).with(queueRutaIniciada);
     }
 
     /** Cuentas creadas por authentication-service para los donantes importados. */

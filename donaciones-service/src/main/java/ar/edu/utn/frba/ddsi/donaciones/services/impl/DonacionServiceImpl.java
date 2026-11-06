@@ -98,9 +98,36 @@ public class DonacionServiceImpl implements DonacionService {
 
 
     @Override
+    public void marcarEnTraslado(Long donacionId, String linkSeguimiento) {
+        DonacionIndependiente d = donacionRepository.findById(donacionId)
+                .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + donacionId + " no existe."));
+        if (d.getEstado() != EstadoDonacion.LISTA_PARA_ENTREGAR) {
+            return; // evento repetido, o la entrega ya se registró (ver registrarTrasladoSiFalta)
+        }
+        d.cambiarEstado(EstadoDonacion.EN_TRASLADO, "El camión inició el recorrido"
+                + (linkSeguimiento == null || linkSeguimiento.isBlank() ? "" : ". Seguimiento: " + linkSeguimiento), "Servicio de Logística");
+        donacionRepository.save(d);
+    }
+
+    /**
+     * Los eventos de inicio de ruta y de entrega viajan por colas distintas: si el de la entrega llega primero, la
+     * donación todavía está LISTA_PARA_ENTREGAR. Que se entregó (o se intentó) prueba que salió en el camión, así que
+     * se registra el traslado antes, sin saltear ningún estado de la máquina.
+     */
+    private void registrarTrasladoSiFalta(DonacionIndependiente d) {
+        if (d.getEstado() == EstadoDonacion.LISTA_PARA_ENTREGAR) {
+            d.cambiarEstado(EstadoDonacion.EN_TRASLADO, "El camión inició el recorrido", "Servicio de Logística");
+        }
+    }
+
+    @Override
     public void marcarEntregada(Long donacionId, String patenteCamion, LocalDateTime fechaEntrega) {
         DonacionIndependiente d = donacionRepository.findById(donacionId)
                 .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + donacionId + " no existe."));
+        if (d.getEstado() == EstadoDonacion.ENTREGADA) {
+            return; // evento repetido
+        }
+        registrarTrasladoSiFalta(d);
         String motivo = "Recepción confirmada. Vehículo: " + patenteCamion + " | Fecha: " + fechaEntrega;
         d.cambiarEstado(EstadoDonacion.ENTREGADA, motivo, "Servicio de Logística");
 
@@ -111,6 +138,10 @@ public class DonacionServiceImpl implements DonacionService {
     public void marcarEntregaFallida(Long donacionId, String motivo) {
         DonacionIndependiente d = donacionRepository.findById(donacionId)
                 .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + donacionId + " no existe."));
+        if (d.getEstado() == EstadoDonacion.ENTREGA_FALLIDA) {
+            return; // evento repetido
+        }
+        registrarTrasladoSiFalta(d);
         d.cambiarEstado(EstadoDonacion.ENTREGA_FALLIDA, motivo, "Servicio de Logística");
 
         donacionRepository.save(d);

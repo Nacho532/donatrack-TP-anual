@@ -52,19 +52,17 @@ public class LogisticaEventListener {
         }
     }
 
-    /*
+    /** Inicio de ruta: las donaciones de la ruta pasan a EN_TRASLADO (una que falle no frena a las demás). */
     @RabbitListener(queues = "${donatrack.queues.ruta-iniciada}")
     public void handleInicioRuta(InicioRutaEvent event) {
-        if (event == null) return;
-        log.info("Evento RabbitMQ recibido en Donaciones - InicioRuta: rutaId={}", event.rutaId());
-
-        try {
-            // Asumiendo que agregás la lista de donacionIds al InicioRutaEvent en tu publisher
-            donacionService.marcarEnTrasladoBatch(event.donacionIds(), event.linkSeguimiento());
-            log.info("Donaciones asociadas a la ruta {} actualizadas a EN_TRASLADO con éxito.", event.rutaId());
-        } catch (Exception e) {
-            log.error("Error al procesar el inicio de ruta {}: {}", event.rutaId(), e.getMessage());
+        if (event == null || event.donacionIds() == null) return;
+        log.info("Evento RabbitMQ recibido en Donaciones - InicioRuta: rutaId={}, donaciones={}", event.rutaId(), event.donacionIds());
+        for (Long donacionId : event.donacionIds()) {
+            try {
+                donacionService.marcarEnTraslado(donacionId, event.linkSeguimiento());
+            } catch (Exception e) {
+                log.error("No se pudo pasar a EN_TRASLADO la donación {} de la ruta {}: {}", donacionId, event.rutaId(), e.getMessage());
+            }
         }
     }
-    */
 }

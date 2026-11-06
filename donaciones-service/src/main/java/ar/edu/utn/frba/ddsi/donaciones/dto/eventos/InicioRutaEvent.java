@@ -6,5 +6,6 @@ public record InicioRutaEvent(
         String rutaId,
         String linkSeguimiento,
         List<Long> entidadesBeneficiariasIds,
-        List<Long> donantesIds
+        List<Long> donantesIds,
+        List<Long> donacionIds
 ){}
