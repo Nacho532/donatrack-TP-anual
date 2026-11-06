@@ -11,6 +11,14 @@ public interface DonanteService {
 
     DonanteResponse getById(Long id);
 
+    /** El donante vinculado a la cuenta de authentication-service (404 si la cuenta no tiene perfil de donante). */
+    DonanteResponse getByUsuarioId(UUID usuarioId);
+
+    /**
+     * Id del donante que puede ver quien llama: con rol DONANTE, el suyo (403 si pide otro); con otro rol, el pedido.
+     */
+    Long donanteVisible(Long donanteIdPedido, String usuarioId, String rol);
+
     /**
      * Alta de un donante. Con usuarioId es idempotente: si la cuenta ya tiene perfil lo devuelve,
      * y si hay un perfil importado sin cuenta con el mismo documento y email lo vincula.

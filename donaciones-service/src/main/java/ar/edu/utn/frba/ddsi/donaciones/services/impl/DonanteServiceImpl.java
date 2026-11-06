@@ -48,6 +48,31 @@ public class DonanteServiceImpl implements DonanteService {
         return mapToResponse(donanteObtenido);
     }
 
+    @Override
+    public DonanteResponse getByUsuarioId(UUID usuarioId) {
+        return donanteRepository.findByUsuarioId(usuarioId)
+                .map(this::mapToResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("La cuenta no tiene un perfil de donante registrado."));
+    }
+
+    @Override
+    public Long donanteVisible(Long donanteIdPedido, String usuarioId, String rol) {
+        if (!"DONANTE".equals(rol)) {
+            return donanteIdPedido; // la regla del TokenInterceptor ya decidió (ADMIN)
+        }
+        Long propio;
+        try {
+            propio = donanteRepository.findByUsuarioId(UUID.fromString(usuarioId)).map(PersonaDonante::getId).orElse(null);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            propio = null;
+        }
+        if (propio == null || (donanteIdPedido != null && !donanteIdPedido.equals(propio))) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "Solo podés ver tus propias donaciones y tu perfil.");
+        }
+        return propio;
+    }
+
     private PersonaDonante getDonanteOrThrow(Long donanteId) {
         return donanteRepository.findById(donanteId)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró donante con id " + donanteId));

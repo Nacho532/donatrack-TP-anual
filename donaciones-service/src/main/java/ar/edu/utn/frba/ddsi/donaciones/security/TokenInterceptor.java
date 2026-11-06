@@ -49,11 +49,17 @@ public class TokenInterceptor implements HandlerInterceptor {
             // Alta de donantes en el depósito y búsqueda (muestran datos personales)
             new Regla("POST", "/donaciones-service/donantes/deposito", SOLO_ADMIN),
             new Regla("GET", "/donaciones-service/donantes/buscar", SOLO_ADMIN),
+            // El donante de la cuenta que inició sesión (panel del donante, P10) y un donante por id: la persona
+            // administradora o el propio donante (DonantesController lo verifica). Borrar un perfil: solo ADMIN.
+            new Regla("GET", "/donaciones-service/donantes/mi-perfil", Set.of("DONANTE")),
+            new Regla("GET", "/donaciones-service/donantes/*", Set.of("ADMIN", "DONANTE")),
+            new Regla("DELETE", "/donaciones-service/donantes/*", SOLO_ADMIN),
             // Registro de una donación recibida en el depósito: la carga la persona administradora
             new Regla("POST", "/donaciones-service/donaciones", SOLO_ADMIN),
             // Consulta de las donaciones y baja de una en depósito (P27). El PATCH queda sin regla: lo usa
             // logistica-service, que llama sin token de usuario.
-            new Regla("GET", "/donaciones-service/donaciones", SOLO_ADMIN),
+            // El donante también, pero solo las suyas (DonacionesController fuerza su donanteId, P11).
+            new Regla("GET", "/donaciones-service/donaciones", Set.of("ADMIN", "DONANTE")),
             new Regla("POST", "/donaciones-service/donaciones/*/baja", SOLO_ADMIN),
             // Asignación de donaciones a necesidades (P28): rankings, confirmación y ejecución a demanda
             new Regla("GET", "/donaciones-service/donaciones/*/asignaciones", SOLO_ADMIN),

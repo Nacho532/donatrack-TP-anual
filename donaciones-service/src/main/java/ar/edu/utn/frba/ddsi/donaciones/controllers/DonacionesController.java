@@ -2,7 +2,9 @@ package ar.edu.utn.frba.ddsi.donaciones.controllers;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.*;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
+import ar.edu.utn.frba.ddsi.donaciones.security.TokenInterceptor;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonacionService;
+import ar.edu.utn.frba.ddsi.donaciones.services.DonanteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,9 +16,11 @@ import java.util.List;
 public class DonacionesController {
 
     private final DonacionService donacionService;
+    private final DonanteService donanteService;
 
-    public DonacionesController(DonacionService donacionService) {
+    public DonacionesController(DonacionService donacionService, DonanteService donanteService) {
         this.donacionService = donacionService;
+        this.donanteService = donanteService;
     }
 
     @PostMapping
@@ -30,8 +34,12 @@ public class DonacionesController {
             @RequestParam(name = "estado", required = false) List<EstadoDonacion> estados,
             @RequestParam(required = false) Long donanteId,
             @RequestParam(required = false) Long categoriaId,
-            @RequestParam(name = "subcategoriaId", required = false) List<Long> subcategoriaIds) {
-        return ResponseEntity.ok(this.donacionService.buscar(donanteId, estados, categoriaId, subcategoriaIds));
+            @RequestParam(name = "subcategoriaId", required = false) List<Long> subcategoriaIds,
+            @RequestAttribute(name = TokenInterceptor.USUARIO_ID, required = false) String usuarioId,
+            @RequestAttribute(name = TokenInterceptor.ROL, required = false) String rol) {
+        // Un donante solo ve las suyas: se usa su donanteId (403 si pide el de otro)
+        Long donanteVisible = donanteService.donanteVisible(donanteId, usuarioId, rol);
+        return ResponseEntity.ok(this.donacionService.buscar(donanteVisible, estados, categoriaId, subcategoriaIds));
     }
 
     @PostMapping("/{id}/baja")

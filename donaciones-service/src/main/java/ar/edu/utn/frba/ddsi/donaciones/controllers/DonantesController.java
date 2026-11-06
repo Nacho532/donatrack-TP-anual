@@ -4,6 +4,7 @@ import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosDonante;
 import ar.edu.utn.frba.ddsi.donaciones.dto.DonanteResponse;
 import ar.edu.utn.frba.ddsi.donaciones.dto.ImportacionDonantesResponse;
 import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAlta;
+import ar.edu.utn.frba.ddsi.donaciones.security.TokenInterceptor;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonanteImportService;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonanteService;
 import org.springframework.http.HttpStatus;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/donaciones-service/donantes")
@@ -32,8 +34,16 @@ public class DonantesController {
     @GetMapping("/{id}")
     // DonanteResponse va a representar un DTO
     // mouse en DonanteResponse -> more actions -> create record -> mover al package dto
-    public DonanteResponse getById(@PathVariable Long id) {
-        return this.donantesService.getById(id);
+    public DonanteResponse getById(@PathVariable Long id,
+                                   @RequestAttribute(name = TokenInterceptor.USUARIO_ID, required = false) String usuarioId,
+                                   @RequestAttribute(name = TokenInterceptor.ROL, required = false) String rol) {
+        return this.donantesService.getById(donantesService.donanteVisible(id, usuarioId, rol));
+    }
+
+    /** El donante de la cuenta del token (panel del donante, P10): sin recibir ids. */
+    @GetMapping("/mi-perfil")
+    public DonanteResponse miPerfil(@RequestAttribute(TokenInterceptor.USUARIO_ID) String usuarioId) {
+        return donantesService.getByUsuarioId(UUID.fromString(usuarioId));
     }
 
     /** 201 si se creó el perfil; 200 si la cuenta ya tenía perfil o se vinculó uno importado. */
