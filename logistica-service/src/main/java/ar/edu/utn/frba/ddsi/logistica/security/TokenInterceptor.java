@@ -55,7 +55,10 @@ public class TokenInterceptor implements HandlerInterceptor {
             new Regla("POST", "/logistica-service/plan-route/planificar", SOLO_ADMIN),
             new Regla("GET", "/logistica-service/donaciones", SOLO_ADMIN),
             new Regla("POST", "/logistica-service/donaciones/*/replanificar", SOLO_ADMIN),
-            new Regla("POST", "/logistica-service/donaciones/*/devolver-al-deposito", SOLO_ADMIN)
+            new Regla("POST", "/logistica-service/donaciones/*/devolver-al-deposito", SOLO_ADMIN),
+            // Lo de una entidad beneficiaria (panel de la entidad, P19): la entidad o la persona administradora
+            new Regla("GET", "/logistica-service/donaciones/entidades/*/pendientes", Set.of("ENTIDAD", "ADMIN")),
+            new Regla("GET", "/logistica-service/entregas/entidades/*", Set.of("ENTIDAD", "ADMIN"))
     );
 
     private final AntPathMatcher rutas = new AntPathMatcher();
