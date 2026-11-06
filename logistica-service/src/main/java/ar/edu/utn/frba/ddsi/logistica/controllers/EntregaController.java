@@ -5,7 +5,9 @@ import ar.edu.utn.frba.ddsi.logistica.dto.EntregaDTO;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.EstadoEntrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Foto;
+import ar.edu.utn.frba.ddsi.logistica.security.AccesoEntidad;
 import ar.edu.utn.frba.ddsi.logistica.services.EntregaService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.bson.types.ObjectId;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -21,37 +23,53 @@ public class EntregaController {
 
     private static final String ESTADO_ENTREGADA = "ENTREGADA";
     private static final String ESTADO_NO_RECIBIDA = "NO_RECIBIDA";
+    private static final int MAX_MOTIVO = 500;
 
     private final EntregaService entregaService;
+    private final AccesoEntidad accesoEntidad;
 
-    public EntregaController(EntregaService entregaService) {
+    public EntregaController(EntregaService entregaService, AccesoEntidad accesoEntidad) {
         this.entregaService = entregaService;
+        this.accesoEntidad = accesoEntidad;
     }
 
+    /** Una entrega. Una entidad solo ve las suyas. */
     @GetMapping("/{id}")
-    public ResponseEntity<Entrega> obtenerPorId(@PathVariable String id) {
+    public ResponseEntity<EntregaDTO> obtenerPorId(@PathVariable String id, HttpServletRequest httpRequest) {
         try {
-            return ResponseEntity.ok(entregaService.obtenerPorId(new ObjectId(id)));
+            Entrega entrega = entregaService.obtenerPorId(new ObjectId(id));
+            accesoEntidad.verificar(httpRequest, entrega.getEntidadBeneficiariaId());
+            return ResponseEntity.ok(new EntregaDTO(entrega));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();
         }
     }
 
+    /**
+     * La entidad confirma la recepción (con fotos) o informa que no la recibió (con motivo). Solo desde EN_TRASLADO
+     * (409 si no) y solo sobre sus propias entregas (403).
+     */
     @PatchMapping("/{id}")
-    public ResponseEntity<?> actualizarEstado(@PathVariable String id, @RequestBody ActualizarEstadoEntregaRequest request) {
+    public ResponseEntity<?> actualizarEstado(@PathVariable String id, @RequestBody ActualizarEstadoEntregaRequest request,
+                                              HttpServletRequest httpRequest) {
         String estado = request.estado() == null ? "" : request.estado().toUpperCase();
         String usuarioResponsable = usuarioODefault(request.usuarioResponsable());
 
         try {
             ObjectId objectId = new ObjectId(id);
+            accesoEntidad.verificar(httpRequest, entregaService.obtenerPorId(objectId).getEntidadBeneficiariaId());
             if (ESTADO_ENTREGADA.equals(estado)) {
                 List<Foto> fotos = request.fotos() == null
                         ? List.of()
                         : request.fotos().stream().map(f -> new Foto(f.rutaArchivo(), f.nombre())).toList();
-                return ResponseEntity.ok(entregaService.confirmarRecepcion(objectId, fotos, usuarioResponsable));
+                return ResponseEntity.ok(new EntregaDTO(entregaService.confirmarRecepcion(objectId, fotos, usuarioResponsable)));
             }
             if (ESTADO_NO_RECIBIDA.equals(estado)) {
-                return ResponseEntity.ok(entregaService.registrarNoRecibida(objectId, request.motivo(), usuarioResponsable));
+                String motivo = request.motivo() == null ? "" : request.motivo().strip();
+                if (motivo.isEmpty() || motivo.length() > MAX_MOTIVO) {
+                    return ResponseEntity.badRequest().body("Indicá el motivo (hasta " + MAX_MOTIVO + " caracteres).");
+                }
+                return ResponseEntity.ok(new EntregaDTO(entregaService.registrarNoRecibida(objectId, motivo, usuarioResponsable)));
             }
             return ResponseEntity.badRequest().body("Transicion de estado no soportada: " + request.estado());
         } catch (IllegalArgumentException e) {
@@ -64,10 +82,14 @@ public class EntregaController {
     private String usuarioODefault(String usuarioResponsable) {
         return (usuarioResponsable == null || usuarioResponsable.isBlank()) ? "Entidad Beneficiaria" : usuarioResponsable;
     }
+
+    /** Las entregas de una entidad. Una entidad solo pide las suyas. */
     @GetMapping("/entidades/{id}")
     public ResponseEntity<List<EntregaDTO>> obtenerEntregasDeEntidad(
             @PathVariable Long id,
-            @RequestParam(required = false) String estado) {
+            @RequestParam(required = false) String estado,
+            HttpServletRequest httpRequest) {
+        accesoEntidad.verificar(httpRequest, id);
         try {
             List<Entrega> entregas = entregaService.obtenerPorEntidad(id, aEstado(estado));
             return ResponseEntity.ok(entregas.stream().map(EntregaDTO::new).toList());

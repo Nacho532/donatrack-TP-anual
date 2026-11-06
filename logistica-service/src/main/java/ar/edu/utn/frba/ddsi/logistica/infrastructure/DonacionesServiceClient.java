@@ -13,4 +13,10 @@ public interface DonacionesServiceClient {
      * salida del diagrama de estados). Falla si donaciones la rechaza.
      */
     void devolverAlDeposito(Long donacionId, String motivo, String usuarioResponsable);
+
+    /**
+     * Id de la entidad beneficiaria de la cuenta del token (GET /entidades-beneficiarias/mi-entidad), o null si la
+     * cuenta no tiene entidad. Falla (IllegalStateException) si no se pudo contactar a donaciones.
+     */
+    Long entidadDelUsuario(String authorization);
 }

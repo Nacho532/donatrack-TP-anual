@@ -4,13 +4,16 @@ import ar.edu.utn.frba.ddsi.logistica.dto.ActualizarEstadoDonacionRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 @Component
 public class DonacionesServiceHttpAdapter implements DonacionesServiceClient {
@@ -50,6 +53,23 @@ public class DonacionesServiceHttpAdapter implements DonacionesServiceClient {
     @Override
     public void devolverAlDeposito(Long donacionId, String motivo, String usuarioResponsable) {
         cambiarEstadoOFallar(donacionId, "EN_DEPOSITO", motivo, usuarioResponsable);
+    }
+
+    @Override
+    public Long entidadDelUsuario(String authorization) {
+        try {
+            Map<?, ?> entidad = restClient.get()
+                    .uri(donacionesUrl + "/entidades-beneficiarias/mi-entidad")
+                    .header(HttpHeaders.AUTHORIZATION, authorization)
+                    .retrieve()
+                    .body(Map.class);
+            Object id = entidad == null ? null : entidad.get("id");
+            return id instanceof Number numero ? numero.longValue() : null;
+        } catch (HttpClientErrorException e) {
+            return null; // 401, 403 o 404: la cuenta no tiene entidad
+        } catch (RestClientException e) {
+            throw new IllegalStateException("No se pudo contactar al servicio de donaciones: " + e.getMessage());
+        }
     }
 
     /**

@@ -32,6 +32,9 @@ public class TokenInterceptor implements HandlerInterceptor {
     /** Atributo de la request con el id del usuario (claim sub), para chequeos de dueño. */
     public static final String USUARIO_ID = "usuarioId";
 
+    /** Atributo de la request con el rol del token, para el chequeo de dueño de las entidades ({@link AccesoEntidad}). */
+    public static final String ROL = "rol";
+
     private record Regla(String metodo, String ruta, Set<String> roles) {}
 
     private static final Set<String> SOLO_ADMIN = Set.of("ADMIN");
@@ -58,7 +61,10 @@ public class TokenInterceptor implements HandlerInterceptor {
             new Regla("POST", "/logistica-service/donaciones/*/devolver-al-deposito", SOLO_ADMIN),
             // Lo de una entidad beneficiaria (panel de la entidad, P19): la entidad o la persona administradora
             new Regla("GET", "/logistica-service/donaciones/entidades/*/pendientes", Set.of("ENTIDAD", "ADMIN")),
-            new Regla("GET", "/logistica-service/entregas/entidades/*", Set.of("ENTIDAD", "ADMIN"))
+            new Regla("GET", "/logistica-service/entregas/entidades/*", Set.of("ENTIDAD", "ADMIN")),
+            // Una entrega: verla y confirmar la recepción o informar que no llegó (P22). La entidad, solo las suyas.
+            new Regla("GET", "/logistica-service/entregas/*", Set.of("ENTIDAD", "ADMIN", "CHOFER")),
+            new Regla("PATCH", "/logistica-service/entregas/*", Set.of("ENTIDAD", "ADMIN"))
     );
 
     private final AntPathMatcher rutas = new AntPathMatcher();
@@ -94,6 +100,7 @@ public class TokenInterceptor implements HandlerInterceptor {
             return rechazar(response, 403, "SIN_PERMISO", "No tenés permiso para realizar esta acción.");
         }
         request.setAttribute(USUARIO_ID, claims.getSubject());
+        request.setAttribute(ROL, claims.get("rol", String.class));
         return true;
     }
 

@@ -3,7 +3,9 @@ package ar.edu.utn.frba.ddsi.logistica.controllers;
 import ar.edu.utn.frba.ddsi.logistica.dto.LogisticaDonacionRequest;
 import ar.edu.utn.frba.ddsi.logistica.dto.planificador.DonacionAEntregarDTO;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.pendientes.DonacionAEntregar;
+import ar.edu.utn.frba.ddsi.logistica.security.AccesoEntidad;
 import ar.edu.utn.frba.ddsi.logistica.services.DonacionPendienteService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,9 +18,11 @@ import java.util.Map;
 public class DonacionPendienteController {
 
     private final DonacionPendienteService donacionPendienteService;
+    private final AccesoEntidad accesoEntidad;
 
-    public DonacionPendienteController(DonacionPendienteService donacionPendienteService) {
+    public DonacionPendienteController(DonacionPendienteService donacionPendienteService, AccesoEntidad accesoEntidad) {
         this.donacionPendienteService = donacionPendienteService;
+        this.accesoEntidad = accesoEntidad;
     }
 
     @PostMapping
@@ -72,7 +76,8 @@ public class DonacionPendienteController {
     }
 
     @GetMapping("/entidades/{id}/pendientes")
-    public ResponseEntity<List<DonacionAEntregarDTO>> obtenerPendientesDeEntidad(@PathVariable Long id) {
+    public ResponseEntity<List<DonacionAEntregarDTO>> obtenerPendientesDeEntidad(@PathVariable Long id, HttpServletRequest request) {
+        accesoEntidad.verificar(request, id);
         List<DonacionAEntregarDTO> dtos = donacionPendienteService.obtenerPendientesDeEntidad(id).stream()
                 .map(DonacionAEntregarDTO::new)
                 .toList();
