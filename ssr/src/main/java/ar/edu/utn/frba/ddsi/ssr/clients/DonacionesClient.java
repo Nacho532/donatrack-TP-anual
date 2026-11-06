@@ -30,6 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** Cliente HTTP de donaciones-service (parte del Modelo en MVC). */
 @Component
@@ -131,7 +132,22 @@ public class DonacionesClient {
         }
     }
 
-    /** GET /donantes/{id}: el donante elegido para registrar una donación. */
+    /** GET /donantes/mi-perfil: el donante de la cuenta del token, o vacío si la cuenta no tiene perfil (P10). */
+    public Optional<DonanteResumen> miPerfil() {
+        try {
+            return Optional.ofNullable(restClient.get().uri("/donantes/mi-perfil").retrieve().body(DonanteResumen.class));
+        } catch (HttpClientErrorException.NotFound e) {
+            return Optional.empty();
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OperacionRechazadaException("No tenés permiso para ver este perfil. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+    }
+
+    /** GET /donantes/{id}: el donante elegido para registrar una donación (ADMIN) o el propio (DONANTE). */
     public DonanteResumen obtenerDonante(Long id) {
         try {
             return restClient.get().uri("/donantes/{id}", id).retrieve().body(DonanteResumen.class);
@@ -168,17 +184,24 @@ public class DonacionesClient {
     }
 
     /**
-     * GET /donaciones con filtros (los null no se envían). Solo ADMIN.
+     * GET /donaciones con filtros (los null no se envían). ADMIN, o el donante (donaciones le devuelve solo las suyas).
      */
     public List<DonacionEnDeposito> listarDonaciones(EstadoDonacion estado, Long donanteId, Long categoriaId, Long subcategoriaId) {
+        return listarDonaciones(estado == null ? List.<EstadoDonacion>of() : List.of(estado), donanteId, categoriaId,
+                subcategoriaId == null ? List.<Long>of() : List.of(subcategoriaId));
+    }
+
+    /** GET /donaciones con varios estados y varias subcategorías (mis donaciones, P11). Las listas vacías no filtran. */
+    public List<DonacionEnDeposito> listarDonaciones(List<EstadoDonacion> estados, Long donanteId, Long categoriaId,
+                                                     List<Long> subcategoriaIds) {
         try {
             List<DonacionEnDeposito> donaciones = restClient.get()
                     .uri(u -> {
                         u.path("/donaciones");
-                        if (estado != null) u.queryParam("estado", estado.name());
+                        estados.forEach(e -> u.queryParam("estado", e.name()));
                         if (donanteId != null) u.queryParam("donanteId", donanteId);
                         if (categoriaId != null) u.queryParam("categoriaId", categoriaId);
-                        if (subcategoriaId != null) u.queryParam("subcategoriaId", subcategoriaId);
+                        subcategoriaIds.forEach(s -> u.queryParam("subcategoriaId", s));
                         return u.build();
                     })
                     .retrieve()

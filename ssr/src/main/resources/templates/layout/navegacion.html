@@ -26,6 +26,10 @@
     <li th:if="${usuario != null and usuario.rol() == 'ADMIN'}"><a class="flex min-h-12 items-center rounded-ui px-4 font-medium text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent"
            th:href="@{/admin}" href="#" th:attr="aria-current=${actual == 'admin'} ? 'page' : null">Administración</a></li>
 
+    <!-- Persona donante: acceso a su panel -->
+    <li th:if="${usuario != null and usuario.rol() == 'DONANTE'}"><a class="flex min-h-12 items-center rounded-ui px-4 font-medium text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent"
+           th:href="@{/donante}" href="#" th:attr="aria-current=${actual == 'donante'} ? 'page' : null">Mi panel</a></li>
+
     <!-- Entidad beneficiaria: acceso a su panel -->
     <li th:if="${usuario != null and usuario.rol() == 'ENTIDAD'}"><a class="flex min-h-12 items-center rounded-ui px-4 font-medium text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent"
            th:href="@{/entidad}" href="#" th:attr="aria-current=${actual == 'entidad'} ? 'page' : null">Mi entidad</a></li>

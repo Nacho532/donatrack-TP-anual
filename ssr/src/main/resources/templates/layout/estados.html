@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<!--
+  Etiquetas de color de los estados. Uso: <span th:replace="~{layout/estados :: donacion(${d.estado()})}"></span>
+  donacion(e): estado de una donación (EstadoDonacion). En traslado resalta; entregada en azul; fallida, vencida o
+  cancelada en rojo; el resto, neutro.
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<span th:fragment="donacion(e)" class="inline-flex rounded-ui px-2 py-1 text-sm font-semibold whitespace-nowrap"
+      th:classappend="${e == null} ? 'bg-ink/5 text-ink' : (${e.name() == 'EN_TRASLADO'} ? 'bg-accent text-on-accent' : (${e.name() == 'ENTREGADA'} ? 'bg-link/10 text-link' : (${e.name() == 'ENTREGA_FALLIDA' or e.name() == 'VENCIDA' or e.name() == 'CANCELADA'} ? 'bg-danger/10 text-danger' : 'bg-ink/5 text-ink')))"
+      th:text="${e == null} ? '—' : ${e.etiqueta}">En depósito</span>
+</body>
+</html>

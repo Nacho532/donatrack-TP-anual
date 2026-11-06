@@ -165,6 +165,16 @@ public class LogisticaClient {
                 .retrieve().toBodilessEntity());
     }
 
+    // ------------------------------------------------------------------ panel del donante (P10)
+
+    /** Entregas en traslado de las donaciones del donante (GET /rutas/donantes/{id}/activas). */
+    public List<EntregaEnCamino> enCaminoDelDonante(Long donanteId) {
+        List<EntregaEnCamino> entregas = llamar(() -> restClient.get()
+                .uri("/rutas/donantes/{id}/activas", donanteId).retrieve()
+                .body(new ParameterizedTypeReference<List<EntregaEnCamino>>() {}));
+        return entregas == null ? List.of() : entregas;
+    }
+
     // ------------------------------------------------------------------ seguimiento de la entidad (P23)
 
     /** Entregas en traslado hacia la entidad, con su camión y la última ubicación (GET /rutas/entidades/{id}/activas). */

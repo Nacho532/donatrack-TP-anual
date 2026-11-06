@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<!--
+  Panel del donante (P10). Modelo: donante, totalDonaciones, ultimas (null si donaciones no respondió: sinDonaciones),
+  misiones (solo persona humana; null si incentivos no respondió o todavía no tiene actividad), enCamino (sinLogistica
+  si logística no respondió), sinPerfil (la cuenta no tiene perfil de donante), error.
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Mi panel', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('donante')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-donante :: menu('inicio')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <th:block th:if="${sinPerfil}">
+            <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Tu cuenta no tiene un perfil de donante</h1>
+            <p class="mt-3 max-w-2xl text-muted">El registro no se completó. Volvé a registrarte con el mismo email y contraseña para terminarlo, o comunicate con UTN Solidaria.</p>
+        </th:block>
+
+        <th:block th:if="${error}">
+            <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Mi panel</h1>
+            <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert">
+                <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+                <p th:text="${error}">No pudimos cargar tus datos.</p>
+            </div>
+        </th:block>
+
+        <th:block th:if="${donante}">
+            <h1 class="text-3xl font-bold tracking-tight sm:text-4xl" th:text="'Hola, ' + ${donante.nombre()}">Hola, Ana Pérez</h1>
+            <p class="mt-2 text-muted" th:text="${donante.esPersona()} ? 'Gracias por sumar tus donaciones.' : 'Gracias por sumar las donaciones de tu organización.'">Gracias por sumar tus donaciones.</p>
+
+            <div class="mt-8 grid gap-6 xl:grid-cols-2">
+                <!-- Incentivos: categoría y misión en curso (solo persona humana) -->
+                <section class="rounded-ui border border-line bg-surface p-5 sm:p-6" aria-labelledby="titulo-incentivos" th:if="${donante.esPersona()}">
+                    <h2 id="titulo-incentivos" class="text-xl font-bold">Tu categoría</h2>
+                    <th:block th:if="${misiones}">
+                        <p class="mt-2 text-3xl font-bold" th:text="${misiones.categoria()}">Colaborador</p>
+                        <p class="mt-1 text-sm text-muted" th:if="${misiones.siguienteCategoria()}"
+                           th:text="'Completá las misiones para llegar a ' + ${misiones.siguienteCategoria()} + ' (' + ${misiones.completadas()} + ' de ' + ${misiones.misiones().size()} + ' completadas).'">Completá las misiones para llegar a Benefactor.</p>
+                        <th:block th:with="actual=${misiones.actual().orElse(null)}">
+                            <div class="mt-5" th:if="${actual}">
+                                <p class="text-sm font-semibold text-muted">Misión en curso</p>
+                                <p class="mt-1 font-semibold" th:text="${actual.nombre()}">Racha de 3 meses</p>
+                                <p class="text-sm text-muted" th:text="${actual.descripcion()}">Doná al menos una vez por mes durante 3 meses seguidos.</p>
+                                <div class="mt-3 h-2 overflow-hidden rounded-full bg-ink/10" role="progressbar" aria-label="Avance de la misión"
+                                     aria-valuemin="0" aria-valuemax="100" th:attr="aria-valuenow=${actual.porcentaje()}">
+                                    <div class="h-full bg-brand" th:style="'width:' + ${actual.porcentaje()} + '%'"></div>
+                                </div>
+                                <p class="mt-2 text-sm" th:text="${actual.progreso()} + ' de ' + ${actual.objetivo()} + ' · te falta ' + ${actual.restante()}">1 de 3 · te falta 2</p>
+                                <p class="mt-1 text-sm font-semibold text-danger" th:if="${actual.rachaPerdida()}">Perdiste la racha por un mes sin donar: empieza de nuevo.</p>
+                            </div>
+                            <p class="mt-5 font-semibold" th:if="${actual == null and misiones.todasCompletadas()}">Completaste todas las misiones de la última categoría.</p>
+                        </th:block>
+                    </th:block>
+                    <p class="mt-2 text-muted" th:unless="${misiones}">Todavía no hay información de incentivos. Aparece con tu primera donación (o el servicio de incentivos no respondió).</p>
+                </section>
+
+                <!-- Entregas en camino -->
+                <section class="rounded-ui border border-line bg-surface p-5 sm:p-6" aria-labelledby="titulo-camino">
+                    <h2 id="titulo-camino" class="text-xl font-bold">En camino a las entidades</h2>
+                    <p class="mt-2 text-muted" th:if="${sinLogistica}">No pudimos consultar las entregas en este momento.</p>
+                    <p class="mt-2 text-muted" th:if="${enCamino != null and enCamino.isEmpty()}">Ninguna de tus donaciones está en camino ahora.</p>
+                    <ul class="mt-4 grid gap-3" role="list" th:if="${enCamino != null and !enCamino.isEmpty()}">
+                        <li class="rounded-ui border border-line p-4" th:each="e : ${enCamino}">
+                            <div class="flex items-baseline justify-between gap-2">
+                                <p class="font-semibold" th:text="${e.carga()}">24 Lácteos</p>
+                                <p class="text-sm font-semibold tracking-wide" th:text="${e.patente()}">AB123CD</p>
+                            </div>
+                            <p class="text-sm text-muted" th:text="${e.destino()}">Av. Rivadavia 7200, Flores</p>
+                            <div class="mt-2 h-2 overflow-hidden rounded-full bg-ink/10" role="progressbar" aria-label="Avance de la ruta"
+                                 aria-valuemin="0" aria-valuemax="100" th:attr="aria-valuenow=${e.avancePorcentaje()}">
+                                <div class="h-full bg-brand" th:style="'width:' + ${e.avancePorcentaje()} + '%'"></div>
+                            </div>
+                            <p class="mt-1 text-sm" th:text="${e.paradasAntes() == 0} ? 'Es la próxima parada del camión' : (${e.paradasAntes()} + (${e.paradasAntes() == 1} ? ' parada antes' : ' paradas antes'))">Es la próxima parada del camión</p>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <!-- Últimas donaciones -->
+            <section class="mt-8" aria-labelledby="titulo-ultimas">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 id="titulo-ultimas" class="text-2xl font-bold">Tus últimas donaciones</h2>
+                    <a class="inline-flex min-h-12 items-center gap-1 font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/donante/donaciones}" href="#"
+                       th:text="${totalDonaciones != null} ? 'Ver todas (' + ${totalDonaciones} + ')' : 'Ver todas'">Ver todas (12)</a>
+                </div>
+                <p class="mt-4 rounded-ui border border-line bg-surface p-6 text-muted" th:if="${sinDonaciones}">No pudimos consultar tus donaciones. Probá de nuevo en unos minutos.</p>
+                <p class="mt-4 rounded-ui border border-line bg-surface p-6 text-muted" th:if="${ultimas != null and ultimas.isEmpty()}">Todavía no registramos donaciones tuyas. Cuando lleves bienes al depósito, aparecen acá.</p>
+                <ul class="mt-4 divide-y divide-line rounded-ui border border-line bg-surface" role="list" th:if="${ultimas != null and !ultimas.isEmpty()}">
+                    <li class="flex flex-wrap items-center justify-between gap-2 px-5 py-4" th:each="d : ${ultimas}">
+                        <span>
+                            <span class="block font-semibold" th:text="${d.subcategoriaNombre()}">Lácteos</span>
+                            <span class="block text-sm text-muted" th:text="${d.cantidadTexto()} + ' · N° ' + ${d.id()}">24 litros · N° 12</span>
+                        </span>
+                        <span th:replace="~{layout/estados :: donacion(${d.estado()})}"></span>
+                    </li>
+                </ul>
+            </section>
+        </th:block>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

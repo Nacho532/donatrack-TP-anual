@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.ssr.clients;
 
 import ar.edu.utn.frba.ddsi.ssr.config.TokenSesionInterceptor;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.MisionesDonante;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.PerfilPublico;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.RankingMensual;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.RankingResumen;
@@ -61,6 +62,19 @@ public class IncentivosClient {
     public Optional<RankingMensual> destacados() {
         try {
             return Optional.ofNullable(restClient.get().uri("/rankings/destacados").retrieve().body(RankingMensual.class));
+        } catch (RestClientException e) {
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Categoría y misiones del donante (GET /donantes/{id}/misiones, DONANTE o ADMIN). Vacío si todavía no tiene
+     * actividad en incentivos (404) o si incentivos no responde: el panel lo muestra como aviso.
+     */
+    public Optional<MisionesDonante> misiones(Long donanteId) {
+        try {
+            return Optional.ofNullable(restClient.get().uri("/donantes/{id}/misiones", donanteId).retrieve()
+                    .body(MisionesDonante.class));
         } catch (RestClientException e) {
             return Optional.empty();
         }

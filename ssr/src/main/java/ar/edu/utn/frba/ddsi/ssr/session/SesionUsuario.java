@@ -24,6 +24,7 @@ public record SesionUsuario(String token, UUID id, String rol, String email) imp
         return switch (rol) {
             case "ADMIN" -> "/admin";
             case "ENTIDAD" -> "/entidad";
+            case "DONANTE" -> "/donante";
             default -> "/";
         };
     }
