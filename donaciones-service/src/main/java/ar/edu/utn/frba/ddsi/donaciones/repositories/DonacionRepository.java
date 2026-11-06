@@ -36,4 +36,7 @@ public interface DonacionRepository extends JpaRepository<DonacionIndependiente,
 
     /** True si alguna donación quedó asignada a una necesidad de la entidad (impide darla de baja). */
     boolean existsByNecesidadConfirmada_Entidad_Id(Long entidadId);
+
+    /** True si alguna donación quedó asignada a la necesidad (impide eliminarla). */
+    boolean existsByNecesidadConfirmada_Id(Long necesidadId);
 }

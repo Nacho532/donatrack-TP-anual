@@ -32,6 +32,9 @@ public class TokenInterceptor implements HandlerInterceptor {
     /** Atributo de la request con el id del usuario (claim sub), para chequeos de dueño. */
     public static final String USUARIO_ID = "usuarioId";
 
+    /** Atributo de la request con el rol del token, para chequeos de dueño que dependen del rol. */
+    public static final String ROL = "rol";
+
     private record Regla(String metodo, String ruta, Set<String> roles) {}
 
     private static final Set<String> SOLO_ADMIN = Set.of("ADMIN");
@@ -57,6 +60,11 @@ public class TokenInterceptor implements HandlerInterceptor {
             new Regla("POST", "/donaciones-service/donaciones/*/asignaciones", SOLO_ADMIN),
             new Regla("PUT", "/donaciones-service/donaciones/*/asignaciones/*", SOLO_ADMIN),
             new Regla("POST", "/donaciones-service/asignaciones-masivas", SOLO_ADMIN),
+            // Necesidades de una entidad (P20): la propia entidad o la persona administradora. Que la entidad
+            // sea la del token lo verifica NecesidadController.
+            new Regla("POST", "/donaciones-service/entidades-beneficiarias/*/necesidades/**", Set.of("ENTIDAD", "ADMIN")),
+            new Regla("PUT", "/donaciones-service/entidades-beneficiarias/*/necesidades/**", Set.of("ENTIDAD", "ADMIN")),
+            new Regla("DELETE", "/donaciones-service/entidades-beneficiarias/*/necesidades/**", Set.of("ENTIDAD", "ADMIN")),
             // La entidad de la cuenta que inició sesión (panel de la entidad, P19)
             new Regla("GET", "/donaciones-service/entidades-beneficiarias/mi-entidad", Set.of("ENTIDAD")),
             // Gestión de entidades beneficiarias (editar, ubicar, dar de baja). El alta es el registro público.
@@ -101,6 +109,7 @@ public class TokenInterceptor implements HandlerInterceptor {
             return rechazar(response, 403, "SIN_PERMISO", "No tenés permiso para realizar esta acción.");
         }
         request.setAttribute(USUARIO_ID, claims.getSubject());
+        request.setAttribute(ROL, claims.get("rol", String.class));
         return true;
     }
 

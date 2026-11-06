@@ -9,11 +9,14 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.EstadoNec
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
+import ar.edu.utn.frba.ddsi.donaciones.repositories.DonacionRepository;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.EntidadBeneficiariaRepository;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.NecesidadRepository;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.SubcategoriaRepository;
 import ar.edu.utn.frba.ddsi.donaciones.services.NecesidadService;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -25,13 +28,27 @@ public class NecesidadServiceImpl implements NecesidadService {
     private final NecesidadRepository necesidadRepository;
     private final EntidadBeneficiariaRepository entidadRepository;
     private final SubcategoriaRepository subcategoriaRepository;
+    private final DonacionRepository donacionRepository;
 
     public NecesidadServiceImpl(NecesidadRepository necesidadRepository,
                                 EntidadBeneficiariaRepository entidadRepository,
-                                SubcategoriaRepository subcategoriaRepository) {
+                                SubcategoriaRepository subcategoriaRepository,
+                                DonacionRepository donacionRepository) {
         this.necesidadRepository = necesidadRepository;
         this.entidadRepository = entidadRepository;
         this.subcategoriaRepository = subcategoriaRepository;
+        this.donacionRepository = donacionRepository;
+    }
+
+    @Override
+    public void verificarAcceso(Long entidadId, String usuarioId, String rol) {
+        if (!"ENTIDAD".equals(rol)) {
+            return; // la regla del TokenInterceptor ya exige ENTIDAD o ADMIN
+        }
+        EntidadBeneficiaria entidad = validarExisteEntidad(entidadId);
+        if (entidad.getUsuarioId() == null || usuarioId == null || !entidad.getUsuarioId().toString().equals(usuarioId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo podés cambiar las necesidades de tu entidad.");
+        }
     }
 
     @Override
@@ -95,6 +112,11 @@ public class NecesidadServiceImpl implements NecesidadService {
     @Override
     public void deleteById(Long entidadId, Long necesidadId) {
         Necesidad necesidad = getNecesidadYValidarPertenencia(entidadId, necesidadId);
+        // Una necesidad con donaciones asignadas queda en su historial: no se puede borrar
+        if (donacionRepository.existsByNecesidadConfirmada_Id(necesidadId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La necesidad ya tiene donaciones asignadas y no se puede eliminar.");
+        }
         necesidadRepository.delete(necesidad);
     }
 
