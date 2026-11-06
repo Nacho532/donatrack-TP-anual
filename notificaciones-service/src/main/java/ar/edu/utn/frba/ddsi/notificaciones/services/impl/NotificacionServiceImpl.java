@@ -136,8 +136,9 @@ public class NotificacionServiceImpl implements NotificacionService {
       String motivo = e.getClass().getSimpleName() + ": " + e.getMessage();
       boolean seReintenta = notificacion.registrarFalloDeEnvio(motivo);
       if (seReintenta) {
-        log.warn("Falló el envío de la notificación {} (intento {}). Se reintenta en {}.",
-            notificacion.getId(), notificacion.getIntentosRealizados(), notificacion.getEsperaParaReintento());
+        log.warn("Falló el envío de la notificación {} por {} (intento {}): {}. Se reintenta en {}.",
+            notificacion.getId(), destinatario.getMedio(), notificacion.getIntentosRealizados(), motivo,
+            notificacion.getEsperaParaReintento());
         programadorDeReintentos.programar(notificacion.getId(), notificacion.getEsperaParaReintento());
       } else {
         log.error("La notificación {} quedó FALLIDA tras {} intentos: {}",
