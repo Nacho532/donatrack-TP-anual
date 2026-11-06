@@ -5,6 +5,7 @@ import ar.edu.utn.frba.ddsi.logistica.dto.CamionEnRutaDTO;
 import ar.edu.utn.frba.ddsi.logistica.dto.planificador.RutaResumenDTO;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.EstadoRuta;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
+import ar.edu.utn.frba.ddsi.logistica.security.AccesoDonante;
 import ar.edu.utn.frba.ddsi.logistica.security.AccesoEntidad;
 import ar.edu.utn.frba.ddsi.logistica.services.RutaService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,10 +22,12 @@ public class RutaController {
 
     private final RutaService rutaService;
     private final AccesoEntidad accesoEntidad;
+    private final AccesoDonante accesoDonante;
 
-    public RutaController(RutaService rutaService, AccesoEntidad accesoEntidad) {
+    public RutaController(RutaService rutaService, AccesoEntidad accesoEntidad, AccesoDonante accesoDonante) {
         this.rutaService = rutaService;
         this.accesoEntidad = accesoEntidad;
+        this.accesoDonante = accesoDonante;
     }
 
     @GetMapping("/{id}")
@@ -91,7 +94,8 @@ public class RutaController {
         return ResponseEntity.ok(rutasDTO);
     }
     @GetMapping("/donantes/{id}/activas")
-    public ResponseEntity<List<CamionEnRutaDTO>> activasDelDonante(@PathVariable Long id) {
+    public ResponseEntity<List<CamionEnRutaDTO>> activasDelDonante(@PathVariable Long id, HttpServletRequest request) {
+        accesoDonante.verificar(request, id); // un donante, solo las suyas
         return ResponseEntity.ok(rutaService.obtenerActivasDelDonante(id));
     }
 

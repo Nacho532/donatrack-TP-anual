@@ -57,16 +57,26 @@ public class DonacionesServiceHttpAdapter implements DonacionesServiceClient {
 
     @Override
     public Long entidadDelUsuario(String authorization) {
+        return idDelUsuario("/entidades-beneficiarias/mi-entidad", authorization);
+    }
+
+    @Override
+    public Long donanteDelUsuario(String authorization) {
+        return idDelUsuario("/donantes/mi-perfil", authorization);
+    }
+
+    /** Id del perfil (entidad o donante) de la cuenta del token, consultado a donaciones con el mismo token. */
+    private Long idDelUsuario(String ruta, String authorization) {
         try {
-            Map<?, ?> entidad = restClient.get()
-                    .uri(donacionesUrl + "/entidades-beneficiarias/mi-entidad")
+            Map<?, ?> perfil = restClient.get()
+                    .uri(donacionesUrl + ruta)
                     .header(HttpHeaders.AUTHORIZATION, authorization)
                     .retrieve()
                     .body(Map.class);
-            Object id = entidad == null ? null : entidad.get("id");
+            Object id = perfil == null ? null : perfil.get("id");
             return id instanceof Number numero ? numero.longValue() : null;
         } catch (HttpClientErrorException e) {
-            return null; // 401, 403 o 404: la cuenta no tiene entidad
+            return null; // 401, 403 o 404: la cuenta no tiene ese perfil
         } catch (RestClientException e) {
             throw new IllegalStateException("No se pudo contactar al servicio de donaciones: " + e.getMessage());
         }

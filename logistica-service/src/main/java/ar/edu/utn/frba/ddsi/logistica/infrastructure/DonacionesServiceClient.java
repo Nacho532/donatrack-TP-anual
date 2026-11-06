@@ -19,4 +19,7 @@ public interface DonacionesServiceClient {
      * cuenta no tiene entidad. Falla (IllegalStateException) si no se pudo contactar a donaciones.
      */
     Long entidadDelUsuario(String authorization);
+
+    /** Id del donante de la cuenta del token (GET /donantes/mi-perfil), o null si no tiene. Igual que entidadDelUsuario. */
+    Long donanteDelUsuario(String authorization);
 }
