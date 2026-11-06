@@ -62,6 +62,8 @@ public class RutaServiceImpl implements RutaService {
 
         List<Long> entidadesIds = guardada.getEntregas().stream().map(Entrega::getEntidadBeneficiariaId).toList();
         List<Long> donantesIds = guardada.getEntregas().stream().map(Entrega::getDonanteId).toList();
+        List<Long> donacionIds = guardada.getEntregas().stream()
+                .filter(e -> e.getDonacion() != null).map(e -> e.getDonacion().getDonacionId()).toList();
 
 
 
@@ -69,7 +71,8 @@ public class RutaServiceImpl implements RutaService {
                 guardada.getId().toString(),
                 linkSeguimiento,
                 entidadesIds,
-                donantesIds
+                donantesIds,
+                donacionIds
         ));
 
         return guardada;
