@@ -11,6 +11,9 @@ public interface EntidadBeneficiariaService {
 
     EntidadBeneficiariaResponse getById(Long id);
 
+    /** La entidad vinculada a la cuenta de authentication-service; 404 si la cuenta no tiene entidad. */
+    EntidadBeneficiariaResponse getByUsuarioId(java.util.UUID usuarioId);
+
     List<EntidadBeneficiariaResponse> getAll();
 
     /** Alta de una entidad. Con usuarioId es idempotente: si la cuenta ya tiene perfil lo devuelve. */

@@ -38,6 +38,13 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
     }
 
     @Override
+    public EntidadBeneficiariaResponse getByUsuarioId(java.util.UUID usuarioId) {
+        return repository.findByUsuarioId(usuarioId)
+                .map(this::mapToResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("La cuenta no tiene una entidad beneficiaria registrada."));
+    }
+
+    @Override
     public List<EntidadBeneficiariaResponse> getAll() {
         return repository.findAll().stream()
                 .map(this::mapToResponse)

@@ -57,6 +57,8 @@ public class TokenInterceptor implements HandlerInterceptor {
             new Regla("POST", "/donaciones-service/donaciones/*/asignaciones", SOLO_ADMIN),
             new Regla("PUT", "/donaciones-service/donaciones/*/asignaciones/*", SOLO_ADMIN),
             new Regla("POST", "/donaciones-service/asignaciones-masivas", SOLO_ADMIN),
+            // La entidad de la cuenta que inició sesión (panel de la entidad, P19)
+            new Regla("GET", "/donaciones-service/entidades-beneficiarias/mi-entidad", Set.of("ENTIDAD")),
             // Gestión de entidades beneficiarias (editar, ubicar, dar de baja). El alta es el registro público.
             new Regla("PUT", "/donaciones-service/entidades-beneficiarias/*", SOLO_ADMIN),
             new Regla("DELETE", "/donaciones-service/entidades-beneficiarias/*", SOLO_ADMIN),

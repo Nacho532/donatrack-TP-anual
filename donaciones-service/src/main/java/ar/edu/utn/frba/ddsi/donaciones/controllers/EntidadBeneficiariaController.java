@@ -25,6 +25,16 @@ public class EntidadBeneficiariaController {
         return service.getAll();
     }
 
+    /**
+     * La entidad de quien inició sesión (rol ENTIDAD). El usuario sale del token (claim sub, que deja
+     * TokenInterceptor en la request), no de la URL: nadie puede pedir la entidad de otra cuenta.
+     */
+    @GetMapping("/mi-entidad")
+    public EntidadBeneficiariaResponse miEntidad(
+            @RequestAttribute(ar.edu.utn.frba.ddsi.donaciones.security.TokenInterceptor.USUARIO_ID) String usuarioId) {
+        return service.getByUsuarioId(java.util.UUID.fromString(usuarioId));
+    }
+
     @GetMapping("/{id}")
     public EntidadBeneficiariaResponse getById(@PathVariable Long id) {
         return service.getById(id);
