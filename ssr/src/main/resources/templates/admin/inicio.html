@@ -2,7 +2,7 @@
 <!--
   Dashboard administrativo (P24). Modelo: sinAsignar, vencidas, entregasHoy, aRevisar (null si su servicio no
   respondió), flota (camiones en ruta), errorFlota.
-  El listado de la flota es la página: se ve sin JavaScript. static/js/dashboard.js lo dibuja en el mapa (Leaflet,
+  El listado de la flota es la página: se ve sin JavaScript. static/js/seguimiento.js lo dibuja en el mapa (Leaflet,
   alojado en este servidor) y lo refresca cada 15 segundos con /admin/flota.
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
@@ -10,7 +10,7 @@
     <th:block th:fragment="extras">
         <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}" href="../../static/vendor/leaflet/leaflet.css">
         <script th:src="@{/vendor/leaflet/leaflet.js}" src="../../static/vendor/leaflet/leaflet.js" defer></script>
-        <script th:src="@{/js/dashboard.js}" src="../../static/js/dashboard.js" defer></script>
+        <script th:src="@{/js/seguimiento.js}" src="../../static/js/seguimiento.js" defer></script>
     </th:block>
 </head>
 <body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
@@ -81,17 +81,18 @@
                 <p th:text="${errorFlota}">No pudimos obtener la ubicación de los camiones.</p>
             </div>
 
-            <!-- Mapa: oculto hasta que dashboard.js lo dibuja (sin JavaScript no aparece un recuadro vacío) -->
+            <!-- Mapa: oculto hasta que seguimiento.js lo dibuja (sin JavaScript no aparece un recuadro vacío) -->
             <div id="mapa-flota" class="mt-4 h-[50vh] min-h-72 w-full overflow-hidden rounded-ui border border-line bg-surface" hidden
                  role="region" aria-label="Mapa con la ubicación de los camiones en ruta"
-                 th:attr="data-iconos=@{/vendor/leaflet/images/},data-url=@{/admin/flota},data-rutas=@{/admin/rutas/}"></div>
+                 th:attr="data-iconos=@{/vendor/leaflet/images/},data-url=@{/admin/flota},data-campo='rutaId',
+                          data-enlace=@{/admin/rutas/},data-texto-enlace='Ver ruta'"></div>
 
             <p class="mt-4 rounded-ui border border-line bg-surface p-6 text-muted" data-sin-flota
                th:hidden="${!flota.isEmpty()}" th:unless="${errorFlota}">No hay camiones en ruta en este momento.</p>
 
             <ul class="mt-4 grid gap-3 md:grid-cols-2" role="list" data-flota>
                 <li class="rounded-ui border border-line bg-surface p-5" th:each="c : ${flota}"
-                    th:attr="data-ruta=${c.rutaId()},data-patente=${c.patente()},
+                    th:attr="data-clave=${c.rutaId()},data-patente=${c.patente()},
                              data-lat=${c.tieneUbicacion()} ? ${c.latitud()} : null,
                              data-lon=${c.tieneUbicacion()} ? ${c.longitud()} : null">
                     <div class="flex items-baseline justify-between gap-2">

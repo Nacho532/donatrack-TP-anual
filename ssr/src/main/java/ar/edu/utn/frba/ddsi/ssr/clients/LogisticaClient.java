@@ -9,6 +9,7 @@ import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionEnRevision;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionPorEntregar;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.EntregaDeEntidad;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.EntregaDetalle;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.EntregaEnCamino;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.RutaDetalle;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.RutaResumen;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.EntregaPublica;
@@ -162,6 +163,16 @@ public class LogisticaClient {
         llamar(() -> restClient.patch().uri("/entregas/{id}", id).contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("estado", "NO_RECIBIDA", "motivo", motivo, "usuarioResponsable", usuarioResponsable))
                 .retrieve().toBodilessEntity());
+    }
+
+    // ------------------------------------------------------------------ seguimiento de la entidad (P23)
+
+    /** Entregas en traslado hacia la entidad, con su camión y la última ubicación (GET /rutas/entidades/{id}/activas). */
+    public List<EntregaEnCamino> enCaminoAEntidad(Long entidadId) {
+        List<EntregaEnCamino> entregas = llamar(() -> restClient.get()
+                .uri("/rutas/entidades/{id}/activas", entidadId).retrieve()
+                .body(new ParameterizedTypeReference<List<EntregaEnCamino>>() {}));
+        return entregas == null ? List.of() : entregas;
     }
 
     // ------------------------------------------------------------------ dashboard (P24)

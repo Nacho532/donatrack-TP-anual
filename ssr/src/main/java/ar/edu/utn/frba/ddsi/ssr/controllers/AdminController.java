@@ -24,7 +24,7 @@ import java.util.List;
  * (RolInterceptor).
  *
  * <p>Arriba, indicadores que llevan a la sección donde se resuelven. Abajo, la flota en ruta: el listado se arma en
- * el servidor (se ve sin JavaScript) y static/js/dashboard.js lo dibuja en el mapa y lo refresca cada 15 segundos
+ * el servidor (se ve sin JavaScript) y static/js/seguimiento.js lo dibuja en el mapa y lo refresca cada 15 segundos
  * con {@code /admin/flota}. Cada indicador se pide por separado: si un servicio no responde, solo ese queda en "—".</p>
  */
 @Controller

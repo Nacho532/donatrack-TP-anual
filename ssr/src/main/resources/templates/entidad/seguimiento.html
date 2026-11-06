@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!--
+  Seguimiento de las entregas activas de la entidad (P23). Modelo: entregas (en traslado hacia la entidad), error.
+  El listado es la página: se ve sin JavaScript. static/js/seguimiento.js lo dibuja en el mapa (Leaflet, alojado en
+  este servidor) y lo refresca cada 15 segundos con /entidad/seguimiento/datos.
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Seguimiento', ~{::extras})}">
+    <th:block th:fragment="extras">
+        <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}" href="../../static/vendor/leaflet/leaflet.css">
+        <script th:src="@{/vendor/leaflet/leaflet.js}" src="../../static/vendor/leaflet/leaflet.js" defer></script>
+        <script th:src="@{/js/seguimiento.js}" src="../../static/js/seguimiento.js" defer></script>
+    </th:block>
+</head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('entidad')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-entidad :: menu('seguimiento')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Seguimiento</h1>
+        <p class="mt-2 max-w-3xl text-muted">Los camiones que están llevando donaciones a tu entidad, dónde están y cuántas paradas les faltan antes de llegar.</p>
+
+        <section class="mt-8" aria-labelledby="titulo-camino">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="titulo-camino" class="text-2xl font-bold">En camino
+                    <span class="text-base font-semibold text-muted tabular-nums" th:text="'(' + ${entregas.size()} + ')'">(2)</span></h2>
+                <p class="text-sm text-muted">
+                    <span data-estado-flota>Se actualiza al cargar la página.</span>
+                    <a class="font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/entidad/seguimiento}" href="#">Actualizar</a>
+                </p>
+            </div>
+
+            <div class="mt-4 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+                <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+                <p th:text="${error}">No pudimos obtener la ubicación de los camiones.</p>
+            </div>
+
+            <!-- Mapa: oculto hasta que seguimiento.js lo dibuja (sin JavaScript no aparece un recuadro vacío) -->
+            <div id="mapa-flota" class="mt-4 h-[50vh] min-h-72 w-full overflow-hidden rounded-ui border border-line bg-surface" hidden
+                 role="region" aria-label="Mapa con la ubicación de los camiones que van hacia tu entidad"
+                 th:if="${!entregas.isEmpty()}"
+                 th:attr="data-iconos=@{/vendor/leaflet/images/},data-url=@{/entidad/seguimiento/datos},data-campo='entregaId',
+                          data-enlace=@{/entidad/entregas/},data-texto-enlace='Ver entrega'"></div>
+
+            <div class="mt-4 rounded-ui border border-line bg-surface p-6 text-muted" th:if="${entregas.isEmpty()} and ${error == null}">
+                <p>No hay camiones en camino a tu entidad en este momento.</p>
+                <p class="mt-2">Cuando una ruta con tus donaciones se inicie, el camión aparece acá. Mirá el estado de cada donación en
+                    <a class="font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/entidad/donaciones}" href="#">Donaciones asignadas</a>.</p>
+            </div>
+
+            <ul class="mt-4 grid gap-3 md:grid-cols-2" role="list" data-flota>
+                <li class="rounded-ui border border-line bg-surface p-5" th:each="e : ${entregas}"
+                    th:attr="data-clave=${e.entregaId()},data-patente=${e.patente()},
+                             data-lat=${e.tieneUbicacion()} ? ${e.latitud()} : null,
+                             data-lon=${e.tieneUbicacion()} ? ${e.longitud()} : null">
+                    <div class="flex items-baseline justify-between gap-2">
+                        <p class="text-lg font-bold tracking-wide" th:text="${e.patente()}">AB123CD</p>
+                        <a class="inline-flex min-h-12 items-center font-semibold text-link underline underline-offset-4 hover:text-link-strong"
+                           th:href="@{/entidad/entregas/{id}(id=${e.entregaId()})}" href="#">Ver entrega</a>
+                    </div>
+                    <!-- Avance sobre la ruta -->
+                    <div class="mt-2 h-2 overflow-hidden rounded-full bg-ink/10" role="progressbar" aria-label="Avance de la ruta"
+                         aria-valuemin="0" aria-valuemax="100" th:attr="aria-valuenow=${e.avancePorcentaje()}" data-barra>
+                        <div class="h-full bg-brand" th:style="'width:' + ${e.avancePorcentaje()} + '%'" data-barra-relleno></div>
+                    </div>
+                    <p class="mt-2 text-sm" data-resumen th:text="${e.avancePorcentaje()} + '% · ' + ${e.resumen()}">40% · Lleva 24 Lácteos · La próxima parada es tu entidad</p>
+                    <p class="mt-1 text-sm text-muted" data-ubicacion
+                       th:text="${e.tieneUbicacion()}
+                                ? ('Última ubicación: ' + ${#temporals.format(e.ultimaActualizacion(), 'dd/MM HH:mm')} + (${e.velocidad() != null} ? ' · ' + ${#numbers.formatDecimal(e.velocidad(), 1, 0)} + ' km/h' : ''))
+                                : 'Sin ubicación reportada todavía'">Última ubicación: 03/11 15:20 · 42 km/h</p>
+                </li>
+            </ul>
+        </section>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>
