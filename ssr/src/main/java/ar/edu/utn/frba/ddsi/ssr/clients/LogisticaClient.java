@@ -8,11 +8,13 @@ import ar.edu.utn.frba.ddsi.ssr.dto.response.CamionRespuesta;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionEnRevision;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionPorEntregar;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.EntregaDeEntidad;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.EntregaDetalle;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.RutaDetalle;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.RutaResumen;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.EntregaPublica;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.OperacionRechazadaException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
+import ar.edu.utn.frba.ddsi.ssr.storage.FotoGuardada;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
@@ -131,6 +133,35 @@ public class LogisticaClient {
                 .uri("/entregas/entidades/{id}", entidadId).retrieve()
                 .body(new ParameterizedTypeReference<List<EntregaDeEntidad>>() {}));
         return entregas == null ? List.of() : entregas;
+    }
+
+    // ------------------------------------------------------------------ recepción de una entrega (P22)
+
+    /** Una entrega (GET /entregas/{id}), o null si no existe. Logística solo devuelve las de la entidad del token. */
+    public EntregaDetalle obtenerEntrega(String id) {
+        return llamar(() -> {
+            try {
+                return restClient.get().uri("/entregas/{id}", id).retrieve().body(EntregaDetalle.class);
+            } catch (HttpClientErrorException.NotFound e) {
+                return null;
+            }
+        });
+    }
+
+    /** Confirma la recepción con las fotos ya guardadas (PATCH /entregas/{id}, estado ENTREGADA); viaja solo su id. */
+    public void confirmarRecepcion(String id, List<FotoGuardada> fotos, String usuarioResponsable) {
+        List<Map<String, String>> cuerpoFotos = fotos.stream()
+                .map(f -> Map.of("rutaArchivo", f.id(), "nombre", f.nombre())).toList();
+        llamar(() -> restClient.patch().uri("/entregas/{id}", id).contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("estado", "ENTREGADA", "fotos", cuerpoFotos, "usuarioResponsable", usuarioResponsable))
+                .retrieve().toBodilessEntity());
+    }
+
+    /** Informa que la entrega no llegó (PATCH /entregas/{id}, estado NO_RECIBIDA): queda para revisión (P30). */
+    public void informarNoRecibida(String id, String motivo, String usuarioResponsable) {
+        llamar(() -> restClient.patch().uri("/entregas/{id}", id).contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("estado", "NO_RECIBIDA", "motivo", motivo, "usuarioResponsable", usuarioResponsable))
+                .retrieve().toBodilessEntity());
     }
 
     // ------------------------------------------------------------------ dashboard (P24)

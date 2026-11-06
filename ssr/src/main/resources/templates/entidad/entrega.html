@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<!-- Confirmar recepción con fotos / informar que no llegó (P22). Modelo: entrega, maxFotos, maxMotivo; errorFotos, errorMotivo, motivo; avisos exito / error. -->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Entrega', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('entidad')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-entidad :: menu('donaciones')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <div class="max-w-3xl">
+            <a class="inline-flex min-h-12 items-center gap-1 rounded-ui font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/entidad/donaciones}" href="#">
+                <svg th:replace="~{layout/iconos :: arrow_back('size-4')}"></svg>Volver a donaciones asignadas</a>
+            <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl" th:text="'Entrega de ' + ${entrega.subcategoria()}">Entrega de Lácteos</h1>
+
+            <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status" th:if="${exito}">
+                <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
+                <p class="font-semibold" th:text="${exito}">Recepción confirmada.</p>
+            </div>
+            <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+                <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+                <div>
+                    <p class="font-semibold text-danger">No se pudo completar la acción</p>
+                    <p th:text="${error}">La entrega ya no está en traslado.</p>
+                </div>
+            </div>
+
+            <!-- Datos de la entrega -->
+            <section class="mt-6 rounded-ui border border-line bg-surface p-5 sm:p-8" aria-labelledby="datos-titulo">
+                <h2 class="text-xl font-bold tracking-tight" id="datos-titulo">Qué llega</h2>
+                <dl class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <dt class="text-sm text-muted">Donación</dt>
+                        <dd class="font-semibold"><span th:text="${entrega.subcategoria()}">Lácteos</span>
+                            <span class="text-muted tabular-nums" th:if="${entrega.donacion() != null}" th:text="'· N° ' + ${entrega.donacion().donacionId()}">· N° 12</span></dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm text-muted">Cantidad</dt>
+                        <dd class="font-semibold tabular-nums" th:text="${entrega.cantidadTexto()}">24</dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm text-muted">Camión</dt>
+                        <dd class="font-semibold tracking-wide" th:text="${entrega.patenteCamion()} ?: '—'">AB123CD</dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm text-muted">Estado</dt>
+                        <dd><span class="inline-flex rounded-ui px-2 py-1 text-sm font-semibold"
+                                  th:classappend="${entrega.estado() == null} ? 'bg-ink/5 text-ink' : (${entrega.estado().name() == 'EN_TRASLADO'} ? 'bg-accent text-on-accent' : (${entrega.estado().name() == 'ENTREGADA'} ? 'bg-link/10 text-link' : (${entrega.estado().name() == 'NO_RECIBIDA'} ? 'bg-danger/10 text-danger' : 'bg-ink/5 text-ink')))"
+                                  th:text="${entrega.estado() == null} ? 'Pendiente' : ${entrega.estado().etiqueta}">En traslado</span></dd>
+                    </div>
+                    <div class="sm:col-span-2" th:if="${entrega.direccionDestino()}">
+                        <dt class="text-sm text-muted">Dirección de entrega</dt>
+                        <dd th:text="${entrega.direccionDestino()}">Av. Rivadavia 7000, Flores</dd>
+                    </div>
+                    <div class="sm:col-span-2" th:if="${entrega.estado() != null and entrega.estado().name() == 'ENTREGADA' and entrega.fechaEntrega() != null}">
+                        <dt class="text-sm text-muted">Recibida</dt>
+                        <dd class="font-semibold" th:text="${#temporals.format(entrega.fechaEntrega(), 'dd/MM/yyyy HH:mm')}">03/11/2026 11:20</dd>
+                    </div>
+                    <div class="sm:col-span-2" th:if="${entrega.estado() != null and entrega.estado().name() == 'NO_RECIBIDA'}">
+                        <dt class="text-sm text-muted">Motivo informado</dt>
+                        <dd th:text="${entrega.justificacionFallo()} ?: 'Sin motivo informado'">La entidad estaba cerrada.</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <!-- Todavía no salió -->
+            <div class="mt-6 flex gap-3 rounded-ui border border-line bg-surface p-4 text-muted"
+                 th:if="${entrega.estado() == null or entrega.estado().name() == 'PENDIENTE'}">
+                <svg th:replace="~{layout/iconos :: info('size-6 shrink-0')}"></svg>
+                <p>El camión todavía no salió. Vas a poder confirmar la recepción cuando esté en camino.</p>
+            </div>
+
+            <!-- En traslado: confirmar con fotos o informar que no llegó -->
+            <th:block th:if="${entrega.enTraslado()}">
+                <form class="mt-6 rounded-ui border border-line bg-surface p-5 sm:p-8" method="post" enctype="multipart/form-data" novalidate
+                      th:action="@{/entidad/entregas/{id}/recepcion(id=${entrega.id()})}">
+                    <h2 class="text-xl font-bold tracking-tight">Confirmar recepción</h2>
+                    <p class="mt-2 text-muted">Cuando la reciban, subí fotos de lo que llegó. Sirven de comprobante para quien donó.</p>
+                    <div class="mt-5 grid gap-2">
+                        <label class="text-sm font-semibold" for="fotos">Fotos de lo que recibieron</label>
+                        <p class="text-sm text-muted" id="fotos-ayuda" th:text="'JPG o PNG, hasta 5 MB cada una. Entre 1 y ' + ${maxFotos} + ' fotos. Se muestran en la galería pública de entregas.'">JPG o PNG, hasta 5 MB cada una.</p>
+                        <input class="min-h-12 w-full cursor-pointer rounded-ui border-2 border-muted bg-surface px-3 py-2 text-base text-ink outline-none hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5 file:mr-3 file:cursor-pointer file:rounded-ui file:border-0 file:bg-ink/10 file:px-3 file:py-1.5 file:font-semibold file:text-ink sm:max-w-md"
+                               type="file" id="fotos" name="fotos" accept="image/jpeg,image/png" multiple required
+                               th:attr="aria-invalid=${errorFotos} ? 'true' : null, aria-describedby=${errorFotos} ? 'fotos-error' : 'fotos-ayuda'">
+                        <p class="flex items-center gap-1 text-sm font-semibold text-danger" id="fotos-error" th:if="${errorFotos}">
+                            <svg th:replace="~{layout/iconos :: error('size-4 shrink-0')}"></svg><span th:text="${errorFotos}">Subí al menos una foto.</span></p>
+                    </div>
+                    <button class="mt-6 flex min-h-13 w-full cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-8 text-base font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px sm:w-auto" type="submit">
+                        <svg th:replace="~{layout/iconos :: task_alt('size-5')}"></svg>Confirmar recepción</button>
+                </form>
+
+                <details class="group mt-6" th:open="${errorMotivo != null}">
+                    <summary class="list-none [&::-webkit-details-marker]:hidden inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-danger px-4 font-semibold text-danger hover:bg-danger/10">
+                        ¿No llegó? Informar que no la recibieron
+                    </summary>
+                    <form class="mt-3 grid gap-3 rounded-ui border border-danger bg-danger/5 p-5" method="post" novalidate
+                          th:action="@{/entidad/entregas/{id}/no-recibida(id=${entrega.id()})}">
+                        <label class="text-sm font-semibold" for="motivo">Motivo</label>
+                        <p class="text-sm text-muted" id="motivo-ayuda">Por ejemplo: el camión no pasó, llegó cuando estaba cerrado o la mercadería vino en mal estado. La administración revisa el caso.</p>
+                        <textarea class="min-h-24 w-full rounded-ui border-2 border-muted bg-surface p-3 text-base text-ink outline-none hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5"
+                                  id="motivo" name="motivo" required th:maxlength="${maxMotivo}" th:text="${motivo}"
+                                  th:attr="aria-invalid=${errorMotivo} ? 'true' : null, aria-describedby=${errorMotivo} ? 'motivo-error' : 'motivo-ayuda'"></textarea>
+                        <p class="flex items-center gap-1 text-sm font-semibold text-danger" id="motivo-error" th:if="${errorMotivo}">
+                            <svg th:replace="~{layout/iconos :: error('size-4 shrink-0')}"></svg><span th:text="${errorMotivo}">Contanos por qué.</span></p>
+                        <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-danger bg-surface px-4 font-semibold text-danger hover:bg-danger/10 sm:justify-self-start" type="submit">Informar que no la recibimos</button>
+                    </form>
+                </details>
+            </th:block>
+
+            <!-- Entregada: las fotos de la recepción -->
+            <section class="mt-6" aria-labelledby="fotos-titulo" th:unless="${entrega.fotos().isEmpty()}">
+                <h2 class="text-xl font-bold tracking-tight" id="fotos-titulo">Fotos de la recepción</h2>
+                <ul class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3" role="list">
+                    <li th:each="f : ${entrega.fotos()}">
+                        <a class="block overflow-hidden rounded-ui border border-line bg-surface" th:href="@{/fotos/{id}(id=${f.rutaArchivo()})}" href="#" target="_blank" rel="noopener">
+                            <img class="aspect-square w-full object-cover" th:src="@{/fotos/{id}(id=${f.rutaArchivo()})}" src="" loading="lazy"
+                                 th:alt="'Foto de la recepción: ' + (${f.nombre()} ?: 'foto')" alt="Foto de la recepción">
+                        </a>
+                    </li>
+                </ul>
+            </section>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

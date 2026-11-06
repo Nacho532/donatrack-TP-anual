@@ -63,6 +63,12 @@
                         <span th:if="${d.estado().name() == 'NO_RECIBIDA'}" th:text="${d.motivo()} ?: 'Sin motivo informado'">La entidad estaba cerrada</span>
                         <span class="text-muted" th:if="${d.estado().name() != 'ENTREGADA' and d.estado().name() != 'NO_RECIBIDA'}"
                               th:text="${d.estado().detalle}">El camión está en camino</span>
+                        <a class="mt-2 flex min-h-12 w-fit items-center justify-center gap-2 rounded-ui bg-brand px-4 font-semibold text-on-brand hover:bg-brand-strong"
+                           th:if="${d.entregaId() != null and d.estado().name() == 'EN_TRASLADO'}"
+                           th:href="@{/entidad/entregas/{id}(id=${d.entregaId()})}" href="#">Confirmar recepción</a>
+                        <a class="mt-1 inline-flex min-h-12 items-center gap-1 font-semibold text-link underline underline-offset-4 hover:text-link-strong"
+                           th:if="${d.entregaId() != null and (d.estado().name() == 'ENTREGADA' or d.estado().name() == 'NO_RECIBIDA')}"
+                           th:href="@{/entidad/entregas/{id}(id=${d.entregaId()})}" href="#">Ver entrega</a>
                     </td>
                 </tr>
                 </tbody>
