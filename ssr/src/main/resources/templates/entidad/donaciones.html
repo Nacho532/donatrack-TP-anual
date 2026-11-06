@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!-- Estado de las donaciones asignadas a la entidad (P21). Modelo: donaciones, filtro, estados, cantidades, total; error. -->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Donaciones asignadas', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('entidad')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-entidad :: menu('donaciones')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Donaciones asignadas</h1>
+        <p class="mt-2 max-w-3xl text-muted">Las donaciones que se asignaron a tu entidad y en qué paso está cada una, desde que se asigna hasta que la recibís.</p>
+
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+            <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+            <p th:text="${error}">No pudimos conectarnos con el servicio de logística.</p>
+        </div>
+
+        <!-- Filtro por estado: enlaces, la URL guarda el filtro -->
+        <nav class="mt-8" aria-label="Filtrar por estado" th:if="${total != null}">
+            <ul class="flex flex-wrap gap-2" role="list">
+                <li><a class="inline-flex min-h-12 items-center gap-2 rounded-ui border border-line bg-surface px-4 font-semibold hover:bg-ink/5 aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface"
+                       th:href="@{/entidad/donaciones}" href="#" th:attr="aria-current=${filtro == null} ? 'page' : null">
+                    Todas <span class="tabular-nums opacity-80" th:text="${total}">8</span></a></li>
+                <li th:each="e : ${estados}"><a class="inline-flex min-h-12 items-center gap-2 rounded-ui border border-line bg-surface px-4 font-semibold hover:bg-ink/5 aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface"
+                       th:href="@{/entidad/donaciones(estado=${e.name()})}" href="#" th:attr="aria-current=${filtro == e} ? 'page' : null">
+                    <span th:text="${e.etiqueta}">En traslado</span> <span class="tabular-nums opacity-80" th:text="${cantidades.get(e)}">1</span></a></li>
+            </ul>
+        </nav>
+
+        <div class="mt-6 rounded-ui border border-line bg-surface p-6 text-muted" th:if="${donaciones.isEmpty()} and ${error == null}">
+            <p th:text="${filtro == null} ? 'Todavía no se asignaron donaciones a tu entidad. Cargá tus necesidades para empezar a recibir.' : 'No hay donaciones en este estado.'">Todavía no se asignaron donaciones.</p>
+        </div>
+
+        <div class="mt-6 overflow-x-auto rounded-ui border border-line bg-surface" th:unless="${donaciones.isEmpty()}">
+            <table class="w-full min-w-[44rem] text-left">
+                <thead class="border-b border-line text-sm text-muted">
+                <tr>
+                    <th class="px-5 py-3 font-semibold" scope="col">Donación</th>
+                    <th class="px-5 py-3 font-semibold" scope="col">Cantidad</th>
+                    <th class="px-5 py-3 font-semibold" scope="col">Estado</th>
+                    <th class="px-5 py-3 font-semibold" scope="col">Camión</th>
+                    <th class="px-5 py-3 font-semibold" scope="col">Detalle</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-line">
+                <tr class="align-top" th:each="d : ${donaciones}">
+                    <td class="px-5 py-4">
+                        <span class="block font-semibold" th:text="${d.subcategoria()}">Lácteos</span>
+                        <span class="block text-sm text-muted tabular-nums" th:if="${d.donacionId() != null}" th:text="'N° ' + ${d.donacionId()}">N° 12</span>
+                    </td>
+                    <td class="px-5 py-4 tabular-nums" th:text="${d.cantidadTexto()}">24</td>
+                    <td class="px-5 py-4">
+                        <span class="inline-flex rounded-ui px-2 py-1 text-sm font-semibold whitespace-nowrap"
+                              th:classappend="${d.estado().name() == 'EN_TRASLADO'} ? 'bg-accent text-on-accent' : (${d.estado().name() == 'ENTREGADA'} ? 'bg-link/10 text-link' : (${d.estado().name() == 'NO_RECIBIDA'} ? 'bg-danger/10 text-danger' : 'bg-ink/5 text-ink'))"
+                              th:text="${d.estado().etiqueta}">En traslado</span>
+                    </td>
+                    <td class="px-5 py-4 font-semibold tracking-wide" th:text="${d.patenteCamion()} ?: '—'">AB123CD</td>
+                    <td class="px-5 py-4 text-sm">
+                        <span th:if="${d.estado().name() == 'ENTREGADA' and d.fechaEntrega() != null}"
+                              th:text="'Recibida el ' + ${#temporals.format(d.fechaEntrega(), 'dd/MM/yyyy HH:mm')}">Recibida el 03/11/2026 11:20</span>
+                        <span th:if="${d.estado().name() == 'NO_RECIBIDA'}" th:text="${d.motivo()} ?: 'Sin motivo informado'">La entidad estaba cerrada</span>
+                        <span class="text-muted" th:if="${d.estado().name() != 'ENTREGADA' and d.estado().name() != 'NO_RECIBIDA'}"
+                              th:text="${d.estado().detalle}">El camión está en camino</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

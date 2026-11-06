@@ -41,26 +41,34 @@
                             <span class="mt-auto pt-2 text-sm text-muted">Lo que pediste y todavía no se cubrió</span>
                         </a>
                     </li>
-                    <li class="flex flex-col rounded-ui border border-line bg-surface p-5">
-                        <span class="text-4xl font-bold tabular-nums" th:text="${esperandoCamion} ?: '—'">2</span>
-                        <span class="mt-1 font-semibold">Donaciones asignadas</span>
-                        <span class="mt-auto pt-2 text-sm text-muted">Esperan un camión para salir del depósito</span>
+                    <li>
+                        <a class="flex h-full flex-col rounded-ui border border-line bg-surface p-5 hover:border-ink" th:href="@{/entidad/donaciones(estado='ASIGNADA')}" href="#">
+                            <span class="text-4xl font-bold tabular-nums" th:text="${esperandoCamion} ?: '—'">2</span>
+                            <span class="mt-1 font-semibold">Donaciones asignadas</span>
+                            <span class="mt-auto pt-2 text-sm text-muted">Esperan un camión para salir del depósito</span>
+                        </a>
                     </li>
-                    <li class="flex flex-col rounded-ui border border-line bg-surface p-5">
-                        <span class="text-4xl font-bold tabular-nums" th:text="${planificadas} ?: '—'">1</span>
-                        <span class="mt-1 font-semibold">Entregas planificadas</span>
-                        <span class="mt-auto pt-2 text-sm text-muted">Ya tienen camión y fecha de salida</span>
+                    <li>
+                        <a class="flex h-full flex-col rounded-ui border border-line bg-surface p-5 hover:border-ink" th:href="@{/entidad/donaciones(estado='LISTA_PARA_ENTREGAR')}" href="#">
+                            <span class="text-4xl font-bold tabular-nums" th:text="${planificadas} ?: '—'">1</span>
+                            <span class="mt-1 font-semibold">Entregas planificadas</span>
+                            <span class="mt-auto pt-2 text-sm text-muted">Ya tienen camión y fecha de salida</span>
+                        </a>
                     </li>
-                    <li class="flex flex-col rounded-ui border p-5"
-                        th:classappend="${enCamino != null and enCamino > 0} ? 'border-accent bg-accent text-on-accent' : 'border-line bg-surface'">
-                        <span class="text-4xl font-bold tabular-nums" th:text="${enCamino} ?: '—'">1</span>
-                        <span class="mt-1 font-semibold">Entregas en camino</span>
-                        <span class="mt-auto pt-2 text-sm" th:classappend="${enCamino != null and enCamino > 0} ? 'opacity-90' : 'text-muted'">Confirmá la recepción cuando lleguen</span>
+                    <li>
+                        <a class="flex h-full flex-col rounded-ui border p-5 hover:border-ink" th:href="@{/entidad/donaciones(estado='EN_TRASLADO')}" href="#"
+                           th:classappend="${enCamino != null and enCamino > 0} ? 'border-accent bg-accent text-on-accent' : 'border-line bg-surface'">
+                            <span class="text-4xl font-bold tabular-nums" th:text="${enCamino} ?: '—'">1</span>
+                            <span class="mt-1 font-semibold">Entregas en camino</span>
+                            <span class="mt-auto pt-2 text-sm" th:classappend="${enCamino != null and enCamino > 0} ? 'opacity-90' : 'text-muted'">Confirmá la recepción cuando lleguen</span>
+                        </a>
                     </li>
-                    <li class="flex flex-col rounded-ui border border-line bg-surface p-5">
-                        <span class="text-4xl font-bold tabular-nums" th:text="${recibidas} ?: '—'">12</span>
-                        <span class="mt-1 font-semibold">Donaciones recibidas</span>
-                        <span class="mt-auto pt-2 text-sm text-muted">Desde que se registró la entidad</span>
+                    <li>
+                        <a class="flex h-full flex-col rounded-ui border border-line bg-surface p-5 hover:border-ink" th:href="@{/entidad/donaciones(estado='ENTREGADA')}" href="#">
+                            <span class="text-4xl font-bold tabular-nums" th:text="${recibidas} ?: '—'">12</span>
+                            <span class="mt-1 font-semibold">Donaciones recibidas</span>
+                            <span class="mt-auto pt-2 text-sm text-muted">Desde que se registró la entidad</span>
+                        </a>
                     </li>
                 </ul>
                 <p class="mt-3 text-sm text-muted" th:if="${sinDonaciones != null or sinLogistica != null}">
