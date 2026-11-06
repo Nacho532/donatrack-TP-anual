@@ -23,6 +23,7 @@ public record SesionUsuario(String token, UUID id, String rol, String email) imp
     public String panel() {
         return switch (rol) {
             case "ADMIN" -> "/admin";
+            case "ENTIDAD" -> "/entidad";
             default -> "/";
         };
     }

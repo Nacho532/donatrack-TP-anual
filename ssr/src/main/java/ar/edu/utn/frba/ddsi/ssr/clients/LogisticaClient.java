@@ -6,6 +6,8 @@ import ar.edu.utn.frba.ddsi.ssr.dto.request.CamionRequest;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.CamionEnRuta;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.CamionRespuesta;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionEnRevision;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionPorEntregar;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.EntregaDeEntidad;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.RutaDetalle;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.RutaResumen;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.EntregaPublica;
@@ -111,6 +113,24 @@ public class LogisticaClient {
         return entregas.stream()
                 .sorted(Comparator.comparing(EntregaPublica::fechaEntrega, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
+    }
+
+    // ------------------------------------------------------------------ entidad beneficiaria (P19)
+
+    /** Donaciones asignadas a la entidad que todavía no tienen ruta (GET /donaciones/entidades/{id}/pendientes). */
+    public List<DonacionPorEntregar> pendientesDeEntidad(Long entidadId) {
+        List<DonacionPorEntregar> pendientes = llamar(() -> restClient.get()
+                .uri("/donaciones/entidades/{id}/pendientes", entidadId).retrieve()
+                .body(new ParameterizedTypeReference<List<DonacionPorEntregar>>() {}));
+        return pendientes == null ? List.of() : pendientes;
+    }
+
+    /** Todas las entregas a la entidad, en cualquier estado (GET /entregas/entidades/{id}). */
+    public List<EntregaDeEntidad> entregasDeEntidad(Long entidadId) {
+        List<EntregaDeEntidad> entregas = llamar(() -> restClient.get()
+                .uri("/entregas/entidades/{id}", entidadId).retrieve()
+                .body(new ParameterizedTypeReference<List<EntregaDeEntidad>>() {}));
+        return entregas == null ? List.of() : entregas;
     }
 
     // ------------------------------------------------------------------ dashboard (P24)

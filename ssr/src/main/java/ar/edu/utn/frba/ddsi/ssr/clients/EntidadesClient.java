@@ -18,6 +18,7 @@ import org.springframework.web.client.RestClientException;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -78,6 +79,25 @@ public class EntidadesClient {
         List<NecesidadResumen> necesidades = llamar(() -> restClient.get().uri(ENTIDAD + "/necesidades", entidadId)
                 .retrieve().body(new ParameterizedTypeReference<List<NecesidadResumen>>() {}));
         return necesidades == null ? List.of() : necesidades;
+    }
+
+    /**
+     * La entidad de quien inició sesión (GET /entidades-beneficiarias/mi-entidad, rol ENTIDAD). Donaciones la busca
+     * por el usuario del token. Vacío si la cuenta no tiene entidad (404).
+     */
+    public Optional<EntidadRespuesta> miEntidad() {
+        try {
+            return Optional.ofNullable(restClient.get().uri("/entidades-beneficiarias/mi-entidad").retrieve()
+                    .body(EntidadRespuesta.class));
+        } catch (HttpClientErrorException.NotFound e) {
+            return Optional.empty();
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OperacionRechazadaException("No tenés permiso para ver esta entidad. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
     }
 
     /** Traduce las respuestas HTTP a excepciones que entiende el controller; los motivos de donaciones se muestran tal cual. */
