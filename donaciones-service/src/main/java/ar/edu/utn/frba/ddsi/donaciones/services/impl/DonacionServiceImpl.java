@@ -98,8 +98,9 @@ public class DonacionServiceImpl implements DonacionService {
 
 
     @Override
+    @Transactional // lo llaman los listeners de RabbitMQ, sin sesión abierta: el historial es lazy
     public void marcarEnTraslado(Long donacionId, String linkSeguimiento) {
-        DonacionIndependiente d = donacionRepository.findById(donacionId)
+        DonacionIndependiente d = donacionRepository.findParaActualizar(donacionId)
                 .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + donacionId + " no existe."));
         if (d.getEstado() != EstadoDonacion.LISTA_PARA_ENTREGAR) {
             return; // evento repetido, o la entrega ya se registró (ver registrarTrasladoSiFalta)
@@ -121,8 +122,9 @@ public class DonacionServiceImpl implements DonacionService {
     }
 
     @Override
+    @Transactional // lo llaman los listeners de RabbitMQ, sin sesión abierta: el historial es lazy
     public void marcarEntregada(Long donacionId, String patenteCamion, LocalDateTime fechaEntrega) {
-        DonacionIndependiente d = donacionRepository.findById(donacionId)
+        DonacionIndependiente d = donacionRepository.findParaActualizar(donacionId)
                 .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + donacionId + " no existe."));
         if (d.getEstado() == EstadoDonacion.ENTREGADA) {
             return; // evento repetido
@@ -135,8 +137,9 @@ public class DonacionServiceImpl implements DonacionService {
     }
 
     @Override
+    @Transactional // lo llaman los listeners de RabbitMQ, sin sesión abierta: el historial es lazy
     public void marcarEntregaFallida(Long donacionId, String motivo) {
-        DonacionIndependiente d = donacionRepository.findById(donacionId)
+        DonacionIndependiente d = donacionRepository.findParaActualizar(donacionId)
                 .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + donacionId + " no existe."));
         if (d.getEstado() == EstadoDonacion.ENTREGA_FALLIDA) {
             return; // evento repetido
