@@ -2,7 +2,7 @@
 <!--
   Menú lateral del panel de la entidad beneficiaria (mismo diseño que menu-admin).
   Uso: <aside th:replace="~{layout/menu-entidad :: menu('inicio')}"></aside>
-  actual: sección marcada como página actual (inicio). Cada pantalla de la entidad suma su entrada cuando se hace
+  actual: sección marcada como página actual (inicio, necesidades). Cada pantalla de la entidad suma su entrada cuando se hace
   (necesidades P20, donaciones asignadas P21, seguimiento P23, mi perfil P18).
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
@@ -14,6 +14,9 @@
             <li><a class="flex min-h-12 shrink-0 items-center gap-3 rounded-ui px-4 font-medium whitespace-nowrap text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent" th:href="@{/entidad}" href="#"
                    th:attr="aria-current=${actual == 'inicio'} ? 'page' : null">
                 <svg th:replace="~{layout/iconos :: space_dashboard('size-5')}"></svg>Inicio</a></li>
+            <li><a class="flex min-h-12 shrink-0 items-center gap-3 rounded-ui px-4 font-medium whitespace-nowrap text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent" th:href="@{/entidad/necesidades}" href="#"
+                   th:attr="aria-current=${actual == 'necesidades'} ? 'page' : null">
+                <svg th:replace="~{layout/iconos :: inventory_2('size-5')}"></svg>Necesidades</a></li>
         </ul>
     </nav>
 </aside>

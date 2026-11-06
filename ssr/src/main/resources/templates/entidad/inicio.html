@@ -34,10 +34,12 @@
             <section class="mt-8" aria-labelledby="titulo-resumen">
                 <h2 id="titulo-resumen" class="text-2xl font-bold">En curso</h2>
                 <ul class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="list">
-                    <li class="flex flex-col rounded-ui border border-line bg-surface p-5">
-                        <span class="text-4xl font-bold tabular-nums" th:text="${necesidadesActivas} ?: '—'">3</span>
-                        <span class="mt-1 font-semibold">Necesidades activas</span>
-                        <span class="mt-auto pt-2 text-sm text-muted">Lo que pediste y todavía no se cubrió</span>
+                    <li>
+                        <a class="flex h-full flex-col rounded-ui border border-line bg-surface p-5 hover:border-ink" th:href="@{/entidad/necesidades}" href="#">
+                            <span class="text-4xl font-bold tabular-nums" th:text="${necesidadesActivas} ?: '—'">3</span>
+                            <span class="mt-1 font-semibold">Necesidades activas</span>
+                            <span class="mt-auto pt-2 text-sm text-muted">Lo que pediste y todavía no se cubrió</span>
+                        </a>
                     </li>
                     <li class="flex flex-col rounded-ui border border-line bg-surface p-5">
                         <span class="text-4xl font-bold tabular-nums" th:text="${esperandoCamion} ?: '—'">2</span>

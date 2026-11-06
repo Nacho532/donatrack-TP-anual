@@ -2,6 +2,7 @@ package ar.edu.utn.frba.ddsi.ssr.clients;
 
 import ar.edu.utn.frba.ddsi.ssr.config.TokenSesionInterceptor;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.EntidadActualizacionRequest;
+import ar.edu.utn.frba.ddsi.ssr.dto.request.NecesidadRequest;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.EntidadRespuesta;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.NecesidadResumen;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.OperacionRechazadaException;
@@ -79,6 +80,43 @@ public class EntidadesClient {
         List<NecesidadResumen> necesidades = llamar(() -> restClient.get().uri(ENTIDAD + "/necesidades", entidadId)
                 .retrieve().body(new ParameterizedTypeReference<List<NecesidadResumen>>() {}));
         return necesidades == null ? List.of() : necesidades;
+    }
+
+    // ------------------------------------------------------------------ necesidades de la entidad (P20)
+
+    public NecesidadResumen obtenerNecesidad(Long entidadId, Long necesidadId) {
+        return deNecesidad(() -> restClient.get().uri(ENTIDAD + "/necesidades/{necesidadId}", entidadId, necesidadId)
+                .retrieve().body(NecesidadResumen.class));
+    }
+
+    public void crearNecesidad(Long entidadId, NecesidadRequest necesidad) {
+        deNecesidad(() -> restClient.post().uri(ENTIDAD + "/necesidades", entidadId).contentType(MediaType.APPLICATION_JSON)
+                .body(necesidad).retrieve().toBodilessEntity());
+    }
+
+    public void actualizarNecesidad(Long entidadId, Long necesidadId, NecesidadRequest necesidad) {
+        deNecesidad(() -> restClient.put().uri(ENTIDAD + "/necesidades/{necesidadId}", entidadId, necesidadId)
+                .contentType(MediaType.APPLICATION_JSON).body(necesidad).retrieve().toBodilessEntity());
+    }
+
+    /** Donaciones la rechaza (409) si la necesidad ya tiene donaciones asignadas; el motivo se muestra tal cual. */
+    public void eliminarNecesidad(Long entidadId, Long necesidadId) {
+        deNecesidad(() -> restClient.delete().uri(ENTIDAD + "/necesidades/{necesidadId}", entidadId, necesidadId)
+                .retrieve().toBodilessEntity());
+    }
+
+    private <T> T deNecesidad(Supplier<T> llamada) {
+        try {
+            return llamada.get();
+        } catch (HttpClientErrorException.Unauthorized e) {
+            throw new OperacionRechazadaException("Tu sesión venció. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new OperacionRechazadaException("La necesidad ya no existe.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
     }
 
     /**
