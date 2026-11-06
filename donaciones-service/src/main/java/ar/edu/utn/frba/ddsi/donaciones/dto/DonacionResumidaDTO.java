@@ -16,5 +16,8 @@ public record DonacionResumidaDTO(
         EstadoDonacion estado,
         List<BienResumidoDTO> bienesAsociados, // Trazabilidad de los bienes físicos agrupados
         List<HistorialDonacionResumidoDTO> historial,
-        List<FotoDTO> fotos
+        List<FotoDTO> fotos,
+        Long donanteId,             // de quién es (chequeo de dueño y trazabilidad)
+        Long entidadBeneficiariaId, // a qué entidad se asignó (null si todavía no)
+        String entidadRazonSocial
 ) {}

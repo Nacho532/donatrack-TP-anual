@@ -60,6 +60,8 @@ public class TokenInterceptor implements HandlerInterceptor {
             // logistica-service, que llama sin token de usuario.
             // El donante también, pero solo las suyas (DonacionesController fuerza su donanteId, P11).
             new Regla("GET", "/donaciones-service/donaciones", Set.of("ADMIN", "DONANTE")),
+            // Una donación con su historial (P12): ADMIN o el donante dueño (DonacionesController lo verifica)
+            new Regla("GET", "/donaciones-service/donaciones/*", Set.of("ADMIN", "DONANTE")),
             new Regla("POST", "/donaciones-service/donaciones/*/baja", SOLO_ADMIN),
             // Asignación de donaciones a necesidades (P28): rankings, confirmación y ejecución a demanda
             new Regla("GET", "/donaciones-service/donaciones/*/asignaciones", SOLO_ADMIN),

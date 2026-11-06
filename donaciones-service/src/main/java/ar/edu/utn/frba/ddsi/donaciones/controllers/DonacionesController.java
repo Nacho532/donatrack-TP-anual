@@ -48,8 +48,13 @@ public class DonacionesController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<DonacionResumidaDTO> obtenerPorId(@PathVariable Long id) {
-        return ResponseEntity.ok(this.donacionService.obtenerPorId(id));
+    public ResponseEntity<DonacionResumidaDTO> obtenerPorId(
+            @PathVariable Long id,
+            @RequestAttribute(name = TokenInterceptor.USUARIO_ID, required = false) String usuarioId,
+            @RequestAttribute(name = TokenInterceptor.ROL, required = false) String rol) {
+        DonacionResumidaDTO donacion = this.donacionService.obtenerPorId(id);
+        donanteService.donanteVisible(donacion.donanteId(), usuarioId, rol); // un donante, solo las suyas (403)
+        return ResponseEntity.ok(donacion);
     }
 
     @PatchMapping("/{id}")

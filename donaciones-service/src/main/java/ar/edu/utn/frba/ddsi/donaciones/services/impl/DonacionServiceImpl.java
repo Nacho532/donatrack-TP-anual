@@ -296,7 +296,12 @@ public class DonacionServiceImpl implements DonacionService {
                         .toList(),
                 d.getFotos().stream()
                         .map(f -> new FotoDTO(f.getArchivoId(), f.getNombre()))
-                        .toList()
+                        .toList(),
+                d.getDonante() == null ? null : d.getDonante().getId(),
+                d.getNecesidadConfirmada() == null || d.getNecesidadConfirmada().getEntidad() == null
+                        ? null : d.getNecesidadConfirmada().getEntidad().getId(),
+                d.getNecesidadConfirmada() == null || d.getNecesidadConfirmada().getEntidad() == null
+                        ? null : d.getNecesidadConfirmada().getEntidad().getRazonSocial()
         );
     }
 
