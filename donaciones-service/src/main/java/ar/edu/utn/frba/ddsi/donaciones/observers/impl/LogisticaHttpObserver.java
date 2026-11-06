@@ -24,7 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
  * <p>
  * Se registra como un {@link ObservadorDonaciones} más: Spring lo inyecta
  * automáticamente en la lista que recibe {@code AsignacionService}, junto a
- * {@link NotificacionHttpObserver}, sin que haya que modificar ese servicio.
+ * {@link NotificacionesRabbitPublisher}, sin que haya que modificar ese servicio.
  */
 @Component
 @Order(1)
