@@ -5,7 +5,9 @@ import ar.edu.utn.frba.ddsi.logistica.dto.CamionEnRutaDTO;
 import ar.edu.utn.frba.ddsi.logistica.dto.planificador.RutaResumenDTO;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.EstadoRuta;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
+import ar.edu.utn.frba.ddsi.logistica.security.AccesoEntidad;
 import ar.edu.utn.frba.ddsi.logistica.services.RutaService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.bson.types.ObjectId;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,9 +20,11 @@ import java.util.List;
 public class RutaController {
 
     private final RutaService rutaService;
+    private final AccesoEntidad accesoEntidad;
 
-    public RutaController(RutaService rutaService) {
+    public RutaController(RutaService rutaService, AccesoEntidad accesoEntidad) {
         this.rutaService = rutaService;
+        this.accesoEntidad = accesoEntidad;
     }
 
     @GetMapping("/{id}")
@@ -92,7 +96,8 @@ public class RutaController {
     }
 
     @GetMapping("/entidades/{id}/activas")
-    public ResponseEntity<List<CamionEnRutaDTO>> activasDeEntidad(@PathVariable Long id) {
+    public ResponseEntity<List<CamionEnRutaDTO>> activasDeEntidad(@PathVariable Long id, HttpServletRequest request) {
+        accesoEntidad.verificar(request, id); // una entidad, solo sus entregas
         return ResponseEntity.ok(rutaService.obtenerActivasDeEntidad(id));
     }
     @GetMapping("/activas")
