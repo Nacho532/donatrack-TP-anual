@@ -2,7 +2,7 @@
 <!--
   Menú lateral del panel del donante (mismo diseño que menu-entidad).
   Uso: <aside th:replace="~{layout/menu-donante :: menu('inicio')}"></aside>
-  actual: sección marcada como página actual (inicio, donaciones, entidades, incentivos, seguimiento; Incentivos solo para persona humana). Cada pantalla del donante suma su entrada cuando se
+  actual: sección marcada como página actual (inicio, donaciones, entidades, incentivos, seguimiento, notificaciones; Incentivos solo para persona humana). Cada pantalla del donante suma su entrada cuando se
   hace (entidades P13, incentivos P15, seguimiento P16, mi perfil P18).
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
@@ -26,6 +26,9 @@
             <li><a class="flex min-h-12 shrink-0 items-center gap-3 rounded-ui px-4 font-medium whitespace-nowrap text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent" th:href="@{/donante/seguimiento}" href="#"
                    th:attr="aria-current=${actual == 'seguimiento'} ? 'page' : null">
                 <svg th:replace="~{layout/iconos :: route('size-5')}"></svg>Seguimiento</a></li>
+            <li><a class="flex min-h-12 shrink-0 items-center gap-3 rounded-ui px-4 font-medium whitespace-nowrap text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent" th:href="@{/donante/notificaciones}" href="#"
+                   th:attr="aria-current=${actual == 'notificaciones'} ? 'page' : null">
+                <svg th:replace="~{layout/iconos :: mail('size-5')}"></svg>Notificaciones</a></li>
         </ul>
     </nav>
 </aside>

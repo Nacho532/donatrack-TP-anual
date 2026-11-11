@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!--
+  Mis notificaciones (P17), para donante y entidad. Modelo: notificaciones (NotificacionBandeja), area ("donante" o
+  "entidad": elige el encabezado y el menú lateral), error.
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Notificaciones', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado(${area})}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{__${'layout/menu-' + area}__ :: menu('notificaciones')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Notificaciones</h1>
+        <p class="mt-2 max-w-3xl text-muted">Los avisos que te mandamos por email, SMS o WhatsApp, del más reciente al más viejo.</p>
+
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+            <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+            <p th:text="${error}">No pudimos conectarnos con el servicio de notificaciones.</p>
+        </div>
+
+        <div class="mt-6 rounded-ui border border-line bg-surface p-6 text-muted" th:if="${notificaciones.isEmpty()} and ${error == null}">
+            <p>Todavía no te mandamos notificaciones.</p>
+        </div>
+
+        <ol class="mt-6 grid max-w-4xl gap-3" role="list" th:unless="${notificaciones.isEmpty()}">
+            <li class="rounded-ui border border-line bg-surface p-5" th:each="n : ${notificaciones}">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="flex items-center gap-2 font-bold">
+                        <span class="text-muted"><svg th:replace="~{layout/iconos :: mail('size-5')}"></svg></span>
+                        <span th:text="${n.asunto()} ?: 'Aviso de DonaTrack'">Tu donación fue asignada</span>
+                    </p>
+                    <span class="inline-flex rounded-ui px-2 py-1 text-sm font-semibold"
+                          th:classappend="${n.fallida()} ? 'bg-danger/10 text-danger' : 'bg-ink/5 text-ink'"
+                          th:text="${n.medioTexto()} + ' · ' + ${n.estadoTexto()}">Email · Enviada</span>
+                </div>
+                <p class="mt-2" th:text="${n.texto()}">Tu donación de Lácteos fue asignada a Comedor Los Pibes.</p>
+                <p class="mt-2 text-sm text-muted tabular-nums" th:if="${n.fecha()}" th:text="${#temporals.format(n.fecha(), 'dd/MM/yyyy HH:mm')}">06/11/2026 17:15</p>
+            </li>
+        </ol>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

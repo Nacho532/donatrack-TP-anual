@@ -17,4 +17,7 @@ public interface NotificacionService {
   List<NotificacionResponse> listarPorDestinatario(TipoDestinatario tipo, Long idExterno);
 
   NotificacionDetalleResponse obtener(String notificacionId);
+
+  /** Bandeja de un destinatario (P17): asunto, texto, medio, estado y fecha, de la más reciente a la más vieja. */
+  List<ar.edu.utn.frba.ddsi.notificaciones.dto.NotificacionBandejaResponse> bandeja(TipoDestinatario tipo, Long idExterno);
 }

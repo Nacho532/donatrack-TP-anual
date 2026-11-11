@@ -147,6 +147,22 @@ public class NotificacionServiceImpl implements NotificacionService {
     }
   }
 
+  @Override
+  @Transactional(readOnly = true)
+  public List<ar.edu.utn.frba.ddsi.notificaciones.dto.NotificacionBandejaResponse> bandeja(TipoDestinatario tipo, Long idExterno) {
+    return notificacionRepository.buscarPorDestinatario(tipo, idExterno).stream()
+        .map(n -> new ar.edu.utn.frba.ddsi.notificaciones.dto.NotificacionBandejaResponse(
+            n.getId(),
+            n.getMensaje() == null ? null : n.getMensaje().getAsunto(),
+            n.getMensaje() == null ? null : n.getMensaje().getTexto(),
+            n.getDestinatario().getMedio().name(),
+            n.getEstado().name(),
+            n.getFechaCreacion()))
+        .sorted(java.util.Comparator.comparing(ar.edu.utn.frba.ddsi.notificaciones.dto.NotificacionBandejaResponse::fecha,
+            java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+        .toList();
+  }
+
   private NotificacionResponse toResponse(Notificacion n) {
     Destinatario d = n.getDestinatario();
     return new NotificacionResponse(
