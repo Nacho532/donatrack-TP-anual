@@ -22,13 +22,39 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
     private final EntidadBeneficiariaRepository repository;
     private final DonacionRepository donacionRepository;
     private final List<ObservadorRegistroEntidadBeneficiaria> observadoresRegistro;
+    private final ar.edu.utn.frba.ddsi.donaciones.repositories.NecesidadRepository necesidadRepository;
+
+    /** Una necesidad sigue abierta mientras no se cubrió ni se cerró. */
+    private static final java.util.Set<ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.EstadoNecesidad> ABIERTAS =
+            java.util.EnumSet.of(
+                    ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.EstadoNecesidad.ABIERTA,
+                    ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.EstadoNecesidad.PARCIALMENTE_SATISFECHA,
+                    ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.EstadoNecesidad.PENDIENTE);
 
     public EntidadBeneficiariaServiceImpl(EntidadBeneficiariaRepository repository,
                                            DonacionRepository donacionRepository,
-                                           List<ObservadorRegistroEntidadBeneficiaria> observadoresRegistro) {
+                                           List<ObservadorRegistroEntidadBeneficiaria> observadoresRegistro,
+                                           ar.edu.utn.frba.ddsi.donaciones.repositories.NecesidadRepository necesidadRepository) {
         this.repository = repository;
         this.donacionRepository = donacionRepository;
         this.observadoresRegistro = observadoresRegistro;
+        this.necesidadRepository = necesidadRepository;
+    }
+
+    @Override
+    public List<ar.edu.utn.frba.ddsi.donaciones.dto.EntidadResumenResponse> resumen(String q) {
+        String texto = q == null ? "" : q.strip();
+        List<EntidadBeneficiaria> entidades = texto.isEmpty()
+                ? repository.findAllByOrderByRazonSocialAsc()
+                : repository.findByRazonSocialContainingIgnoreCaseOrderByRazonSocialAsc(texto);
+        java.util.Map<Long, Long> abiertas = new java.util.HashMap<>();
+        for (Object[] fila : necesidadRepository.contarPorEntidad(ABIERTAS)) {
+            abiertas.put((Long) fila[0], (Long) fila[1]);
+        }
+        return entidades.stream()
+                .map(e -> new ar.edu.utn.frba.ddsi.donaciones.dto.EntidadResumenResponse(
+                        e.getId(), e.getRazonSocial(), e.getDireccion(), abiertas.getOrDefault(e.getId(), 0L)))
+                .toList();
     }
 
     @Override

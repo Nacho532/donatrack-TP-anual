@@ -4,6 +4,7 @@ import ar.edu.utn.frba.ddsi.ssr.config.TokenSesionInterceptor;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.EntidadActualizacionRequest;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.NecesidadRequest;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.EntidadRespuesta;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.EntidadResumen;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.NecesidadResumen;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.OperacionRechazadaException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
@@ -48,6 +49,19 @@ public class EntidadesClient {
                 .requestFactory(requestFactory)
                 .requestInterceptor(tokenSesion)
                 .build();
+    }
+
+    /** Listado para donantes (GET /entidades-beneficiarias/resumen?q=), ordenado por razón social. */
+    public List<EntidadResumen> resumenEntidades(String q) {
+        List<EntidadResumen> entidades = llamar(() -> restClient.get()
+                .uri(u -> {
+                    u.path("/entidades-beneficiarias/resumen");
+                    if (q != null && !q.isBlank()) u.queryParam("q", q);
+                    return u.build();
+                })
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<EntidadResumen>>() {}));
+        return entidades == null ? List.of() : entidades;
     }
 
     /** Entidades ordenadas por razón social. */

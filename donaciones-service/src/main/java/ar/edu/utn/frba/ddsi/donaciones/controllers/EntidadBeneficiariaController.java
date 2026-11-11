@@ -25,6 +25,12 @@ public class EntidadBeneficiariaController {
         return service.getAll();
     }
 
+    /** Listado para donantes (P13): datos públicos y necesidades abiertas; ?q= filtra por razón social. */
+    @GetMapping("/resumen")
+    public List<ar.edu.utn.frba.ddsi.donaciones.dto.EntidadResumenResponse> resumen(@RequestParam(name = "q", required = false) String q) {
+        return service.resumen(q);
+    }
+
     /**
      * La entidad de quien inició sesión (rol ENTIDAD). El usuario sale del token (claim sub, que deja
      * TokenInterceptor en la request), no de la URL: nadie puede pedir la entidad de otra cuenta.

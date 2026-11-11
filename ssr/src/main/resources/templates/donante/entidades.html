@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!-- Entidades beneficiarias para el donante (P13). Modelo: entidades (EntidadResumen), q (búsqueda), error. -->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Entidades beneficiarias', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('donante')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-donante :: menu('entidades')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Entidades beneficiarias</h1>
+        <p class="mt-2 max-w-3xl text-muted">Las organizaciones que reciben las donaciones y qué necesitan hoy.</p>
+
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+            <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+            <p th:text="${error}">No pudimos conectarnos con el servicio de donaciones.</p>
+        </div>
+
+        <!-- Buscador: formulario GET, la URL guarda la búsqueda -->
+        <form class="mt-8 flex flex-wrap items-end gap-3" th:action="@{/donante/entidades}" method="get" role="search">
+            <div class="grid min-w-0 flex-1 gap-1 sm:max-w-md">
+                <label class="font-semibold" for="q">Buscar por nombre</label>
+                <input class="min-h-12 rounded-ui border-2 border-muted bg-surface px-3 text-base outline-none hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20"
+                       id="q" name="q" type="search" th:value="${q}" maxlength="100" autocomplete="off" placeholder="Por ejemplo: comedor">
+            </div>
+            <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui bg-ink px-5 font-semibold text-surface hover:bg-ink/85" type="submit">
+                <svg th:replace="~{layout/iconos :: search('size-5')}"></svg>Buscar</button>
+            <a class="inline-flex min-h-12 items-center rounded-ui px-3 font-semibold text-link underline underline-offset-4 hover:text-link-strong"
+               th:if="${!q.isEmpty()}" th:href="@{/donante/entidades}" href="#">Ver todas</a>
+        </form>
+
+        <p class="mt-6 text-muted" th:unless="${entidades.isEmpty()}"
+           th:text="${entidades.size() == 1} ? '1 entidad' : ${entidades.size()} + ' entidades'">4 entidades</p>
+
+        <div class="mt-3 rounded-ui border border-line bg-surface p-6 text-muted" th:if="${entidades.isEmpty()} and ${error == null}">
+            <p th:text="${q.isEmpty()} ? 'Todavía no hay entidades beneficiarias registradas.' : 'No encontramos entidades con «' + ${q} + '».'">No encontramos entidades.</p>
+        </div>
+
+        <ul class="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="list" th:unless="${entidades.isEmpty()}">
+            <li th:each="e : ${entidades}">
+                <a class="flex h-full flex-col rounded-ui border border-line bg-surface p-5 hover:border-ink" th:href="@{/donante/entidades/{id}(id=${e.id()})}" href="#">
+                    <span class="flex items-start gap-3">
+                        <span class="text-muted"><svg th:replace="~{layout/iconos :: apartment('size-6 shrink-0')}"></svg></span>
+                        <span class="text-lg font-bold" th:text="${e.razonSocial()}">Comedor Los Pibes</span>
+                    </span>
+                    <span class="mt-1 text-sm text-muted" th:text="${e.direccion()}">Av. Rivadavia 7200, Flores</span>
+                    <span class="mt-auto pt-4 font-semibold"
+                          th:text="${e.necesidadesActivas() == 0} ? 'Sin necesidades abiertas' : (${e.necesidadesActivas() == 1} ? '1 necesidad abierta' : ${e.necesidadesActivas()} + ' necesidades abiertas')">3 necesidades abiertas</span>
+                </a>
+            </li>
+        </ul>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

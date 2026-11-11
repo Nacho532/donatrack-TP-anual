@@ -14,4 +14,9 @@ public interface EntidadBeneficiariaRepository extends JpaRepository<EntidadBene
 
     /** Perfil vinculado a una cuenta de authentication-service (registro idempotente). */
     Optional<EntidadBeneficiaria> findByUsuarioId(UUID usuarioId);
+
+    /** Listado para donantes (P13): todas o las que contienen el texto en la razón social, por nombre. */
+    java.util.List<EntidadBeneficiaria> findAllByOrderByRazonSocialAsc();
+
+    java.util.List<EntidadBeneficiaria> findByRazonSocialContainingIgnoreCaseOrderByRazonSocialAsc(String texto);
 }

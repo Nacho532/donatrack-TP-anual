@@ -2,7 +2,7 @@
 <!--
   Menú lateral del panel del donante (mismo diseño que menu-entidad).
   Uso: <aside th:replace="~{layout/menu-donante :: menu('inicio')}"></aside>
-  actual: sección marcada como página actual (inicio, donaciones). Cada pantalla del donante suma su entrada cuando se
+  actual: sección marcada como página actual (inicio, donaciones, entidades). Cada pantalla del donante suma su entrada cuando se
   hace (entidades P13, incentivos P15, seguimiento P16, mi perfil P18).
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
@@ -17,6 +17,9 @@
             <li><a class="flex min-h-12 shrink-0 items-center gap-3 rounded-ui px-4 font-medium whitespace-nowrap text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent" th:href="@{/donante/donaciones}" href="#"
                    th:attr="aria-current=${actual == 'donaciones'} ? 'page' : null">
                 <svg th:replace="~{layout/iconos :: volunteer_activism('size-5')}"></svg>Mis donaciones</a></li>
+            <li><a class="flex min-h-12 shrink-0 items-center gap-3 rounded-ui px-4 font-medium whitespace-nowrap text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent" th:href="@{/donante/entidades}" href="#"
+                   th:attr="aria-current=${actual == 'entidades'} ? 'page' : null">
+                <svg th:replace="~{layout/iconos :: apartment('size-5')}"></svg>Entidades</a></li>
         </ul>
     </nav>
 </aside>

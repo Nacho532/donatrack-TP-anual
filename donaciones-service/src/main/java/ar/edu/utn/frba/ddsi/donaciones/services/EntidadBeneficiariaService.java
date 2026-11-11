@@ -16,6 +16,9 @@ public interface EntidadBeneficiariaService {
 
     List<EntidadBeneficiariaResponse> getAll();
 
+    /** Listado para donantes: datos públicos y necesidades abiertas, filtrado por nombre (q vacío: todas). */
+    List<ar.edu.utn.frba.ddsi.donaciones.dto.EntidadResumenResponse> resumen(String q);
+
     /** Alta de una entidad. Con usuarioId es idempotente: si la cuenta ya tiene perfil lo devuelve. */
     ResultadoAlta<EntidadBeneficiariaResponse> create(DatosRecibidosEntidadBeneficiaria datos);
 
