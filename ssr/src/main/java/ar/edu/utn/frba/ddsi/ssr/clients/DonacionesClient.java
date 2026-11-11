@@ -8,6 +8,7 @@ import ar.edu.utn.frba.ddsi.ssr.dto.request.DonacionRequest;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.EstadoDonacion;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionDetalle;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionEnDeposito;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.PerfilDonante;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonacionRegistrada;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.PropuestaAsignacion;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.DonanteResumen;
@@ -126,6 +127,35 @@ public class DonacionesClient {
                     .body(DonanteResumen.class);
         } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
             throw new OperacionRechazadaException("No tenés permiso para registrar donantes. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+    }
+
+    /** GET /donantes/mi-perfil/datos: el perfil completo para editarlo (P18), o null si la cuenta no tiene perfil. */
+    public PerfilDonante perfilPropio() {
+        try {
+            return restClient.get().uri("/donantes/mi-perfil/datos").retrieve().body(PerfilDonante.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            return null;
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OperacionRechazadaException("No tenés permiso para ver este perfil. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+    }
+
+    /** PUT /donantes/mi-perfil: el donante guarda los cambios de su perfil (P18). */
+    public void actualizarPerfilPropio(Map<String, Object> cambios) {
+        try {
+            restClient.put().uri("/donantes/mi-perfil").contentType(MediaType.APPLICATION_JSON).body(cambios)
+                    .retrieve().toBodilessEntity();
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OperacionRechazadaException("No tenés permiso para cambiar este perfil. Volvé a iniciar sesión.");
         } catch (HttpClientErrorException e) {
             throw new OperacionRechazadaException(MensajeDeError.de(e));
         } catch (RestClientException e) {

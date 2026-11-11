@@ -52,6 +52,10 @@ public class TokenInterceptor implements HandlerInterceptor {
             // El donante de la cuenta que inició sesión (panel del donante, P10) y un donante por id: la persona
             // administradora o el propio donante (DonantesController lo verifica). Borrar un perfil: solo ADMIN.
             new Regla("GET", "/donaciones-service/donantes/mi-perfil", Set.of("DONANTE")),
+            // Mi perfil (P18): el donante ve y cambia el suyo sin mandar ids; editar por id queda para ADMIN
+            new Regla("GET", "/donaciones-service/donantes/mi-perfil/datos", Set.of("DONANTE")),
+            new Regla("PUT", "/donaciones-service/donantes/mi-perfil", Set.of("DONANTE")),
+            new Regla("PUT", "/donaciones-service/donantes/*", SOLO_ADMIN),
             new Regla("GET", "/donaciones-service/donantes/*", Set.of("ADMIN", "DONANTE")),
             new Regla("DELETE", "/donaciones-service/donantes/*", SOLO_ADMIN),
             // Registro de una donación recibida en el depósito: la carga la persona administradora

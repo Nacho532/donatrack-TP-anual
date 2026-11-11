@@ -14,6 +14,16 @@ public interface DonanteService {
     /** El donante vinculado a la cuenta de authentication-service (404 si la cuenta no tiene perfil de donante). */
     DonanteResponse getByUsuarioId(UUID usuarioId);
 
+    /** Todos los datos del perfil de la cuenta, para editarlo (Mi perfil, P18). 404 si no tiene perfil. */
+    ar.edu.utn.frba.ddsi.donaciones.dto.DonantePerfilResponse perfilPropio(UUID usuarioId);
+
+    /**
+     * El donante cambia su perfil. Se conservan el tipo de persona, el documento, el email de la cuenta, la cuenta
+     * vinculada y la última actividad; 400 si falta un dato obligatorio.
+     */
+    ar.edu.utn.frba.ddsi.donaciones.dto.DonantePerfilResponse actualizarPerfilPropio(
+            UUID usuarioId, ar.edu.utn.frba.ddsi.donaciones.dto.ActualizarPerfilDonanteRequest datos);
+
     /**
      * Id del donante que puede ver quien llama: con rol DONANTE, el suyo (403 si pide otro); con otro rol, el pedido.
      */

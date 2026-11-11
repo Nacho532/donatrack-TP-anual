@@ -56,6 +56,105 @@ public class DonanteServiceImpl implements DonanteService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public ar.edu.utn.frba.ddsi.donaciones.dto.DonantePerfilResponse perfilPropio(UUID usuarioId) {
+        return perfilDe(donantePropio(usuarioId));
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public ar.edu.utn.frba.ddsi.donaciones.dto.DonantePerfilResponse actualizarPerfilPropio(
+            UUID usuarioId, ar.edu.utn.frba.ddsi.donaciones.dto.ActualizarPerfilDonanteRequest datos) {
+        if (datos == null) throw new BusinessException("Faltan los datos del perfil.");
+        PersonaDonante d = donantePropio(usuarioId);
+        String direccion = obligatorio(datos.direccion(), "La dirección es obligatoria.");
+
+        if (d.getTipoPersona() == TipoPersona.HUMANA) {
+            d.setNombre(obligatorio(datos.nombre(), "El nombre es obligatorio."));
+            d.setApellido(obligatorio(datos.apellido(), "El apellido es obligatorio."));
+            if (datos.fechaDeNacimiento() == null || !datos.fechaDeNacimiento().isBefore(java.time.LocalDate.now())) {
+                throw new BusinessException("La fecha de nacimiento es obligatoria y tiene que ser anterior a hoy.");
+            }
+            d.setFechaDeNacimiento(datos.fechaDeNacimiento());
+            d.setGenero(enumDe(ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.Genero.class, datos.genero(), "el género"));
+        } else {
+            d.setRazonSocial(obligatorio(datos.razonSocial(), "La razón social es obligatoria."));
+            d.setTipoEntidad(enumDe(ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoEntidad.class, datos.tipoEntidad(), "el tipo de organización"));
+            d.setRubro(obligatorio(datos.rubro(), "El rubro es obligatorio."));
+            List<ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante> representantes = datos.representantes() == null ? List.of()
+                    : datos.representantes().stream()
+                    .filter(r -> r != null && r.getNombre() != null && !r.getNombre().isBlank())
+                    .map(r -> new ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante(
+                            r.getNombre().trim(), r.getCorreoElectronico() == null ? null : r.getCorreoElectronico().trim().toLowerCase()))
+                    .toList();
+            if (representantes.isEmpty() || representantes.stream().anyMatch(r -> r.getCorreoElectronico() == null || !r.getCorreoElectronico().contains("@"))) {
+                throw new BusinessException("Indicá al menos un representante, cada uno con nombre y email.");
+            }
+            d.getRepresentantes().clear();
+            d.getRepresentantes().addAll(representantes);
+        }
+        d.setDireccion(direccion);
+
+        // Medios: el email de la cuenta se conserva; teléfono y WhatsApp son opcionales
+        List<MedioDeContacto> medios = new java.util.ArrayList<>();
+        String email = emailDe(d.getMediosDeContacto());
+        if (email != null) medios.add(new MedioDeContacto(TipoMedioDeContacto.EMAIL, email));
+        if (datos.telefono() != null && !datos.telefono().isBlank()) medios.add(new MedioDeContacto(TipoMedioDeContacto.TELEFONO, datos.telefono().trim()));
+        if (datos.whatsapp() != null && !datos.whatsapp().isBlank()) medios.add(new MedioDeContacto(TipoMedioDeContacto.WHATSAPP, datos.whatsapp().trim()));
+        TipoMedioDeContacto preferido = enumDe(TipoMedioDeContacto.class, datos.medioPredeterminado(), "el medio preferido");
+        MedioDeContacto predeterminado = medios.stream().filter(m -> m.getMedio() == preferido).findFirst()
+                .orElseThrow(() -> new BusinessException("Completá el contacto del medio que elegiste como preferido."));
+        d.getMediosDeContacto().clear();
+        d.getMediosDeContacto().addAll(medios);
+        d.setMedioPredeterminado(predeterminado);
+
+        PersonaDonante guardado = donanteRepository.save(d);
+        observadoresRegistro.forEach(o -> o.donanteRegistrado(guardado)); // notificaciones recibe los contactos nuevos
+        return perfilDe(guardado);
+    }
+
+    private PersonaDonante donantePropio(UUID usuarioId) {
+        return donanteRepository.findByUsuarioId(usuarioId)
+                .orElseThrow(() -> new ResourceNotFoundException("La cuenta no tiene un perfil de donante registrado."));
+    }
+
+    private ar.edu.utn.frba.ddsi.donaciones.dto.DonantePerfilResponse perfilDe(PersonaDonante d) {
+        return new ar.edu.utn.frba.ddsi.donaciones.dto.DonantePerfilResponse(
+                d.getId(),
+                d.getTipoPersona() == null ? null : d.getTipoPersona().name(),
+                d.getNombre(), d.getApellido(), d.getFechaDeNacimiento(),
+                d.getGenero() == null ? null : d.getGenero().name(),
+                d.getTipoDocumento() == null ? null : d.getTipoDocumento().name(),
+                d.getDocumento(), d.getDireccion(), d.getRazonSocial(),
+                d.getTipoEntidad() == null ? null : d.getTipoEntidad().name(),
+                d.getRubro(),
+                emailDe(d.getMediosDeContacto()),
+                contactoDe(d.getMediosDeContacto(), TipoMedioDeContacto.TELEFONO),
+                contactoDe(d.getMediosDeContacto(), TipoMedioDeContacto.WHATSAPP),
+                d.getMedioPredeterminado() == null || d.getMedioPredeterminado().getMedio() == null
+                        ? null : d.getMedioPredeterminado().getMedio().name(),
+                List.copyOf(d.getRepresentantes()));
+    }
+
+    private static String contactoDe(List<MedioDeContacto> medios, TipoMedioDeContacto tipo) {
+        return medios == null ? null : medios.stream().filter(m -> m.getMedio() == tipo)
+                .map(MedioDeContacto::getContacto).findFirst().orElse(null);
+    }
+
+    private static String obligatorio(String valor, String mensaje) {
+        if (valor == null || valor.isBlank()) throw new BusinessException(mensaje);
+        return valor.trim();
+    }
+
+    private static <E extends Enum<E>> E enumDe(Class<E> tipo, String valor, String dato) {
+        try {
+            return Enum.valueOf(tipo, valor == null ? "" : valor.trim());
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException("Elegí " + dato + ".");
+        }
+    }
+
+    @Override
     public Long donanteVisible(Long donanteIdPedido, String usuarioId, String rol) {
         if (!"DONANTE".equals(rol)) {
             return donanteIdPedido; // la regla del TokenInterceptor ya decidió (ADMIN)
@@ -182,6 +281,8 @@ public class DonanteServiceImpl implements DonanteService {
         donanteActualizado.setId(donanteId);
         // La cuenta vinculada no se cambia desde una edición del perfil
         donanteActualizado.setUsuarioId(existente.getUsuarioId());
+        // La última actividad tampoco: si no, editar el perfil lo haría figurar como inactivo
+        donanteActualizado.setUltimaActividad(existente.getUltimaActividad());
         PersonaDonante guardado = donanteRepository.save(donanteActualizado);
         observadoresRegistro.forEach(o -> o.donanteRegistrado(guardado));
         return mapToResponse(guardado);

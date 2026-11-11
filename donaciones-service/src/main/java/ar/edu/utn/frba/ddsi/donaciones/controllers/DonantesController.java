@@ -40,6 +40,21 @@ public class DonantesController {
         return this.donantesService.getById(donantesService.donanteVisible(id, usuarioId, rol));
     }
 
+    /** Mi perfil (P18): todos los datos del donante de la cuenta, para editarlos. */
+    @GetMapping("/mi-perfil/datos")
+    public ar.edu.utn.frba.ddsi.donaciones.dto.DonantePerfilResponse miPerfilDatos(
+            @RequestAttribute(TokenInterceptor.USUARIO_ID) String usuarioId) {
+        return donantesService.perfilPropio(UUID.fromString(usuarioId));
+    }
+
+    /** Mi perfil (P18): el donante cambia sus datos; el documento, el tipo y el email de la cuenta no cambian. */
+    @PutMapping("/mi-perfil")
+    public ar.edu.utn.frba.ddsi.donaciones.dto.DonantePerfilResponse actualizarMiPerfil(
+            @RequestAttribute(TokenInterceptor.USUARIO_ID) String usuarioId,
+            @RequestBody ar.edu.utn.frba.ddsi.donaciones.dto.ActualizarPerfilDonanteRequest datos) {
+        return donantesService.actualizarPerfilPropio(UUID.fromString(usuarioId), datos);
+    }
+
     /** El donante de la cuenta del token (panel del donante, P10): sin recibir ids. */
     @GetMapping("/mi-perfil")
     public DonanteResponse miPerfil(@RequestAttribute(TokenInterceptor.USUARIO_ID) String usuarioId) {
