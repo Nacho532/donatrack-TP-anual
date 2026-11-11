@@ -16,6 +16,9 @@ public class DonanteEnSesion {
 
     private static final String ATRIBUTO = "donanteId";
 
+    /** Atributo de sesión: true si el donante es persona humana (para mostrar Incentivos en el menú). */
+    public static final String HUMANO = "donanteHumano";
+
     private final DonacionesClient donacionesClient;
 
     public DonanteEnSesion(DonacionesClient donacionesClient) {
@@ -26,10 +29,15 @@ public class DonanteEnSesion {
     public Optional<DonanteResumen> donante(HttpSession sesion) {
         Object id = sesion.getAttribute(ATRIBUTO);
         if (id instanceof Long donanteId) {
-            return Optional.of(donacionesClient.obtenerDonante(donanteId));
+            DonanteResumen donante = donacionesClient.obtenerDonante(donanteId);
+            sesion.setAttribute(HUMANO, donante.esPersona());
+            return Optional.of(donante);
         }
         Optional<DonanteResumen> donante = donacionesClient.miPerfil();
-        donante.ifPresent(d -> sesion.setAttribute(ATRIBUTO, d.id()));
+        donante.ifPresent(d -> {
+            sesion.setAttribute(ATRIBUTO, d.id());
+            sesion.setAttribute(HUMANO, d.esPersona());
+        });
         return donante;
     }
 }

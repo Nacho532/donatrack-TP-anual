@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<!--
+  Incentivos del donante (P15). Modelo: donante, misiones (MisionesDonante; null si todavía no hay actividad o
+  incentivos no respondió), insignias, metricas (MetricasDonante), error, exito.
+  Solo persona humana: a la persona jurídica se le muestra un aviso.
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Incentivos', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('donante')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-donante :: menu('incentivos')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Incentivos</h1>
+
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status" th:if="${exito}">
+            <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
+            <p class="font-semibold" th:text="${exito}">La insignia ahora se ve en tu perfil.</p>
+        </div>
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+            <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+            <p th:text="${error}">No pudimos conectarnos con el servicio de incentivos.</p>
+        </div>
+
+        <!-- Persona jurídica: el sistema de incentivos es para personas humanas (TP, UI 7) -->
+        <div class="mt-6 max-w-3xl rounded-ui border border-line bg-surface p-6" th:if="${donante != null and !donante.esPersona()}">
+            <p class="font-semibold">Los incentivos (misiones, insignias y ranking) son para las personas que donan a título personal.</p>
+            <p class="mt-2 text-muted">Las donaciones de tu organización se siguen igual desde <a class="font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/donante/donaciones}" href="#">Mis donaciones</a>.</p>
+        </div>
+
+        <th:block th:if="${donante != null and donante.esPersona()}">
+            <p class="mt-2 max-w-3xl text-muted">Cada donación suma a tus misiones. Al completar las de tu categoría, subís a la siguiente y ganás insignias.</p>
+
+            <div class="mt-8 grid items-start gap-6 xl:grid-cols-2">
+                <!-- Categoría y misiones -->
+                <section class="rounded-ui border border-line bg-surface p-5 sm:p-6" aria-labelledby="titulo-categoria">
+                    <h2 id="titulo-categoria" class="text-xl font-bold">Tu categoría</h2>
+                    <p class="mt-2 text-muted" th:unless="${misiones}">Todavía no hay información de incentivos. Aparece con tu primera donación.</p>
+                    <th:block th:if="${misiones}">
+                        <p class="mt-2 text-3xl font-bold" th:text="${misiones.categoria()}">Colaborador</p>
+                        <p class="mt-1 text-sm text-muted" th:text="${misiones.siguienteCategoria() != null} ? 'Completá estas misiones, en orden, para llegar a ' + ${misiones.siguienteCategoria()} + '.' : 'Es la categoría más alta.'">Completá estas misiones para llegar a Sostenedor.</p>
+                        <ol class="mt-5 grid gap-3" role="list">
+                            <li class="rounded-ui border p-4" th:each="m, st : ${misiones.misiones()}"
+                                th:classappend="${m.estado() == 'EN_CURSO'} ? 'border-ink' : 'border-line'">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <p class="font-semibold" th:text="${st.count} + '. ' + ${m.nombre()}">1. Primera donación</p>
+                                    <span class="inline-flex rounded-ui px-2 py-1 text-sm font-semibold"
+                                          th:classappend="${m.estado() == 'COMPLETADA'} ? 'bg-link/10 text-link' : (${m.estado() == 'EN_CURSO'} ? 'bg-accent text-on-accent' : 'bg-ink/5 text-muted')"
+                                          th:text="${m.estado() == 'COMPLETADA'} ? 'Completada' : (${m.estado() == 'EN_CURSO'} ? 'En curso' : 'Bloqueada')">En curso</span>
+                                </div>
+                                <p class="mt-1 text-sm text-muted" th:text="${m.descripcion()}">Doná al menos una vez por mes durante 3 meses seguidos.</p>
+                                <th:block th:if="${m.estado() == 'EN_CURSO'}">
+                                    <div class="mt-3 h-2 overflow-hidden rounded-full bg-ink/10" role="progressbar" aria-label="Avance de la misión"
+                                         aria-valuemin="0" aria-valuemax="100" th:attr="aria-valuenow=${m.porcentaje()}">
+                                        <div class="h-full bg-brand" th:style="'width:' + ${m.porcentaje()} + '%'"></div>
+                                    </div>
+                                    <p class="mt-2 text-sm" th:text="${m.progreso()} + ' de ' + ${m.objetivo()} + ' · te falta ' + ${m.restante()}">1 de 3 · te falta 2</p>
+                                    <p class="mt-1 text-sm font-semibold text-danger" th:if="${m.rachaPerdida()}">Perdiste la racha por un mes sin donar: empieza de nuevo.</p>
+                                </th:block>
+                            </li>
+                        </ol>
+                        <p class="mt-4 font-semibold" th:if="${misiones.todasCompletadas()}">¡Completaste todas las misiones de la última categoría!</p>
+                    </th:block>
+                </section>
+
+                <!-- Ranking y comparación mensual -->
+                <div class="grid gap-6" th:if="${metricas}">
+                    <section class="rounded-ui border border-line bg-surface p-5 sm:p-6" aria-labelledby="titulo-ranking">
+                        <h2 id="titulo-ranking" class="text-xl font-bold">Ranking de donantes</h2>
+                        <th:block th:if="${metricas.ranking()}">
+                            <p class="mt-2"><span class="text-4xl font-bold tabular-nums" th:text="${metricas.ranking().posicion()} + '°'">3°</span>
+                                <span class="text-muted" th:text="'de ' + ${metricas.ranking().participantes()} + ' en ' + ${metricas.ranking().periodo()}">de 12 en octubre 2026</span></p>
+                            <p class="mt-1 text-sm text-muted" th:text="${metricas.ranking().misionesCumplidas()} + ' misiones cumplidas en ese mes'">4 misiones cumplidas en ese mes</p>
+                        </th:block>
+                        <p class="mt-2 text-muted" th:unless="${metricas.ranking()}">No figurás en el último ranking mensual. Se arma al cierre de cada mes con las misiones cumplidas.</p>
+                    </section>
+
+                    <section class="rounded-ui border border-line bg-surface p-5 sm:p-6" aria-labelledby="titulo-mes">
+                        <h2 id="titulo-mes" class="text-xl font-bold">Este mes</h2>
+                        <dl class="mt-3 grid grid-cols-2 gap-4">
+                            <div>
+                                <dt class="text-sm text-muted">Donaciones</dt>
+                                <dd class="text-3xl font-bold tabular-nums" th:text="${metricas.periodoActual() != null} ? ${metricas.periodoActual().donaciones()} : 0">2</dd>
+                            </div>
+                            <div>
+                                <dt class="text-sm text-muted">Mes anterior</dt>
+                                <dd class="text-3xl font-bold tabular-nums text-muted" th:text="${metricas.mesAnterior() != null} ? ${metricas.mesAnterior().donaciones()} : 0">1</dd>
+                            </div>
+                        </dl>
+                        <p class="mt-2 text-sm font-semibold"
+                           th:text="${metricas.diferenciaMensual() > 0} ? ${metricas.diferenciaMensual()} + ' más que el mes pasado' : (${metricas.diferenciaMensual() < 0} ? ${-metricas.diferenciaMensual()} + ' menos que el mes pasado' : 'Igual que el mes pasado')">1 más que el mes pasado</p>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Métricas: totales históricos y evolución -->
+            <section class="mt-8" aria-labelledby="titulo-metricas" th:if="${metricas}">
+                <h2 id="titulo-metricas" class="text-2xl font-bold">Tu aporte</h2>
+                <ul class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5" role="list" th:with="t=${metricas.acumulado()}">
+                    <li class="rounded-ui border border-line bg-surface p-5"><span class="block text-3xl font-bold tabular-nums" th:text="${t != null} ? ${t.donaciones()} : 0">12</span><span class="text-muted">donaciones</span></li>
+                    <li class="rounded-ui border border-line bg-surface p-5"><span class="block text-3xl font-bold tabular-nums" th:text="${t != null} ? ${t.bienes()} : 0">340</span><span class="text-muted">bienes donados</span></li>
+                    <li class="rounded-ui border border-line bg-surface p-5"><span class="block text-3xl font-bold tabular-nums" th:text="${t != null} ? ${t.entregasExitosas()} : 0">9</span><span class="text-muted">entregadas</span></li>
+                    <li class="rounded-ui border border-line bg-surface p-5"><span class="block text-3xl font-bold tabular-nums" th:text="${t != null} ? ${t.organizacionesAyudadas()} : 0">4</span><span class="text-muted">organizaciones ayudadas</span></li>
+                    <li class="rounded-ui border border-line bg-surface p-5"><span class="block text-3xl font-bold tabular-nums" th:text="${t != null} ? ${t.misionesCumplidas()} : 0">5</span><span class="text-muted">misiones cumplidas</span></li>
+                </ul>
+
+                <!-- Evolución: barras con CSS, sin JavaScript; cada barra tiene su número y su mes como texto -->
+                <div class="mt-6 rounded-ui border border-line bg-surface p-5 sm:p-6" th:unless="${metricas.evolucion().isEmpty()}">
+                    <h3 class="font-bold" th:text="'Donaciones por mes (últimos ' + ${metricas.evolucion().size()} + ')'">Donaciones por mes (últimos 6)</h3>
+                    <ol class="mt-4 flex h-48 items-end gap-3 border-b border-line" role="list">
+                        <li class="flex h-full flex-1 flex-col items-center justify-end gap-1" th:each="mes : ${metricas.evolucion()}"
+                            th:attr="aria-label=${mes.etiquetaLarga()} + ': ' + ${mes.donaciones()} + ' donaciones'">
+                            <span class="text-sm font-semibold tabular-nums" aria-hidden="true" th:text="${mes.donaciones()}">3</span>
+                            <span class="w-full max-w-16 rounded-t-ui bg-brand" aria-hidden="true"
+                                  th:style="'height:' + ${metricas.altura(mes)} + '%'" th:classappend="${mes.donaciones() == 0} ? 'min-h-px opacity-40' : 'min-h-1'"></span>
+                        </li>
+                    </ol>
+                    <ol class="mt-2 flex gap-3 text-center text-sm text-muted" role="list" aria-hidden="true">
+                        <li class="flex-1" th:each="mes : ${metricas.evolucion()}" th:text="${mes.etiqueta()}">nov</li>
+                    </ol>
+                </div>
+            </section>
+
+            <!-- Insignias -->
+            <section class="mt-8" id="insignias" aria-labelledby="titulo-insignias" th:if="${insignias != null}">
+                <h2 id="titulo-insignias" class="text-2xl font-bold">Tus insignias</h2>
+                <p class="mt-1 text-muted">Elegí cuáles se muestran en tu perfil público, junto a tu categoría.</p>
+                <p class="mt-4 rounded-ui border border-line bg-surface p-6 text-muted" th:if="${insignias.isEmpty()}">Todavía no ganaste insignias: llegan al cumplir cada misión.</p>
+                <ul class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="list" th:unless="${insignias.isEmpty()}">
+                    <li class="flex flex-col rounded-ui border bg-surface p-5" th:each="i : ${insignias}"
+                        th:classappend="${i.visible()} ? 'border-ink' : 'border-line'">
+                        <p class="flex items-center gap-2 font-bold"><span class="text-link"><svg th:replace="~{layout/iconos :: task_alt('size-5')}"></svg></span><span th:text="${i.nombre()}">Racha de 3 meses</span></p>
+                        <p class="mt-1 text-sm text-muted" th:text="${i.descripcion()}">Donaste tres meses seguidos.</p>
+                        <p class="mt-1 text-sm text-muted" th:if="${i.obtenidaEn()}" th:text="'Obtenida el ' + ${#temporals.format(i.obtenidaEn(), 'dd/MM/yyyy')}">Obtenida el 03/10/2026</p>
+                        <form class="mt-auto pt-4" method="post" th:action="@{/donante/incentivos/insignias/{id}(id=${i.id()})}">
+                            <input type="hidden" name="visible" th:value="${!i.visible()}">
+                            <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui border-2 px-4 font-semibold"
+                                    th:classappend="${i.visible()} ? 'border-line text-ink hover:bg-ink/5' : 'border-ink text-ink hover:bg-ink/5'" type="submit"
+                                    th:text="${i.visible()} ? 'Ocultar de mi perfil' : 'Mostrar en mi perfil'">Mostrar en mi perfil</button>
+                            <span class="ml-2 text-sm text-muted" th:text="${i.visible()} ? 'Se ve en tu perfil' : 'Oculta'">Oculta</span>
+                        </form>
+                    </li>
+                </ul>
+            </section>
+        </th:block>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

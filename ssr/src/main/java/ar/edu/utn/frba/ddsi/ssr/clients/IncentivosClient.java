@@ -1,6 +1,8 @@
 package ar.edu.utn.frba.ddsi.ssr.clients;
 
 import ar.edu.utn.frba.ddsi.ssr.config.TokenSesionInterceptor;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.InsigniaDonante;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.MetricasDonante;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.MisionesDonante;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.PerfilPublico;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.RankingMensual;
@@ -9,6 +11,7 @@ import ar.edu.utn.frba.ddsi.ssr.exceptions.OperacionRechazadaException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -16,6 +19,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -77,6 +81,39 @@ public class IncentivosClient {
                     .body(MisionesDonante.class));
         } catch (RestClientException e) {
             return Optional.empty();
+        }
+    }
+
+    /** Insignias del donante, visibles y ocultas (GET /donantes/{id}/insignias); vacía si todavía no tiene actividad. */
+    public List<InsigniaDonante> insignias(Long donanteId) {
+        try {
+            List<InsigniaDonante> insignias = llamar(() -> restClient.get().uri("/donantes/{id}/insignias", donanteId)
+                    .retrieve().body(new ParameterizedTypeReference<List<InsigniaDonante>>() {}));
+            return insignias == null ? List.of() : insignias;
+        } catch (NoEncontrado e) {
+            return List.of();
+        }
+    }
+
+    /** Métricas de actividad con la evolución de los últimos {@code meses} (GET /donantes/{id}/metricas?meses=). */
+    public MetricasDonante metricas(Long donanteId, int meses) {
+        try {
+            return llamar(() -> restClient.get()
+                    .uri(u -> u.path("/donantes/{id}/metricas").queryParam("meses", meses).build(donanteId))
+                    .retrieve().body(MetricasDonante.class));
+        } catch (NoEncontrado e) {
+            return null;
+        }
+    }
+
+    /** Mostrar u ocultar una insignia en el perfil público (PATCH /donantes/{id}/insignias/{insigniaId}). */
+    public void cambiarVisibilidad(Long donanteId, Long insigniaId, boolean visible) {
+        try {
+            llamar(() -> restClient.patch().uri("/donantes/{id}/insignias/{insigniaId}", donanteId, insigniaId)
+                    .contentType(MediaType.APPLICATION_JSON).body(Map.of("visible", visible))
+                    .retrieve().toBodilessEntity());
+        } catch (NoEncontrado e) {
+            throw new OperacionRechazadaException("Esa insignia ya no existe.");
         }
     }
 

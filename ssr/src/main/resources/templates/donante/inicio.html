@@ -33,7 +33,10 @@
             <div class="mt-8 grid gap-6 xl:grid-cols-2">
                 <!-- Incentivos: categoría y misión en curso (solo persona humana) -->
                 <section class="rounded-ui border border-line bg-surface p-5 sm:p-6" aria-labelledby="titulo-incentivos" th:if="${donante.esPersona()}">
-                    <h2 id="titulo-incentivos" class="text-xl font-bold">Tu categoría</h2>
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <h2 id="titulo-incentivos" class="text-xl font-bold">Tu categoría</h2>
+                        <a class="inline-flex min-h-12 items-center font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/donante/incentivos}" href="#">Ver incentivos</a>
+                    </div>
                     <th:block th:if="${misiones}">
                         <p class="mt-2 text-3xl font-bold" th:text="${misiones.categoria()}">Colaborador</p>
                         <p class="mt-1 text-sm text-muted" th:if="${misiones.siguienteCategoria()}"
