@@ -61,7 +61,11 @@
 
                 <!-- Entregas en camino -->
                 <section class="rounded-ui border border-line bg-surface p-5 sm:p-6" aria-labelledby="titulo-camino">
-                    <h2 id="titulo-camino" class="text-xl font-bold">En camino a las entidades</h2>
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <h2 id="titulo-camino" class="text-xl font-bold">En camino a las entidades</h2>
+                        <a class="inline-flex min-h-12 items-center font-semibold text-link underline underline-offset-4 hover:text-link-strong"
+                           th:if="${enCamino != null and !enCamino.isEmpty()}" th:href="@{/donante/seguimiento}" href="#">Ver en el mapa</a>
+                    </div>
                     <p class="mt-2 text-muted" th:if="${sinLogistica}">No pudimos consultar las entregas en este momento.</p>
                     <p class="mt-2 text-muted" th:if="${enCamino != null and enCamino.isEmpty()}">Ninguna de tus donaciones está en camino ahora.</p>
                     <ul class="mt-4 grid gap-3" role="list" th:if="${enCamino != null and !enCamino.isEmpty()}">

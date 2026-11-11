@@ -29,6 +29,15 @@ public record EntregaEnCamino(
         return latitud != null && longitud != null;
     }
 
+    /** Para el donante (P16): qué lleva y cuántas paradas faltan antes de entregar su donación. */
+    public EntregaEnCamino conResumenParaDonante() {
+        String falta = paradasAntes == 0 ? "Es la próxima parada"
+                : paradasAntes == 1 ? "1 parada antes" : paradasAntes + " paradas antes";
+        String texto = (carga == null || carga.isBlank() ? "" : "Lleva " + carga + " · ") + falta;
+        return new EntregaEnCamino(rutaId, entregaId, patente, carga, destino, paradasAntes, avancePorcentaje,
+                latitud, longitud, velocidad, ultimaActualizacion, texto);
+    }
+
     /** La misma entrega con el texto que se muestra: qué lleva y cuánto falta. */
     public EntregaEnCamino conResumen() {
         String falta = paradasAntes == 0 ? "La próxima parada es tu entidad"
