@@ -37,6 +37,14 @@ public interface DonanteRepository extends JpaRepository<PersonaDonante, Long> {
     default List<PersonaDonante> findInactivos(int dias) {
         return findByUltimaActividadAnteriorA(LocalDateTime.now().minusDays(dias));
     }
+
+    List<PersonaDonante> findByUltimaActividadGreaterThanEqualAndUltimaActividadLessThan(LocalDateTime desde, LocalDateTime hasta);
+
+    /** Los que pasaron a estar inactivos en el último día: su última actividad fue hace entre {@code dias} y {@code dias}+1 días. */
+    default List<PersonaDonante> findQueCumplieronInactividad(int dias) {
+        LocalDateTime limite = LocalDateTime.now().minusDays(dias);
+        return findByUltimaActividadGreaterThanEqualAndUltimaActividadLessThan(limite.minusDays(1), limite);
+    }
     List<PersonaDonante> findByDocumento(String documento);
 
     /** Perfil vinculado a una cuenta de authentication-service (registro idempotente). */

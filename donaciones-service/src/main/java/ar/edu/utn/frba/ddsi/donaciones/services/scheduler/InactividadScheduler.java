@@ -24,11 +24,16 @@ public class InactividadScheduler {
         this.observadores = observadores;
     }
 
-    @Scheduled(cron = "* * 8 * * *")
+    /**
+     * Una vez por día, a las 8:05 (hora de Argentina). Antes el cron era "* * 8 * * *": corría cada segundo entre las
+     * 8:00 y las 8:59 y avisaba miles de veces. Se avisa una sola vez por período de inactividad: a quienes cumplieron
+     * los 20 días sin actividad desde la corrida anterior (ventana de un día), no a todos los inactivos cada día.
+     */
+    @Scheduled(cron = "0 5 8 * * *", zone = "America/Argentina/Buenos_Aires")
     public void detectarDonantesInactivos() {
 
-        log.info("Detectando donantes inactivos (>{} días)", DIAS_INACTIVIDAD);
-        donanteRepo.findInactivos(DIAS_INACTIVIDAD)
+        log.info("Detectando donantes que cumplieron {} días sin actividad", DIAS_INACTIVIDAD);
+        donanteRepo.findQueCumplieronInactividad(DIAS_INACTIVIDAD)
                 .forEach(donante -> observadores.forEach(o -> o.donanteInactivo(donante)));
         log.info("Detección de donantes inactivos finalizada");
     }
