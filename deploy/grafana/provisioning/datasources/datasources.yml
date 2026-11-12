@@ -1,0 +1,22 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    isDefault: true
+  - name: Loki
+    uid: loki
+    type: loki
+    url: http://loki:3100
+    jsonData:
+      derivedFields:
+        # En una línea de log, el traceId abre la traza en Zipkin
+        - name: traceId
+          matcherRegex: '\[[^,\]]*,([0-9a-f]+),'
+          datasourceUid: zipkin
+          url: '$${__value.raw}'
+  - name: Zipkin
+    uid: zipkin
+    type: zipkin
+    url: http://zipkin:9411

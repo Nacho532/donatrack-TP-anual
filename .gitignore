@@ -59,3 +59,6 @@ jwt.secret=${JWT_SECRET}
 .env
 application-local.properties
 
+
+# Secretos del despliegue (E6)
+deploy/.env

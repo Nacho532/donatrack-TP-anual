@@ -1,0 +1,72 @@
+@startuml microservicios
+' Propuesta de arquitectura de microservicios de DonaTrack (Entrega 6). Imagen: microservicios.png.
+title DonaTrack - Arquitectura de microservicios
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+
+actor "Donante" as donante
+actor "Entidad beneficiaria" as entidad
+actor "Persona administradora" as admin
+actor "Chofer" as chofer
+
+component "Gateway (nginx)\nrate limiting, única entrada" as gateway
+component "SSR / cliente liviano\n(Thymeleaf, orquesta el registro)" as ssr
+
+package "Servicios de dominio" {
+  component "Autenticación\nJWT RS256 + JWKS\ncuentas internas" as auth
+  component "Donaciones\ndonantes, entidades, necesidades,\ndonaciones, asignación\nREST + GraphQL" as donaciones
+  component "Logística\ncamiones, rutas, entregas,\nseguimiento" as logistica
+  component "Incentivos\nmisiones, insignias,\nranking, métricas" as incentivos
+  component "Notificaciones\nemail, SMS, WhatsApp" as notificaciones
+}
+
+queue "RabbitMQ\n(eventos asincrónicos + DLQ)" as rabbit
+database "MySQL\n(un esquema por servicio)" as mysql
+database "MongoDB" as mongo
+
+package "Observabilidad y monitoreo" {
+  component "Prometheus + alertas" as prom
+  component "Loki + Promtail" as loki
+  component "Zipkin" as zipkin
+  component "Grafana" as grafana
+  component "Healthchecks + autoheal" as autoheal
+}
+
+donante --> gateway
+entidad --> gateway
+admin --> gateway
+chofer --> gateway
+gateway --> ssr
+gateway --> donaciones : GraphQL (ADMIN)
+ssr --> auth
+ssr --> donaciones
+ssr --> logistica
+ssr --> incentivos
+ssr --> notificaciones : bandeja
+
+donaciones --> logistica : donación asignada\n(REST + clave interna)
+logistica --> donaciones : cambios de estado\n(REST + clave interna)
+
+auth --> rabbit : auth.usuario.creado\nauth.cuenta-interna.*
+donaciones --> rabbit : donaciones.*\n(contactos, asignada, inactivo,\nvínculo, donante importado)
+logistica --> rabbit : logistica.ruta.iniciada\nentrega exitosa / fallida
+incentivos --> rabbit : misión cumplida\ncategoría cambiada
+rabbit --> notificaciones
+rabbit --> auth : donante importado
+rabbit --> donaciones : cuentas, entregas
+rabbit --> incentivos : donaciones registradas
+
+auth --> mysql
+donaciones --> mysql
+incentivos --> mysql
+notificaciones --> mysql
+logistica --> mongo
+
+prom ..> ssr : métricas
+loki ..> ssr : logs
+zipkin ..> ssr : trazas
+grafana --> prom
+grafana --> loki
+grafana --> zipkin
+@enduml

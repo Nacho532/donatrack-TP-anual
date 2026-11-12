@@ -1,0 +1,22 @@
+# Métricas de los seis servicios (Micrometer -> /actuator/prometheus) y reglas de alerta.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alertas.yml
+
+scrape_configs:
+  - job_name: donatrack
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - authentication-service:8096
+          - donaciones-service:3224
+          - logistica-service:8082
+          - incentivos-service:8080
+          - notificaciones-service:8085
+          - ssr:8090
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

@@ -1,0 +1,37 @@
+# Monitoreo proactivo (Entrega 6, req. 3). El reinicio lo hace autoheal con el healthcheck de cada contenedor;
+# estas reglas avisan (se ven en Prometheus > Alerts y en Grafana) para que alguien revise la causa.
+groups:
+  - name: donatrack
+    rules:
+      - alert: ServicioCaido
+        expr: up{job="donatrack"} == 0
+        for: 1m
+        labels: { severidad: critica }
+        annotations:
+          resumen: "{{ $labels.instance }} no responde hace más de 1 minuto"
+
+      - alert: MuchosErrores5xx
+        expr: |
+          sum by (application) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+            / sum by (application) (rate(http_server_requests_seconds_count[5m])) > 0.05
+        for: 5m
+        labels: { severidad: alta }
+        annotations:
+          resumen: "{{ $labels.application }}: más del 5 % de las requests terminan en error 5xx"
+
+      - alert: RespuestasLentas
+        expr: |
+          histogram_quantile(0.95, sum by (application, le) (rate(http_server_requests_seconds_bucket[5m]))) > 2
+        for: 10m
+        labels: { severidad: media }
+        annotations:
+          resumen: "{{ $labels.application }}: el 5 % más lento tarda más de 2 s"
+
+      - alert: MemoriaJvmAlta
+        expr: |
+          sum by (application) (jvm_memory_used_bytes{area="heap"})
+            / sum by (application) (jvm_memory_max_bytes{area="heap"}) > 0.9
+        for: 10m
+        labels: { severidad: media }
+        annotations:
+          resumen: "{{ $labels.application }}: el heap de la JVM está por encima del 90 %"

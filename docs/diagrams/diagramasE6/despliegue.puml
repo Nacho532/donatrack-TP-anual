@@ -1,0 +1,67 @@
+@startuml despliegue
+' Diagrama de despliegue de DonaTrack (Entrega 6). Fuente editable; la imagen está en despliegue.png.
+title DonaTrack - Diagrama de despliegue (Entrega 6)
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor "Persona usuaria\n(navegador)" as usuaria
+node "Dispositivo GPS\ndel camión" as gps
+cloud "Planificador de rutas\n(API de la cátedra)" as planificador
+cloud "Gmail SMTP / Twilio" as proveedores
+
+node "Máquina virtual en la nube\n(Ubuntu 24.04 + Docker Engine + Docker Compose)" as vm {
+  node "gateway\n<<nginx>>\n:80 público\nrate limiting" as gateway
+  frame "Red interna de Docker (donatrack_default)" {
+    node "ssr\n<<Spring Boot>> :8090" as ssr
+    node "authentication-service :8096" as auth
+    node "donaciones-service :3224\nREST + GraphQL" as donaciones
+    node "logistica-service :8082" as logistica
+    node "incentivos-service :8080" as incentivos
+    node "notificaciones-service :8085" as notificaciones
+    database "mysql 8.4\n(authentication_db, donaciones_db,\nincentivos_db, notificaciones)" as mysql
+    database "mongodb 7\n(logistica_db)" as mongo
+    queue "rabbitmq 3.13\ndonatrack.exchange + DLX" as rabbit
+    node "n8n" as n8n
+    node "zipkin :9411" as zipkin
+    node "prometheus :9090" as prometheus
+    node "loki" as loki
+    node "promtail" as promtail
+    node "grafana :3000" as grafana
+    node "autoheal" as autoheal
+  }
+  storage "Volúmenes: mysql-data, mongo-data,\nrabbitmq-data, fotos, prometheus-data,\nloki-data, grafana-data" as volumenes
+}
+
+usuaria --> gateway : HTTP(S)
+gps --> logistica : POST /camiones/{id}/ubicaciones
+gateway --> ssr : /
+gateway --> donaciones : /donaciones-service/graphql
+ssr --> auth : REST
+ssr --> donaciones : REST + JWT
+ssr --> logistica : REST + JWT
+ssr --> incentivos : REST + JWT
+ssr --> notificaciones : REST + JWT
+donaciones <--> logistica : REST + X-Clave-Interna
+auth --> mysql
+donaciones --> mysql
+incentivos --> mysql
+notificaciones --> mysql
+logistica --> mongo
+auth ..> rabbit : eventos
+donaciones ..> rabbit : eventos
+logistica ..> rabbit : eventos
+incentivos ..> rabbit : eventos
+rabbit ..> notificaciones : eventos
+incentivos --> n8n : webhook
+logistica --> planificador : HTTPS
+notificaciones --> proveedores : SMTP / HTTPS
+prometheus --> ssr : /actuator/prometheus
+prometheus --> donaciones : (los 6 servicios)
+ssr ..> zipkin : trazas
+donaciones ..> zipkin : trazas
+promtail --> loki : logs de los contenedores
+grafana --> prometheus
+grafana --> loki
+grafana --> zipkin
+autoheal ..> ssr : reinicia si está "unhealthy"
+@enduml

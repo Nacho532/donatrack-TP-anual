@@ -1,0 +1,259 @@
+# Despliegue completo de DonaTrack (Entrega 6) en una máquina virtual en la nube.
+#   cp .env.example .env   (y completar los secretos)
+#   docker compose up -d --build
+# Guía completa: deploy/README.md
+#
+# Público: solo el gateway (nginx, puerto 80/443). Los servicios y la infraestructura quedan en la red interna;
+# las consolas de monitoreo escuchan solo en 127.0.0.1 (se acceden con un túnel SSH).
+
+x-reinicio: &reinicio
+  restart: unless-stopped        # si el proceso se cae, Docker lo levanta de nuevo
+  labels:
+    autoheal: "true"             # si queda "unhealthy" (healthcheck), autoheal lo reinicia
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+x-comunes: &comunes
+  TZ: America/Argentina/Buenos_Aires
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USER: ${RABBITMQ_USER}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+  AUTH_JWKS_URL: http://authentication-service:8096/.well-known/jwks.json
+  DONACIONES_URL: http://donaciones-service:3224/donaciones-service
+  LOGISTICA_URL: http://logistica-service:8082/logistica-service
+  TRACING_HABILITADO: "true"
+  TRACING_PROBABILIDAD: ${TRACING_PROBABILIDAD:-1.0}
+  ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+  JAVA_TOOL_OPTIONS: -Xss512k
+
+services:
+  # ------------------------------------------------------------------ gateway (rate limiting)
+  gateway:
+    <<: *reinicio
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      ssr: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/salud-gateway"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  # ------------------------------------------------------------------ aplicaciones
+  authentication-service:
+    <<: *reinicio
+    build: { context: .., dockerfile: authentication-service/Dockerfile }
+    environment:
+      <<: *comunes
+      AUTHENTICATION_DB_URL: jdbc:mysql://mysql:3306/authentication_db?createDatabaseIfNotExist=true&serverTimezone=America/Argentina/Buenos_Aires
+      AUTHENTICATION_DB_USER: root
+      AUTHENTICATION_DB_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      AUTH_CLAVE_INTERNA: ${AUTH_CLAVE_INTERNA}
+    depends_on:
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  donaciones-service:
+    <<: *reinicio
+    build: { context: .., dockerfile: donaciones-service/Dockerfile }
+    environment:
+      <<: *comunes
+      DONACIONES_DB_URL: jdbc:mysql://mysql:3306/donaciones_db?createDatabaseIfNotExist=true&serverTimezone=America/Argentina/Buenos_Aires
+      DONACIONES_DB_USER: root
+      DONACIONES_DB_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      CLAVE_INTERNA_SERVICIOS: ${CLAVE_INTERNA_SERVICIOS}
+    depends_on:
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      authentication-service: { condition: service_healthy }
+
+  logistica-service:
+    <<: *reinicio
+    build: { context: .., dockerfile: logistica-service/Dockerfile }
+    environment:
+      <<: *comunes
+      MONGODB_URI: mongodb://mongodb:27017
+      CLAVE_INTERNA_SERVICIOS: ${CLAVE_INTERNA_SERVICIOS}
+      LOGISTICA_SEGUIMIENTO_URL: ${URL_PUBLICA}/seguimiento/rutas
+      ROUTE_GENERATOR_API_KEY: ${ROUTE_GENERATOR_API_KEY}
+      ROUTE_GENERATOR_CLIENT_SECRET: ${ROUTE_GENERATOR_CLIENT_SECRET}
+    depends_on:
+      mongodb: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  incentivos-service:
+    <<: *reinicio
+    build: { context: .., dockerfile: incentivos-service/Dockerfile }
+    environment:
+      <<: *comunes
+      INCENTIVOS_DB_URL: jdbc:mysql://mysql:3306/incentivos_db?createDatabaseIfNotExist=true&serverTimezone=America/Argentina/Buenos_Aires
+      INCENTIVOS_DB_USER: root
+      INCENTIVOS_DB_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook/insignia-obtenida
+    depends_on:
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  notificaciones-service:
+    <<: *reinicio
+    build: { context: .., dockerfile: notificaciones-service/Dockerfile }
+    environment:
+      <<: *comunes
+      NOTIFICACIONES_DB_URL: jdbc:mysql://mysql:3306/notificaciones?createDatabaseIfNotExist=true&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+      NOTIFICACIONES_DB_USER: root
+      NOTIFICACIONES_DB_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_APP_PASSWORD: ${MAIL_APP_PASSWORD}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN}
+      SSR_URL_INGRESO: ${URL_PUBLICA}/ingresar
+      NOTIF_CREDENCIALES_MAX_POR_IMPORTACION: "0"
+    depends_on:
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  ssr:
+    <<: *reinicio
+    build: { context: .., dockerfile: ssr/Dockerfile }
+    environment:
+      <<: *comunes
+      AUTH_URL: http://authentication-service:8096
+      INCENTIVOS_URL: http://incentivos-service:8080/incentives-service
+      NOTIFICACIONES_URL: http://notificaciones-service:8085/api/v1
+      AUTH_CLAVE_INTERNA: ${AUTH_CLAVE_INTERNA}
+      SSR_FOTOS_DIR: /app/data/fotos
+      SSR_CONTACTO_EMAIL: ${SSR_CONTACTO_EMAIL}
+      FORWARD_HEADERS: native
+    volumes:
+      - fotos:/app/data/fotos
+    depends_on:
+      authentication-service: { condition: service_healthy }
+      donaciones-service: { condition: service_healthy }
+
+  # ------------------------------------------------------------------ infraestructura
+  mysql:
+    <<: *reinicio
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      TZ: America/Argentina/Buenos_Aires
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongodb:
+    <<: *reinicio
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    <<: *reinicio
+    image: rabbitmq:3.13-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    ports:
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  n8n:
+    <<: *reinicio
+    image: n8nio/n8n
+    environment:
+      GENERIC_TIMEZONE: America/Argentina/Buenos_Aires
+      TZ: America/Argentina/Buenos_Aires
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - n8n-data:/home/node/.n8n
+
+  # ------------------------------------------------------------------ observabilidad y monitoreo
+  zipkin:              # trazas distribuidas
+    <<: *reinicio
+    image: openzipkin/zipkin:3
+    ports:
+      - "127.0.0.1:9411:9411"
+
+  prometheus:          # métricas (scrapea /actuator/prometheus) y reglas de alerta
+    <<: *reinicio
+    image: prom/prometheus:v2.54.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d"]
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+
+  loki:                # logs centralizados
+    <<: *reinicio
+    image: grafana/loki:3.1.1
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    volumes:
+      - loki-data:/loki
+
+  promtail:            # lee los logs de los contenedores y los manda a Loki
+    <<: *reinicio
+    image: grafana/promtail:3.1.1
+    command: ["-config.file=/etc/promtail/promtail.yml"]
+    volumes:
+      - ./promtail/promtail.yml:/etc/promtail/promtail.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on: [loki]
+
+  grafana:             # tableros: métricas, logs y trazas en un solo lugar
+    <<: *reinicio
+    image: grafana/grafana:11.2.0
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on: [prometheus, loki, zipkin]
+
+  autoheal:            # monitoreo proactivo: reinicia los contenedores marcados "unhealthy"
+    restart: unless-stopped
+    image: willfarrell/autoheal:1.2.0
+    environment:
+      AUTOHEAL_CONTAINER_LABEL: autoheal
+      AUTOHEAL_INTERVAL: 10
+      AUTOHEAL_START_PERIOD: 120
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  mysql-data:
+  mongo-data:
+  rabbitmq-data:
+  n8n-data:
+  fotos:
+  prometheus-data:
+  loki-data:
+  grafana-data:
