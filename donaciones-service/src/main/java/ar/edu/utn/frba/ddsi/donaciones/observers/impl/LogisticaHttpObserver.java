@@ -37,6 +37,10 @@ public class LogisticaHttpObserver implements ObservadorDonaciones {
     @Value("${logistica.service.url}")
     private String logisticaUrl;
 
+    /** Clave compartida que exige el endpoint interno de logística (header X-Clave-Interna). */
+    @Value("${servicios.clave-interna:}")
+    private String claveInterna;
+
     public LogisticaHttpObserver() {
         this.restClient = RestClient.create();
     }
@@ -62,6 +66,7 @@ public class LogisticaHttpObserver implements ObservadorDonaciones {
         try {
             restClient.post()
                     .uri(logisticaUrl)
+                    .header("X-Clave-Interna", claveInterna)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(request)
                     .retrieve()

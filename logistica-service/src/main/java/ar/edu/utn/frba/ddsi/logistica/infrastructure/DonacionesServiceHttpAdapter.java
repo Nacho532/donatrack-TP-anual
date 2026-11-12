@@ -25,6 +25,10 @@ public class DonacionesServiceHttpAdapter implements DonacionesServiceClient {
     @Value("${donaciones.service.url}")
     private String donacionesUrl;
 
+    /** Clave compartida que exige el PATCH interno de donaciones (header X-Clave-Interna). */
+    @Value("${servicios.clave-interna:}")
+    private String claveInterna;
+
     public DonacionesServiceHttpAdapter() {
         this.restClient = RestClient.create();
     }
@@ -92,6 +96,7 @@ public class DonacionesServiceHttpAdapter implements DonacionesServiceClient {
         try {
             restClient.patch()
                     .uri(donacionesUrl + "/donaciones/{id}", donacionId)
+                    .header("X-Clave-Interna", claveInterna)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(request)
                     .retrieve()
@@ -119,6 +124,7 @@ public class DonacionesServiceHttpAdapter implements DonacionesServiceClient {
         try {
             restClient.patch()
                     .uri(donacionesUrl + "/donaciones/{id}", donacionId)
+                    .header("X-Clave-Interna", claveInterna)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(request)
                     .retrieve()
