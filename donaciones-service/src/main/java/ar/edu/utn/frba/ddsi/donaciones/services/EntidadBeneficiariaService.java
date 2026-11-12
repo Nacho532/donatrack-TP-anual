@@ -14,6 +14,13 @@ public interface EntidadBeneficiariaService {
     /** La entidad vinculada a la cuenta de authentication-service; 404 si la cuenta no tiene entidad. */
     EntidadBeneficiariaResponse getByUsuarioId(java.util.UUID usuarioId);
 
+    /**
+     * La entidad cambia su perfil (Mi perfil, P18): razón social, dirección, teléfono y representantes. Si cambia la
+     * dirección, se borra la ubicación para que la persona administradora la vuelva a ubicar.
+     */
+    EntidadBeneficiariaResponse actualizarPropia(java.util.UUID usuarioId,
+                                                 ar.edu.utn.frba.ddsi.donaciones.dto.ActualizarPerfilEntidadRequest datos);
+
     List<EntidadBeneficiariaResponse> getAll();
 
     /** Listado para donantes: datos públicos y necesidades abiertas, filtrado por nombre (q vacío: todas). */

@@ -71,6 +71,47 @@ public class EntidadBeneficiariaServiceImpl implements EntidadBeneficiariaServic
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
+    public EntidadBeneficiariaResponse actualizarPropia(java.util.UUID usuarioId,
+                                                        ar.edu.utn.frba.ddsi.donaciones.dto.ActualizarPerfilEntidadRequest datos) {
+        EntidadBeneficiaria entidad = repository.findByUsuarioId(usuarioId)
+                .orElseThrow(() -> new ResourceNotFoundException("La cuenta no tiene una entidad beneficiaria registrada."));
+        if (datos == null) throw new BusinessException("Faltan los datos del perfil.");
+        if (datos.razonSocial() == null || datos.razonSocial().isBlank())
+            throw new BusinessException("La razón social es obligatoria.");
+        if (datos.direccion() == null || datos.direccion().isBlank())
+            throw new BusinessException("La dirección es obligatoria.");
+        String razonSocial = datos.razonSocial().trim();
+        repository.findByRazonSocial(razonSocial)
+                .filter(otra -> !otra.getId().equals(entidad.getId()))
+                .ifPresent(otra -> {
+                    throw new BusinessException("Ya existe otra entidad beneficiaria con la razón social: " + razonSocial);
+                });
+        List<ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante> representantes = datos.representantes() == null ? List.of()
+                : datos.representantes().stream()
+                .filter(r -> r != null && r.getNombre() != null && !r.getNombre().isBlank())
+                .map(r -> new ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Representante(
+                        r.getNombre().trim(), r.getCorreoElectronico() == null ? null : r.getCorreoElectronico().trim().toLowerCase()))
+                .toList();
+        if (representantes.isEmpty() || representantes.stream().anyMatch(r -> r.getCorreoElectronico() == null || !r.getCorreoElectronico().contains("@"))) {
+            throw new BusinessException("Indicá al menos un representante, cada uno con nombre y email.");
+        }
+
+        String direccion = datos.direccion().trim();
+        if (!direccion.equalsIgnoreCase(entidad.getDireccion() == null ? "" : entidad.getDireccion().trim())) {
+            entidad.ubicarEn(null, null); // la ubicación anterior ya no corresponde: la administración la vuelve a cargar
+        }
+        entidad.setRazonSocial(razonSocial);
+        entidad.setDireccion(direccion);
+        entidad.setTelefono(datos.telefono() == null || datos.telefono().isBlank() ? null : datos.telefono().trim());
+        entidad.getRepresentantes().clear();
+        entidad.getRepresentantes().addAll(representantes);
+        EntidadBeneficiaria guardada = repository.save(entidad);
+        observadoresRegistro.forEach(o -> o.entidadRegistrada(guardada)); // notificaciones recibe los representantes nuevos
+        return mapToResponse(guardada);
+    }
+
+    @Override
     public List<EntidadBeneficiariaResponse> getAll() {
         return repository.findAll().stream()
                 .map(this::mapToResponse)

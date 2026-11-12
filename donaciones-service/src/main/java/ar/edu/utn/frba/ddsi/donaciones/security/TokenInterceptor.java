@@ -79,6 +79,8 @@ public class TokenInterceptor implements HandlerInterceptor {
             new Regla("DELETE", "/donaciones-service/entidades-beneficiarias/*/necesidades/**", Set.of("ENTIDAD", "ADMIN")),
             // La entidad de la cuenta que inició sesión (panel de la entidad, P19)
             new Regla("GET", "/donaciones-service/entidades-beneficiarias/mi-entidad", Set.of("ENTIDAD")),
+            // Mi perfil de la entidad (P18): la propia entidad, sin mandar ids (va antes de PUT /entidades-beneficiarias/*)
+            new Regla("PUT", "/donaciones-service/entidades-beneficiarias/mi-entidad", Set.of("ENTIDAD")),
             // Gestión de entidades beneficiarias (editar, ubicar, dar de baja). El alta es el registro público.
             new Regla("PUT", "/donaciones-service/entidades-beneficiarias/*", SOLO_ADMIN),
             new Regla("DELETE", "/donaciones-service/entidades-beneficiarias/*", SOLO_ADMIN),

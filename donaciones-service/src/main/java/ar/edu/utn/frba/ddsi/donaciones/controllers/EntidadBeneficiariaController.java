@@ -41,6 +41,14 @@ public class EntidadBeneficiariaController {
         return service.getByUsuarioId(java.util.UUID.fromString(usuarioId));
     }
 
+    /** Mi perfil (P18): la entidad de la cuenta cambia sus datos y representantes (la ubicación no). */
+    @PutMapping("/mi-entidad")
+    public EntidadBeneficiariaResponse actualizarMiEntidad(
+            @RequestAttribute(ar.edu.utn.frba.ddsi.donaciones.security.TokenInterceptor.USUARIO_ID) String usuarioId,
+            @RequestBody ar.edu.utn.frba.ddsi.donaciones.dto.ActualizarPerfilEntidadRequest datos) {
+        return service.actualizarPropia(java.util.UUID.fromString(usuarioId), datos);
+    }
+
     @GetMapping("/{id}")
     public EntidadBeneficiariaResponse getById(@PathVariable Long id) {
         return service.getById(id);

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!--
+  Mi perfil de la entidad beneficiaria (P18). Modelo: entidad (EntidadRespuesta: la ubicación, que no se edita acá),
+  form (PerfilEntidadForm); avisos exito / error.
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Mi perfil', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('entidad')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-entidad :: menu('perfil')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <div class="max-w-4xl">
+            <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Mi perfil</h1>
+
+            <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status" th:if="${exito}">
+                <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
+                <p class="font-semibold" th:text="${exito}">Guardamos los cambios del perfil.</p>
+            </div>
+            <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+                <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+                <div>
+                    <p class="font-semibold text-danger">No pudimos guardar los cambios</p>
+                    <p th:text="${error}">Ya existe otra entidad con esa razón social.</p>
+                </div>
+            </div>
+
+            <form class="mt-6 grid gap-6" th:object="${form}" th:action="@{/entidad/perfil}" method="post" novalidate>
+                <fieldset class="rounded-ui border border-line bg-surface p-5 sm:p-8">
+                    <legend class="float-left w-full text-xl font-bold tracking-tight">Datos de la entidad</legend>
+                    <div class="clear-left grid gap-6 pt-6 sm:grid-cols-2">
+                        <div class="sm:col-span-2" th:insert="~{layout/campos :: texto('razonSocial', 'Razón social', 'text', null)}"></div>
+                        <div class="sm:col-span-2" th:insert="~{layout/campos :: texto('direccion', 'Dirección', 'text', 'Adonde llegan los camiones con las donaciones.')}"></div>
+                        <div th:replace="~{layout/campos :: texto('telefono', 'Teléfono', 'tel', null)}"></div>
+                    </div>
+                    <p class="mt-4 text-sm text-muted" th:text="${entidad.tieneUbicacion()} ? 'La entidad ya está ubicada en el mapa. Si cambiás la dirección, la administración la vuelve a ubicar.' : 'Todavía no está ubicada en el mapa: la ubica la administración a partir de la dirección.'">La entidad ya está ubicada en el mapa.</p>
+                </fieldset>
+
+                <fieldset class="rounded-ui border border-line bg-surface p-5 sm:p-8">
+                    <legend class="float-left w-full text-xl font-bold tracking-tight">Representantes</legend>
+                    <p class="clear-left pt-2 text-sm text-muted">Las personas que actúan en nombre de la entidad: a sus emails llegan los avisos (donaciones asignadas, camiones en camino). Para quitar a alguien, borrá su nombre y su email. Al menos uno.</p>
+                    <div class="mt-2"><p th:replace="~{layout/campos :: error('representantes')}"></p></div>
+                    <div class="mt-4 grid gap-4">
+                        <div class="grid gap-4 sm:grid-cols-2" th:each="r, st : *{representantes}">
+                            <div class="grid content-start gap-2">
+                                <label class="text-sm font-semibold" th:for="${'representantes' + st.index + '.nombre'}" th:text="'Nombre del representante ' + ${st.count}">Nombre del representante 1</label>
+                                <input class="min-h-13 w-full rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink outline-none hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5"
+                                       type="text" maxlength="255" th:field="*{representantes[__${st.index}__].nombre}"
+                                       th:attr="aria-invalid=${#fields.hasErrors('representantes[' + st.index + '].nombre')} ? 'true' : null">
+                                <p th:replace="~{layout/campos :: error(${'representantes[' + st.index + '].nombre'})}"></p>
+                            </div>
+                            <div class="grid content-start gap-2">
+                                <label class="text-sm font-semibold" th:for="${'representantes' + st.index + '.correoElectronico'}" th:text="'Email del representante ' + ${st.count}">Email del representante 1</label>
+                                <input class="min-h-13 w-full rounded-ui border-2 border-muted bg-surface px-3 text-base text-ink outline-none hover:border-ink focus:border-brand focus:ring-4 focus:ring-brand/20 aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger/5"
+                                       type="email" maxlength="255" th:field="*{representantes[__${st.index}__].correoElectronico}"
+                                       th:attr="aria-invalid=${#fields.hasErrors('representantes[' + st.index + '].correoElectronico')} ? 'true' : null">
+                                <p th:replace="~{layout/campos :: error(${'representantes[' + st.index + '].correoElectronico'})}"></p>
+                            </div>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div class="flex justify-end">
+                    <button class="flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-8 text-base font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px" type="submit">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

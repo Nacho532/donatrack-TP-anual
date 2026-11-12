@@ -20,6 +20,7 @@ import org.springframework.web.client.RestClientException;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -131,6 +132,12 @@ public class EntidadesClient {
         } catch (RestClientException e) {
             throw new ServicioNoDisponibleException("donaciones", e);
         }
+    }
+
+    /** PUT /entidades-beneficiarias/mi-entidad: la entidad de la sesión guarda los cambios de su perfil (P18). */
+    public EntidadRespuesta actualizarMiEntidad(Map<String, Object> cambios) {
+        return llamar(() -> restClient.put().uri("/entidades-beneficiarias/mi-entidad")
+                .contentType(MediaType.APPLICATION_JSON).body(cambios).retrieve().body(EntidadRespuesta.class));
     }
 
     /**
