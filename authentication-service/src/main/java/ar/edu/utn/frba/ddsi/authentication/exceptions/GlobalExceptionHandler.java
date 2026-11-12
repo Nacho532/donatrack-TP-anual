@@ -45,6 +45,24 @@ public class GlobalExceptionHandler {
         return new ErrorResponse("BAJA_NO_PERMITIDA", e.getMessage());
     }
 
+    @ExceptionHandler(CuentaNoEncontradaException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse cuentaNoEncontrada(CuentaNoEncontradaException e) {
+        return new ErrorResponse("CUENTA_NO_ENCONTRADA", e.getMessage());
+    }
+
+    @ExceptionHandler(PasswordActualIncorrectaException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse passwordActualIncorrecta(PasswordActualIncorrectaException e) {
+        return new ErrorResponse("PASSWORD_ACTUAL_INCORRECTA", e.getMessage());
+    }
+
+    @ExceptionHandler(OperacionNoPermitidaException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse operacionNoPermitida(OperacionNoPermitidaException e) {
+        return new ErrorResponse("OPERACION_NO_PERMITIDA", e.getMessage());
+    }
+
     /** Respaldo: cualquier otra violación de una restricción de la base (por ejemplo, un índice único). */
     @ExceptionHandler(DataIntegrityViolationException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
@@ -66,6 +84,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse cuerpoIlegible(HttpMessageNotReadableException e) {
-        return new ErrorResponse("CUERPO_INVALIDO", "El cuerpo de la solicitud no es válido. Roles posibles: DONANTE, ENTIDAD.");
+        return new ErrorResponse("CUERPO_INVALIDO", "El cuerpo de la solicitud no es válido. Roles posibles: DONANTE, ENTIDAD (registro) o ADMIN, CHOFER (cuentas internas).");
     }
 }

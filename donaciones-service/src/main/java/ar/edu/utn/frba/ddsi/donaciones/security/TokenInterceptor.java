@@ -85,6 +85,9 @@ public class TokenInterceptor implements HandlerInterceptor {
             new Regla("PUT", "/donaciones-service/entidades-beneficiarias/*", SOLO_ADMIN),
             new Regla("DELETE", "/donaciones-service/entidades-beneficiarias/*", SOLO_ADMIN),
             // Categorías y subcategorías: solo la persona administradora las crea, edita o elimina
+            new Regla("GET", "/donaciones-service/administradores/**", SOLO_ADMIN),
+            new Regla("POST", "/donaciones-service/administradores/**", SOLO_ADMIN),
+            new Regla("DELETE", "/donaciones-service/administradores/**", SOLO_ADMIN),
             new Regla("POST", "/donaciones-service/categorias/**", SOLO_ADMIN),
             new Regla("PUT", "/donaciones-service/categorias/**", SOLO_ADMIN),
             new Regla("DELETE", "/donaciones-service/categorias/**", SOLO_ADMIN)

@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.UUID;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -21,6 +23,10 @@ public class PersonaAdministradora {
 
     @Column(name = "email", nullable = false)
     private String email;
+
+    /** Cuenta ADMIN de authentication-service (F24). Null en las cargadas a mano antes del vínculo. */
+    @Column(name = "usuario_id", unique = true)
+    private UUID usuarioId;
 
     public PersonaAdministradora(Long id, String nombre, String email) {
         this.id = id;

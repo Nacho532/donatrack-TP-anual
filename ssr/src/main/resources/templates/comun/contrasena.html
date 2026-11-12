@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!--
+  Cambiar la contraseña, para todos los roles. Modelo: form (CambioPasswordForm), area (admin, donante, entidad o chofer:
+  elige el encabezado y el menú lateral); avisos exito / error.
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Cambiar contraseña', ~{})}"></head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado(${area})}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{__${'layout/menu-' + area}__ :: menu('contrasena')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Cambiar contraseña</h1>
+        <p class="mt-2 max-w-3xl text-muted">Si ingresaste con la contraseña temporal que te enviamos por email, reemplazala por una que solo vos sepas.</p>
+
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status" th:if="${exito}">
+            <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
+            <p class="font-semibold" th:text="${exito}">Listo, cambiamos tu contraseña.</p>
+        </div>
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+            <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+            <div>
+                <p class="font-semibold text-danger">No pudimos cambiar la contraseña</p>
+                <p th:text="${error}">La contraseña actual no es correcta.</p>
+            </div>
+        </div>
+
+        <form class="mt-6 grid items-start gap-6 rounded-ui border border-line bg-surface p-5 sm:p-8 xl:grid-cols-3" th:object="${form}"
+              th:action="@{/{area}/contrasena(area=${area})}" method="post" novalidate>
+            <div th:replace="~{layout/campos :: clave('actual', 'Contraseña actual', null)}"></div>
+            <div th:replace="~{layout/campos :: clave('nueva', 'Contraseña nueva', 'Entre 8 y 64 caracteres.')}"></div>
+            <div class="grid content-start gap-2">
+                <div th:replace="~{layout/campos :: clave('confirmacion', 'Repetí la contraseña nueva', null)}"></div>
+                <p th:replace="~{layout/campos :: error('coinciden')}"></p>
+            </div>
+            <div class="xl:col-span-3">
+                <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-5 font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px" type="submit">
+                    <svg th:replace="~{layout/iconos :: lock('size-5')}"></svg>Cambiar contraseña</button>
+            </div>
+        </form>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+</body>
+</html>

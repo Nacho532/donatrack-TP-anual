@@ -40,6 +40,12 @@ public class RabbitMqConfig {
     @Value("${donatrack.queues.usuario-creado}")
     private String queueUsuarioCreado;
 
+    @Value("${donatrack.queues.cuenta-interna-creada}")
+    private String queueCuentaInternaCreada;
+
+    @Value("${donatrack.queues.cuenta-interna-eliminada}")
+    private String queueCuentaInternaEliminada;
+
     @Bean
     public TopicExchange donatrackExchange() {
         return new TopicExchange(exchangeName, true, false);
@@ -130,6 +136,47 @@ public class RabbitMqConfig {
     @Bean
     public Binding bindingDlqUsuarioCreado() {
         return BindingBuilder.bind(dlqUsuarioCreado()).to(deadLetterExchange()).with(queueUsuarioCreado);
+    }
+
+    /** Cuentas ADMIN dadas de alta o de baja en auth (P35): vínculo con PersonaAdministradora (F24). */
+    @Bean
+    public Queue queueCuentaInternaCreada() {
+        return colaConDlq(queueCuentaInternaCreada);
+    }
+
+    @Bean
+    public Binding bindingCuentaInternaCreada() {
+        return BindingBuilder.bind(queueCuentaInternaCreada()).to(donatrackExchange()).with("auth.cuenta-interna.creada");
+    }
+
+    @Bean
+    public Queue dlqCuentaInternaCreada() {
+        return QueueBuilder.durable(queueCuentaInternaCreada + ".dlq").build();
+    }
+
+    @Bean
+    public Binding bindingDlqCuentaInternaCreada() {
+        return BindingBuilder.bind(dlqCuentaInternaCreada()).to(deadLetterExchange()).with(queueCuentaInternaCreada);
+    }
+
+    @Bean
+    public Queue queueCuentaInternaEliminada() {
+        return colaConDlq(queueCuentaInternaEliminada);
+    }
+
+    @Bean
+    public Binding bindingCuentaInternaEliminada() {
+        return BindingBuilder.bind(queueCuentaInternaEliminada()).to(donatrackExchange()).with("auth.cuenta-interna.eliminada");
+    }
+
+    @Bean
+    public Queue dlqCuentaInternaEliminada() {
+        return QueueBuilder.durable(queueCuentaInternaEliminada + ".dlq").build();
+    }
+
+    @Bean
+    public Binding bindingDlqCuentaInternaEliminada() {
+        return BindingBuilder.bind(dlqCuentaInternaEliminada()).to(deadLetterExchange()).with(queueCuentaInternaEliminada);
     }
 
     /** Sin este converter, Spring usa el SimpleMessageConverter y no puede leer el JSON de los eventos. */

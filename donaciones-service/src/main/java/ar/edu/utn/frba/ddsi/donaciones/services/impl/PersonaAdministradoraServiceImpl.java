@@ -1,4 +1,6 @@
 package ar.edu.utn.frba.ddsi.donaciones.services.impl;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.UUID;
 
 import ar.edu.utn.frba.ddsi.donaciones.dto.AdministradorResponse;
 import ar.edu.utn.frba.ddsi.donaciones.dto.DatosRecibidosAdministrador;
@@ -47,6 +49,31 @@ public class PersonaAdministradoraServiceImpl implements PersonaAdministradoraSe
         PersonaAdministradora administrador = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró la persona administradora con id " + id));
         repository.delete(administrador);
+    }
+
+    @Override
+    @Transactional
+    public void vincularCuenta(UUID usuarioId, String email, String nombre) {
+        if (repository.findByUsuarioId(usuarioId).isPresent()) {
+            return; // evento repetido
+        }
+        repository.findFirstByEmailIgnoreCaseAndUsuarioIdIsNull(email).ifPresentOrElse(existente -> {
+            existente.setUsuarioId(usuarioId);
+            if (existente.getNombre() == null || existente.getNombre().isBlank()) {
+                existente.setNombre(nombre);
+            }
+        }, () -> {
+            PersonaAdministradora nueva = new PersonaAdministradora(null, nombre, email);
+            nueva.setUsuarioId(usuarioId);
+            PersonaAdministradora guardada = repository.save(nueva);
+            observadoresRegistro.forEach(o -> o.administradorRegistrado(guardada));
+        });
+    }
+
+    @Override
+    @Transactional
+    public void quitarCuenta(UUID usuarioId) {
+        repository.findByUsuarioId(usuarioId).ifPresent(repository::delete);
     }
 
     private AdministradorResponse mapToResponse(PersonaAdministradora administrador) {

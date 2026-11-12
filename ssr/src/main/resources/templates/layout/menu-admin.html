@@ -2,7 +2,7 @@
 <!--
   Menú lateral del panel de administración.
   Uso: <aside th:replace="~{layout/menu-admin :: menu('importaciones')}"></aside>
-  actual: sección marcada como página actual (inicio, importaciones, donantes, donaciones, camiones, entidades, categorias, ranking, deposito, rutas, asignaciones).
+  actual: sección marcada como página actual (inicio, importaciones, donantes, donaciones, camiones, entidades, categorias, ranking, deposito, rutas, asignaciones, cuentas, contrasena).
   Escritorio (≥ 1024 px): barra lateral fija a la izquierda. Pantallas chicas: fila horizontal
   desplazable arriba del contenido. Sin JavaScript.
 -->
@@ -45,6 +45,12 @@
             <li><a class="flex min-h-12 shrink-0 items-center gap-3 rounded-ui px-4 font-medium whitespace-nowrap text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent" th:href="@{/admin/ranking}" href="#"
                    th:attr="aria-current=${actual == 'ranking'} ? 'page' : null">
                 <svg th:replace="~{layout/iconos :: leaderboard('size-5')}"></svg>Ranking</a></li>
+            <li><a class="flex min-h-12 shrink-0 items-center gap-3 rounded-ui px-4 font-medium whitespace-nowrap text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent" th:href="@{/admin/cuentas}" href="#"
+                   th:attr="aria-current=${actual == 'cuentas'} ? 'page' : null">
+                <svg th:replace="~{layout/iconos :: person_add('size-5')}"></svg>Cuentas internas</a></li>
+            <li><a class="flex min-h-12 shrink-0 items-center gap-3 rounded-ui px-4 font-medium whitespace-nowrap text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent" th:href="@{/admin/contrasena}" href="#"
+                   th:attr="aria-current=${actual == 'contrasena'} ? 'page' : null">
+                <svg th:replace="~{layout/iconos :: lock('size-5')}"></svg>Contraseña</a></li>
         </ul>
     </nav>
 </aside>

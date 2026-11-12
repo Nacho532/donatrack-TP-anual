@@ -154,6 +154,12 @@ public class RabbitMqConfig {
     return BindingBuilder.bind(queueUsuarioCreado()).to(donatrackExchange()).with("auth.usuario.creado");
   }
 
+  /** Cuentas ADMIN y CHOFER creadas en P35: mismas credenciales por email, a la misma cola (el evento trae el rol). */
+  @Bean
+  public Binding bindingCuentaInternaCreada() {
+    return BindingBuilder.bind(queueUsuarioCreado()).to(donatrackExchange()).with("auth.cuenta-interna.creada");
+  }
+
   @Bean
   public Queue dlqUsuarioCreado() {
     return dlq(queueUsuarioCreado);

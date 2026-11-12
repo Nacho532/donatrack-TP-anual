@@ -45,6 +45,12 @@ public class UsuarioFactory {
     }
 
     /** 12 caracteres al azar (SecureRandom), sin los que se confunden al leerlos: 0/O, 1/l/I. */
+    /** Cuenta ADMIN o CHOFER dada de alta por una persona administradora, con contraseña temporal. */
+    public CuentaNueva crearCuentaInterna(String email, String nombre, Rol rol) {
+        String password = generarPassword();
+        return new CuentaNueva(new Usuario(normalizarEmail(email), passwordEncoder.encode(password), rol, nombre), password);
+    }
+
     private static String generarPassword() {
         StringBuilder password = new StringBuilder(LARGO_PASSWORD);
         for (int i = 0; i < LARGO_PASSWORD; i++) {

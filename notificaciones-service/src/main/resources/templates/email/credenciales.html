@@ -31,7 +31,7 @@
                 <tr>
                     <td style="padding:36px 32px 8px;">
                         <h1 style="margin:0 0 12px; color:#12201B; font-size:24px; line-height:1.3; font-family:Arial,Helvetica,sans-serif;">Tu cuenta está lista</h1>
-                        <p style="margin:0; color:#55625C; font-size:15px; line-height:1.6; font-family:Arial,Helvetica,sans-serif;">Te damos la bienvenida a DonaTrack. Con esta cuenta vas a poder seguir cada donación desde que llega al depósito hasta la entidad que la recibe.</p>
+                        <p style="margin:0; color:#55625C; font-size:15px; line-height:1.6; font-family:Arial,Helvetica,sans-serif;" th:text="${interna} ? 'Te damos la bienvenida al equipo de DonaTrack. UTN Solidaria te dio de alta una cuenta para trabajar en la plataforma.' : 'Te damos la bienvenida a DonaTrack. Con esta cuenta vas a poder seguir cada donación desde que llega al depósito hasta la entidad que la recibe.'">Te damos la bienvenida a DonaTrack. Con esta cuenta vas a poder seguir cada donación desde que llega al depósito hasta la entidad que la recibe.</p>
                     </td>
                 </tr>
                 <!-- Credenciales -->
@@ -75,7 +75,7 @@
                 <!-- Pie -->
                 <tr>
                     <td style="padding:20px 32px; border-top:1px solid #D8DFDA; background-color:#F4F6F3; border-radius:0 0 4px 4px;">
-                        <p style="margin:0; color:#55625C; font-size:12px; line-height:1.6; font-family:Arial,Helvetica,sans-serif;">Recibís este correo porque UTN Solidaria te registró como donante en DonaTrack. Es un mensaje automático: por favor, no lo respondas.</p>
+                        <p style="margin:0; color:#55625C; font-size:12px; line-height:1.6; font-family:Arial,Helvetica,sans-serif;" th:text="${interna} ? 'Recibís este correo porque UTN Solidaria te dio de alta una cuenta interna en DonaTrack. Cambiá la contraseña temporal al ingresar. Es un mensaje automático: por favor, no lo respondas.' : 'Recibís este correo porque UTN Solidaria te registró como donante en DonaTrack. Es un mensaje automático: por favor, no lo respondas.'">Recibís este correo porque UTN Solidaria te registró como donante en DonaTrack. Es un mensaje automático: por favor, no lo respondas.</p>
                     </td>
                 </tr>
             </table>

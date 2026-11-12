@@ -36,9 +36,23 @@ public class Usuario {
     @Column(name = "rol", nullable = false)
     private Rol rol;
 
+    /** Nombre para mostrar; lo tienen las cuentas internas (ADMIN, CHOFER). Las de donantes y entidades lo guardan en donaciones. */
+    @Column(name = "nombre", length = 100)
+    private String nombre;
+
     public Usuario(String email, String passwordHash, Rol rol) {
         this.email = email;
         this.passwordHash = passwordHash;
         this.rol = rol;
+    }
+
+    public Usuario(String email, String passwordHash, Rol rol, String nombre) {
+        this(email, passwordHash, rol);
+        this.nombre = nombre;
+    }
+
+    /** Recibe el hash ya calculado: la entidad no conoce el algoritmo (lo aplica quien la usa, con el PasswordEncoder). */
+    public void cambiarPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 }

@@ -51,7 +51,8 @@ public class EnvioCredencialesServiceImpl implements EnvioCredencialesService {
     email.enviarConPlantilla(evento.email(), ASUNTO, "email/credenciales", Map.of(
         "email", evento.email(),
         "password", evento.passwordTemporal(),
-        "urlIngreso", propiedades.urlIngreso()));
+        "urlIngreso", propiedades.urlIngreso(),
+        "interna", evento.esCuentaInterna()));
   }
 
   /** Reserva un lugar para el donante dentro del límite de su importación. */
