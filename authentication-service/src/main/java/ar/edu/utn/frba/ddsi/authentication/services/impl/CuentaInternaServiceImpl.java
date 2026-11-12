@@ -7,14 +7,13 @@ import ar.edu.utn.frba.ddsi.authentication.dto.response.CuentaInternaResponse;
 import ar.edu.utn.frba.ddsi.authentication.exceptions.CuentaNoEncontradaException;
 import ar.edu.utn.frba.ddsi.authentication.exceptions.EmailYaRegistradoException;
 import ar.edu.utn.frba.ddsi.authentication.exceptions.OperacionNoPermitidaException;
+import ar.edu.utn.frba.ddsi.authentication.infrastructure.OutboxPublisher;
 import ar.edu.utn.frba.ddsi.authentication.models.entities.Usuario;
 import ar.edu.utn.frba.ddsi.authentication.models.enums.Rol;
 import ar.edu.utn.frba.ddsi.authentication.models.factories.CuentaNueva;
 import ar.edu.utn.frba.ddsi.authentication.models.factories.UsuarioFactory;
 import ar.edu.utn.frba.ddsi.authentication.repositories.UsuarioRepository;
 import ar.edu.utn.frba.ddsi.authentication.services.CuentaInternaService;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,16 +41,13 @@ public class CuentaInternaServiceImpl implements CuentaInternaService {
 
     private final UsuarioRepository usuarioRepository;
     private final UsuarioFactory usuarioFactory;
-    private final RabbitTemplate rabbitTemplate;
-    private final String exchange;
+    private final OutboxPublisher outbox;
 
     public CuentaInternaServiceImpl(UsuarioRepository usuarioRepository, UsuarioFactory usuarioFactory,
-                                    RabbitTemplate rabbitTemplate,
-                                    @Value("${donatrack.events.exchange}") String exchange) {
+                                    OutboxPublisher outbox) {
         this.usuarioRepository = usuarioRepository;
         this.usuarioFactory = usuarioFactory;
-        this.rabbitTemplate = rabbitTemplate;
-        this.exchange = exchange;
+        this.outbox = outbox;
     }
 
     @Override
@@ -81,8 +77,8 @@ public class CuentaInternaServiceImpl implements CuentaInternaService {
         } catch (DataIntegrityViolationException e) {
             throw new EmailYaRegistradoException(email);
         }
-        // Si la publicación falla, la excepción revierte el alta (@Transactional): no queda una cuenta sin credenciales.
-        rabbitTemplate.convertAndSend(exchange, CREADA, new CuentaInternaCreadaEvent(usuario.getId(), email,
+        // Outbox: el evento se guarda en la misma transacción que la cuenta y se publica aparte
+        outbox.registrar(CREADA, new CuentaInternaCreadaEvent(usuario.getId(), email,
                 cuenta.passwordTemporal(), usuario.getRol(), usuario.getNombre()));
         return CuentaInternaResponse.desde(usuario);
     }
@@ -100,6 +96,6 @@ public class CuentaInternaServiceImpl implements CuentaInternaService {
             throw new OperacionNoPermitidaException("Tiene que quedar al menos una persona administradora.");
         }
         usuarioRepository.delete(usuario);
-        rabbitTemplate.convertAndSend(exchange, ELIMINADA, new CuentaInternaEliminadaEvent(usuario.getId(), usuario.getRol()));
+        outbox.registrar(ELIMINADA, new CuentaInternaEliminadaEvent(usuario.getId(), usuario.getRol()));
     }
 }
