@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.ssr.services;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +28,7 @@ public class LimitadorDeIngresos {
     private final Clock reloj;
     private final Map<String, Deque<Instant>> fallidosPorIp = new ConcurrentHashMap<>();
 
+    @Autowired // hay dos constructores: Spring usa este (el otro es para fijar el reloj en una prueba)
     public LimitadorDeIngresos(@Value("${ssr.ingreso.max-intentos:5}") int maxIntentos,
                                @Value("${ssr.ingreso.ventana:PT5M}") Duration ventana) {
         this(maxIntentos, ventana, Clock.systemUTC());
