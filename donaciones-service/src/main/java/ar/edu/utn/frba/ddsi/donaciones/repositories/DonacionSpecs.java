@@ -13,6 +13,7 @@ public final class DonacionSpecs {
     private DonacionSpecs() {}
 
     public static Specification<DonacionIndependiente> conFiltros(Long donanteId,
+                                                                  Long entidadId,
                                                                   List<EstadoDonacion> estados,
                                                                   Long categoriaId,
                                                                   List<Long> subcategoriaIds) {
@@ -20,6 +21,9 @@ public final class DonacionSpecs {
             List<Predicate> condiciones = new ArrayList<>();
             if (donanteId != null) {
                 condiciones.add(cb.equal(root.get("donante").get("id"), donanteId));
+            }
+            if (entidadId != null) { // la entidad de la necesidad a la que se asignó
+                condiciones.add(cb.equal(root.get("necesidadConfirmada").get("entidad").get("id"), entidadId));
             }
             if (estados != null && !estados.isEmpty()) {
                 condiciones.add(root.get("estado").in(estados));

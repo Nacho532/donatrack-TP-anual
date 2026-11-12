@@ -33,13 +33,14 @@ public class DonacionesController {
     public ResponseEntity<List<DonacionResumidaDTO>> obtenerTodas(
             @RequestParam(name = "estado", required = false) List<EstadoDonacion> estados,
             @RequestParam(required = false) Long donanteId,
+            @RequestParam(required = false) Long entidadId,
             @RequestParam(required = false) Long categoriaId,
             @RequestParam(name = "subcategoriaId", required = false) List<Long> subcategoriaIds,
             @RequestAttribute(name = TokenInterceptor.USUARIO_ID, required = false) String usuarioId,
             @RequestAttribute(name = TokenInterceptor.ROL, required = false) String rol) {
         // Un donante solo ve las suyas: se usa su donanteId (403 si pide el de otro)
         Long donanteVisible = donanteService.donanteVisible(donanteId, usuarioId, rol);
-        return ResponseEntity.ok(this.donacionService.buscar(donanteVisible, estados, categoriaId, subcategoriaIds));
+        return ResponseEntity.ok(this.donacionService.buscar(donanteVisible, entidadId, estados, categoriaId, subcategoriaIds));
     }
 
     @PostMapping("/{id}/baja")

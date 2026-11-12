@@ -22,5 +22,5 @@ public interface DonacionService {
     void marcarEntregaFallida(Long donacionId, String motivo);
     List<DonacionResumidaDTO> obtenerPorEstados(List<EstadoDonacion> estados);
     DonacionResumidaDTO darDeBaja(Long id, String motivo, String usuarioResponsable);
-    List<DonacionResumidaDTO> buscar(Long donanteId, List<EstadoDonacion> estados, Long categoriaId, List<Long> subcategoriaIds);
+    List<DonacionResumidaDTO> buscar(Long donanteId, Long entidadId, List<EstadoDonacion> estados, Long categoriaId, List<Long> subcategoriaIds);
 }

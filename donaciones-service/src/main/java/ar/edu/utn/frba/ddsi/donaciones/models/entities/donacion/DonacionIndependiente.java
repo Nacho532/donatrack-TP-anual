@@ -109,10 +109,15 @@ public class DonacionIndependiente {
     @Column(name = "volumen_m3")
     private double volumenM3;
 
+    /** Cuándo se registró en el depósito (F09). Null en las filas anteriores a este campo: se usa el historial. */
+    @Column(name = "fecha_registro")
+    private LocalDateTime fechaRegistro;
+
     public DonacionIndependiente() {
         this.estado = EstadoDonacion.EN_DEPOSITO;
         this.estadoActual = EstadoDonacionStates.of(this.estado);
         this.cantidadTotal = 0.0;
+        this.fechaRegistro = LocalDateTime.now(java.time.ZoneId.of("America/Argentina/Buenos_Aires"));
         this.historial = new ArrayList<>();
         this.historial.add(
                 new HistorialDonacion(

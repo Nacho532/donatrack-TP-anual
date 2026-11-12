@@ -4,6 +4,7 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDona
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.UnidadMedida;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public record DonacionResumidaDTO(
@@ -19,5 +20,6 @@ public record DonacionResumidaDTO(
         List<FotoDTO> fotos,
         Long donanteId,             // de quién es (chequeo de dueño y trazabilidad)
         Long entidadBeneficiariaId, // a qué entidad se asignó (null si todavía no)
-        String entidadRazonSocial
+        String entidadRazonSocial,
+        LocalDateTime fechaRegistro // cuándo entró al depósito (F09)
 ) {}

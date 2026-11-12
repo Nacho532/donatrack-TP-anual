@@ -27,7 +27,8 @@ public record DonacionDetalle(
         List<Foto> fotos,
         Long donanteId,
         Long entidadBeneficiariaId,
-        String entidadRazonSocial
+        String entidadRazonSocial,
+        LocalDateTime fechaRegistro
 ) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -55,8 +56,12 @@ public record DonacionDetalle(
                 .toList();
     }
 
-    /** Fecha en la que se registró en el depósito (el primer cambio de estado). */
+    /** Fecha en la que se registró en el depósito: la que manda donaciones (F09) o, si no vino, el primer cambio de estado. */
+    @Override
     public LocalDateTime fechaRegistro() {
+        if (fechaRegistro != null) {
+            return fechaRegistro;
+        }
         return lineaDeTiempo().isEmpty() ? null : lineaDeTiempo().getFirst().fecha();
     }
 }

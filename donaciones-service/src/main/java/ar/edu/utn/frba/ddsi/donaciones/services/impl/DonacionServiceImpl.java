@@ -177,10 +177,10 @@ public class DonacionServiceImpl implements DonacionService {
     }
 
     @Override
-    public List<DonacionResumidaDTO> buscar(Long donanteId, List<EstadoDonacion> estados,
+    public List<DonacionResumidaDTO> buscar(Long donanteId, Long entidadId, List<EstadoDonacion> estados,
                                             Long categoriaId, List<Long> subcategoriaIds) {
         return donacionRepository
-                .findAll(DonacionSpecs.conFiltros(donanteId, estados, categoriaId, subcategoriaIds),
+                .findAll(DonacionSpecs.conFiltros(donanteId, entidadId, estados, categoriaId, subcategoriaIds),
                         Sort.by(Sort.Direction.DESC, "id"))
                 .stream()
                 .map(this::mapToResumidaDTO)
@@ -335,7 +335,11 @@ public class DonacionServiceImpl implements DonacionService {
                 d.getNecesidadConfirmada() == null || d.getNecesidadConfirmada().getEntidad() == null
                         ? null : d.getNecesidadConfirmada().getEntidad().getId(),
                 d.getNecesidadConfirmada() == null || d.getNecesidadConfirmada().getEntidad() == null
-                        ? null : d.getNecesidadConfirmada().getEntidad().getRazonSocial()
+                        ? null : d.getNecesidadConfirmada().getEntidad().getRazonSocial(),
+                // Las donaciones anteriores al campo toman la fecha del primer cambio de estado
+                d.getFechaRegistro() != null ? d.getFechaRegistro() : d.getHistorial().stream()
+                        .map(h -> h.getFecha()).filter(java.util.Objects::nonNull)
+                        .min(java.util.Comparator.naturalOrder()).orElse(null)
         );
     }
 
