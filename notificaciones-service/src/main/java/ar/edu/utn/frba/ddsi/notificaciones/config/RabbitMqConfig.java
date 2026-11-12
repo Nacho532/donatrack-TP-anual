@@ -65,6 +65,9 @@ public class RabbitMqConfig {
   @Value("${donatrack.events.queues.usuario-creado}")
   private String queueUsuarioCreado;
 
+  @Value("${donatrack.events.queues.codigo-vinculo}")
+  private String queueCodigoVinculo;
+
   @Value("${donatrack.events.queues.mision-cumplida}")
   private String queueMisionCumplida;
 
@@ -152,6 +155,27 @@ public class RabbitMqConfig {
   @Bean
   public Binding bindingUsuarioCreado() {
     return BindingBuilder.bind(queueUsuarioCreado()).to(donatrackExchange()).with("auth.usuario.creado");
+  }
+
+  /** Códigos para vincular una cuenta nueva con un perfil existente (F21). */
+  @Bean
+  public Queue queueCodigoVinculo() {
+    return colaConDlq(queueCodigoVinculo);
+  }
+
+  @Bean
+  public Binding bindingCodigoVinculo() {
+    return BindingBuilder.bind(queueCodigoVinculo()).to(donatrackExchange()).with("donaciones.vinculo.codigo");
+  }
+
+  @Bean
+  public Queue dlqCodigoVinculo() {
+    return dlq(queueCodigoVinculo);
+  }
+
+  @Bean
+  public Binding bindingDlqCodigoVinculo() {
+    return BindingBuilder.bind(dlqCodigoVinculo()).to(deadLetterExchange()).with(queueCodigoVinculo);
   }
 
   /** Cuentas ADMIN y CHOFER creadas en P35: mismas credenciales por email, a la misma cola (el evento trae el rol). */

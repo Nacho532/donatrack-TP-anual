@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>DonaTrack</title>
+</head>
+<!-- Código para vincular una cuenta con un perfil existente (F21). Mismo diseño que email/credenciales. -->
+<body style="margin:0; padding:0; background-color:#F4F6F3; font-family:Arial,Helvetica,sans-serif;">
+<div style="display:none; max-height:0; overflow:hidden; opacity:0;" th:text="'Tu código de verificación: ' + ${codigo}">Vista previa</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4F6F3; padding:32px 12px;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px; background-color:#FFFFFF; border:1px solid #D8DFDA; border-radius:4px;">
+                <tr>
+                    <td style="background-color:#0B4D3B; padding:24px 32px; border-radius:4px 4px 0 0;">
+                        <table role="presentation" cellpadding="0" cellspacing="0">
+                            <tr>
+                                <td style="width:32px; height:32px; background-color:#F6C445; border-radius:4px; text-align:center; vertical-align:middle; color:#12201B; font-size:18px; font-weight:bold; font-family:Arial,Helvetica,sans-serif;">&#9829;</td>
+                                <td style="padding-left:12px; color:#FFFFFF; font-size:20px; font-weight:bold; letter-spacing:-0.3px; font-family:Arial,Helvetica,sans-serif;">DonaTrack</td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:36px 32px 8px;">
+                        <h1 style="margin:0 0 12px; color:#12201B; font-size:24px; line-height:1.3; font-family:Arial,Helvetica,sans-serif;"
+                            th:text="${nombre != ''} ? 'Hola, ' + ${nombre} : 'Hola'">Hola, Ana</h1>
+                        <p style="margin:0; color:#55625C; font-size:15px; line-height:1.6; font-family:Arial,Helvetica,sans-serif;">UTN Solidaria ya tenía tus datos como donante. Para vincularlos con la cuenta que acabás de crear, ingresá este código en DonaTrack.</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:24px 32px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4F6F3; border-left:4px solid #0B4D3B; border-radius:4px;">
+                            <tr>
+                                <td style="padding:20px 24px;">
+                                    <p style="margin:0 0 6px; color:#55625C; font-size:12px; font-weight:bold; letter-spacing:0.6px; text-transform:uppercase; font-family:Arial,Helvetica,sans-serif;">Código de verificación</p>
+                                    <span style="display:inline-block; padding:10px 14px; background-color:#FFFFFF; border:1px dashed #55625C; border-radius:4px; color:#12201B; font-family:'Courier New',Courier,monospace; font-size:28px; font-weight:bold; letter-spacing:6px;" th:text="${codigo}">482913</span>
+                                    <p style="margin:10px 0 0; color:#55625C; font-size:13px; font-family:Arial,Helvetica,sans-serif;" th:text="'Vence en ' + ${minutos} + ' minutos.'">Vence en 30 minutos.</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:0 32px 32px;">
+                        <p style="margin:0; color:#55625C; font-size:13px; line-height:1.6; font-family:Arial,Helvetica,sans-serif;">Si no fuiste vos, ignorá este correo: sin el código nadie puede usar tus datos.</p>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:20px 32px; border-top:1px solid #D8DFDA; background-color:#F4F6F3; border-radius:0 0 4px 4px;">
+                        <p style="margin:0; color:#55625C; font-size:12px; line-height:1.6; font-family:Arial,Helvetica,sans-serif;">Es un mensaje automático: por favor, no lo respondas.</p>
+                    </td>
+                </tr>
+            </table>
+            <p style="margin:16px 0 0; color:#55625C; font-size:12px; font-family:Arial,Helvetica,sans-serif;">UTN Solidaria · Facultad Regional Buenos Aires</p>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

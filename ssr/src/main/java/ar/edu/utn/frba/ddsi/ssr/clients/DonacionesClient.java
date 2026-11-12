@@ -358,17 +358,43 @@ public class DonacionesClient {
     }
 
     private boolean crear(String ruta, Object cuerpo) {
+        org.springframework.http.HttpStatusCode estado;
         try {
-            return restClient.post()
+            estado = restClient.post()
                     .uri(ruta)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(cuerpo)
                     .retrieve()
                     .toBodilessEntity()
-                    .getStatusCode()
-                    .isSameCodeAs(HttpStatus.CREATED);
+                    .getStatusCode();
         } catch (HttpClientErrorException e) {
             throw new RegistroRechazadoException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+        if (estado.isSameCodeAs(HttpStatus.ACCEPTED)) {
+            throw new ar.edu.utn.frba.ddsi.ssr.exceptions.VerificacionPendienteException(); // F21: falta confirmar el email
+        }
+        return estado.isSameCodeAs(HttpStatus.CREATED);
+    }
+
+    /** POST /donantes/mi-perfil/verificacion: confirma el email con el código y vincula la cuenta con el perfil (F21). */
+    public void verificarVinculo(String codigo) {
+        enviarVerificacion("/donantes/mi-perfil/verificacion", Map.of("codigo", codigo));
+    }
+
+    /** POST /donantes/mi-perfil/verificacion/reenviar: un código nuevo. */
+    public void reenviarCodigoVinculo() {
+        enviarVerificacion("/donantes/mi-perfil/verificacion/reenviar", Map.of());
+    }
+
+    private void enviarVerificacion(String ruta, Map<String, String> cuerpo) {
+        try {
+            restClient.post().uri(ruta).contentType(MediaType.APPLICATION_JSON).body(cuerpo).retrieve().toBodilessEntity();
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new OperacionRechazadaException("Tu sesión venció. Volvé a ingresar.");
+        } catch (HttpClientErrorException e) {
+            throw new OperacionRechazadaException(MensajeDeError.de(e));
         } catch (RestClientException e) {
             throw new ServicioNoDisponibleException("donaciones", e);
         }

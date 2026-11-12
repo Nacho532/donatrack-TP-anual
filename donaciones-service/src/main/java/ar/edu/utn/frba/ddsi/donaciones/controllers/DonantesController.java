@@ -7,6 +7,7 @@ import ar.edu.utn.frba.ddsi.donaciones.dto.ResultadoAlta;
 import ar.edu.utn.frba.ddsi.donaciones.security.TokenInterceptor;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonanteImportService;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonanteService;
+import ar.edu.utn.frba.ddsi.donaciones.services.VerificacionVinculoService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,13 +23,16 @@ public class DonantesController {
     // Crear interface de DonanteService, crear en services
     private final DonanteService donantesService;
     private final DonanteImportService donanteImportService;
+    private final VerificacionVinculoService verificacionVinculo;
 
     public DonantesController(
             DonanteService donantesService,
-            DonanteImportService donanteImportService
+            DonanteImportService donanteImportService,
+            VerificacionVinculoService verificacionVinculo
     ) {
         this.donantesService = donantesService;
         this.donanteImportService = donanteImportService;
+        this.verificacionVinculo = verificacionVinculo;
     }
 
     @GetMapping("/{id}")
@@ -61,12 +65,30 @@ public class DonantesController {
         return donantesService.getByUsuarioId(UUID.fromString(usuarioId));
     }
 
-    /** 201 si se creó el perfil; 200 si la cuenta ya tenía perfil o se vinculó uno importado. */
+    /**
+     * 201 si se creó el perfil; 200 si la cuenta ya tenía perfil; 202 si hay un perfil sin cuenta con el mismo documento
+     * y email: se envió un código al email y la cuenta se vincula al confirmarlo (POST /mi-perfil/verificacion).
+     */
     @PostMapping
     public ResponseEntity<DonanteResponse> registrarDonante(@RequestBody DatosRecibidosDonante donante){
         ResultadoAlta<DonanteResponse> resultado = donantesService.create(donante);
-        return ResponseEntity.status(resultado.creado() ? HttpStatus.CREATED : HttpStatus.OK)
-                .body(resultado.perfil());
+        HttpStatus estado = resultado.pendienteVerificacion() ? HttpStatus.ACCEPTED
+                : resultado.creado() ? HttpStatus.CREATED : HttpStatus.OK;
+        return ResponseEntity.status(estado).body(resultado.perfil());
+    }
+
+    /** Confirma el email con el código y vincula la cuenta del token con el perfil existente (F21). Solo DONANTE. */
+    @PostMapping("/mi-perfil/verificacion")
+    public DonanteResponse verificarVinculo(@RequestAttribute(TokenInterceptor.USUARIO_ID) String usuarioId,
+                                            @RequestBody java.util.Map<String, String> cuerpo) {
+        return donantesService.getById(verificacionVinculo.verificar(UUID.fromString(usuarioId), cuerpo.get("codigo")));
+    }
+
+    /** Manda un código nuevo (el anterior deja de valer). Solo DONANTE. */
+    @PostMapping("/mi-perfil/verificacion/reenviar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reenviarCodigo(@RequestAttribute(TokenInterceptor.USUARIO_ID) String usuarioId) {
+        verificacionVinculo.reenviar(UUID.fromString(usuarioId));
     }
 
     /**

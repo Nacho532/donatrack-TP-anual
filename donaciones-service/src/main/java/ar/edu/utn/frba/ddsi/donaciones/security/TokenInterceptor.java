@@ -55,6 +55,7 @@ public class TokenInterceptor implements HandlerInterceptor {
             // Mi perfil (P18): el donante ve y cambia el suyo sin mandar ids; editar por id queda para ADMIN
             new Regla("GET", "/donaciones-service/donantes/mi-perfil/datos", Set.of("DONANTE")),
             new Regla("PUT", "/donaciones-service/donantes/mi-perfil", Set.of("DONANTE")),
+            new Regla("POST", "/donaciones-service/donantes/mi-perfil/verificacion/**", Set.of("DONANTE")), // F21
             new Regla("PUT", "/donaciones-service/donantes/*", SOLO_ADMIN),
             new Regla("GET", "/donaciones-service/donantes/*", Set.of("ADMIN", "DONANTE")),
             new Regla("DELETE", "/donaciones-service/donantes/*", SOLO_ADMIN),

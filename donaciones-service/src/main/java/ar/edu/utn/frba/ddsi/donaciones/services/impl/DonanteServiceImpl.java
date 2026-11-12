@@ -31,11 +31,15 @@ public class DonanteServiceImpl implements DonanteService {
     private final List<ObservadorRegistroDonante> observadoresRegistro;
     private final List<ObservadorImportacionDonante> observadoresSinCuenta;
 
+    private final ar.edu.utn.frba.ddsi.donaciones.services.VerificacionVinculoService verificacionVinculo;
+
     public DonanteServiceImpl(DonanteRepository donanteRepository, List<ObservadorRegistroDonante> observadoresRegistro,
-                              List<ObservadorImportacionDonante> observadoresSinCuenta) {
+                              List<ObservadorImportacionDonante> observadoresSinCuenta,
+                              ar.edu.utn.frba.ddsi.donaciones.services.VerificacionVinculoService verificacionVinculo) {
         this.donanteRepository = donanteRepository;
         this.observadoresRegistro = observadoresRegistro;
         this.observadoresSinCuenta = observadoresSinCuenta;
+        this.verificacionVinculo = verificacionVinculo;
     }
 
     private void validateCreateRequest(DatosRecibidosDonante donante) {
@@ -227,13 +231,14 @@ public class DonanteServiceImpl implements DonanteService {
                 .findFirst()
                 .orElse(null);
 
-        // Donante importado por CSV (o cargado por un admin) que ahora crea su cuenta: se vincula el perfil
-        // existente en lugar de rechazarlo. Se exige que coincidan documento Y email para no permitir que
-        // alguien se apropie de un perfil conociendo solo un DNI.
+        // Donante importado por CSV (o cargado por un admin) que ahora crea su cuenta: en lugar de rechazarlo, se le
+        // ofrece vincular el perfil existente. Tienen que coincidir documento Y email, y además la persona tiene que
+        // demostrar que el email es suyo con el código que se le envía (F21): conocer un DNI y un email no alcanza.
         if (donanteDto.usuarioId() != null) {
             Optional<PersonaDonante> reclamable = buscarPerfilSinCuenta(documento, email);
             if (reclamable.isPresent()) {
-                return ResultadoAlta.existente(mapToResponse(vincularCuenta(reclamable.get(), donanteDto)));
+                verificacionVinculo.iniciar(reclamable.get(), donanteDto.usuarioId(), email);
+                return ResultadoAlta.pendiente(mapToResponse(reclamable.get()));
             }
         }
 
@@ -262,15 +267,6 @@ public class DonanteServiceImpl implements DonanteService {
                         .anyMatch(m -> m.getMedio() == TipoMedioDeContacto.EMAIL
                                 && email.equalsIgnoreCase(m.getContacto())))
                 .findFirst();
-    }
-
-    /** Vincula la cuenta al perfil existente sin pisar sus datos; solo completa el apellido si faltaba. */
-    private PersonaDonante vincularCuenta(PersonaDonante perfil, DatosRecibidosDonante datos) {
-        perfil.setUsuarioId(datos.usuarioId());
-        if (perfil.getApellido() == null && datos.apellido() != null) {
-            perfil.setApellido(datos.apellido());
-        }
-        return donanteRepository.save(perfil);
     }
 
     @Override

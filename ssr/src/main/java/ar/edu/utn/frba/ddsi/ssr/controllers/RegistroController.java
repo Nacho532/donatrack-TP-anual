@@ -14,6 +14,7 @@ import ar.edu.utn.frba.ddsi.ssr.exceptions.EmailYaRegistradoException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.RegistroIncompletoException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.RegistroRechazadoException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
+import ar.edu.utn.frba.ddsi.ssr.exceptions.VerificacionPendienteException;
 import ar.edu.utn.frba.ddsi.ssr.services.RegistroService;
 import ar.edu.utn.frba.ddsi.ssr.session.SesionUsuario;
 import jakarta.servlet.http.HttpServletRequest;
@@ -106,6 +107,9 @@ public class RegistroController {
         }
         try {
             registro.run();
+        } catch (VerificacionPendienteException e) {
+            // Ya tenía datos cargados (CSV o depósito): se inicia sesión y se pide el código que llegó por email (F21)
+            return iniciarSesion(form, request, redirect, "/donante/verificar");
         } catch (EmailYaRegistradoException e) {
             validacion.rejectValue("email", "duplicado", e.getMessage());
             return vista;
@@ -116,15 +120,15 @@ public class RegistroController {
             model.addAttribute("error", "No pudimos conectarnos. Probá de nuevo en unos minutos.");
             return vista;
         }
-        return iniciarSesion(form, request, redirect);
+        return iniciarSesion(form, request, redirect, null);
     }
 
     /** La cuenta ya quedó creada: si el inicio de sesión automático falla, se pide ingresar a mano. */
-    private String iniciarSesion(RegistroCuentaForm form, HttpServletRequest request, RedirectAttributes redirect) {
+    private String iniciarSesion(RegistroCuentaForm form, HttpServletRequest request, RedirectAttributes redirect, String destino) {
         try {
             SesionUsuario usuario = SesionUsuario.iniciar(request,
                     authClient.login(new LoginForm(form.emailNormalizado(), form.getPassword())), form.emailNormalizado());
-            return "redirect:" + usuario.panel();
+            return "redirect:" + (destino != null ? destino : usuario.panel());
         } catch (RuntimeException e) {
             redirect.addFlashAttribute("aviso", "Tu cuenta quedó creada. Ingresá con tu email y contraseña.");
             return "redirect:/ingresar";
