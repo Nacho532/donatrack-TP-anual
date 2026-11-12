@@ -25,7 +25,17 @@ public record RutaDetalle(
     public record Camion(String patente) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Donacion(Long donacionId, String subcategoria, double cantidad) {
+    public record Donacion(Long donacionId, String subcategoria, double cantidad, Double latitud, Double longitud) {
+
+        /** Coordenadas del destino (las de la entidad, F08). */
+        public boolean tieneUbicacion() {
+            return latitud != null && longitud != null;
+        }
+
+        /** Enlace a OpenStreetMap con el destino marcado, para el chofer. */
+        public String enlaceMapa() {
+            return "https://www.openstreetmap.org/?mlat=" + latitud + "&mlon=" + longitud + "#map=17/" + latitud + "/" + longitud;
+        }
 
         /** "24", "2,5": sin decimales de más. */
         public String cantidadTexto() {

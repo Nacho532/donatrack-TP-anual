@@ -71,6 +71,9 @@ public class DonacionPendienteServiceImpl implements DonacionPendienteService {
                 request.cantidad(),
                 request.volumenM3()
         );
+        // Sin esto el planificador recibía las coordenadas del depósito para todas las paradas (F08)
+        donacionAEntregar.setLatitud(request.latitud());
+        donacionAEntregar.setLongitud(request.longitud());
         donacionPendienteRepository.guardar(donacionAEntregar);
     }
 

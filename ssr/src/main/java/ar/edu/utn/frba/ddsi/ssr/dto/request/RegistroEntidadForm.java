@@ -31,6 +31,20 @@ public class RegistroEntidadForm extends RegistroCuentaForm {
     @Pattern(regexp = "^[0-9+()\\s-]{8,20}$", message = "Ingresá solo números, por ejemplo: 11 4567-8901.")
     private String telefono;
 
+    // Ubicación opcional (F08): las dos coordenadas o ninguna. Si falta, la carga la administración (P34).
+    @jakarta.validation.constraints.DecimalMin(value = "-90", message = "La latitud va de -90 a 90.")
+    @jakarta.validation.constraints.DecimalMax(value = "90", message = "La latitud va de -90 a 90.")
+    private Double latitud;
+
+    @jakarta.validation.constraints.DecimalMin(value = "-180", message = "La longitud va de -180 a 180.")
+    @jakarta.validation.constraints.DecimalMax(value = "180", message = "La longitud va de -180 a 180.")
+    private Double longitud;
+
+    @jakarta.validation.constraints.AssertTrue(message = "Completá las dos coordenadas, o dejá las dos vacías.")
+    public boolean isUbicacionCompleta() {
+        return (latitud == null) == (longitud == null);
+    }
+
     @NotBlank(message = "Ingresá tu nombre y apellido.")
     @Size(max = 255, message = "Usá hasta 255 caracteres.")
     private String nombreRepresentante;
@@ -41,7 +55,9 @@ public class RegistroEntidadForm extends RegistroCuentaForm {
                 direccion.trim(),
                 telefono.trim(),
                 List.of(new RepresentanteRequest(nombreRepresentante.trim(), emailNormalizado())),
-                usuarioId
+                usuarioId,
+                latitud,
+                longitud
         );
     }
 }

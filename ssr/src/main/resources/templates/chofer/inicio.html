@@ -122,6 +122,9 @@
             <div class="min-w-0 flex-1">
                 <p class="font-semibold" th:text="${entidades.get(e.entidadBeneficiariaId())} ?: ('Entidad ' + ${e.entidadBeneficiariaId()})">Comedor Los Pibes</p>
                 <p class="text-muted" th:text="${e.direccionDestino()}">Av. Rivadavia 7200, Flores</p>
+                <a class="inline-flex min-h-12 items-center gap-1 font-semibold text-link underline underline-offset-4 hover:text-link-strong"
+                   th:if="${e.donacion() != null and e.donacion().tieneUbicacion()}" th:href="${e.donacion().enlaceMapa()}" href="#"
+                   target="_blank" rel="noopener">Ver en el mapa</a>
                 <p class="text-sm" th:if="${e.donacion() != null}" th:text="${e.donacion().subcategoria()} + ' · ' + ${e.donacion().cantidadTexto()}">Lácteos · 24</p>
                 <p class="text-sm font-semibold" th:if="${e.estado() != null and e.estado().name() != 'PENDIENTE' and e.estado().name() != 'EN_TRASLADO'}" th:text="${e.estado().etiqueta}">Entregada</p>
             </div>

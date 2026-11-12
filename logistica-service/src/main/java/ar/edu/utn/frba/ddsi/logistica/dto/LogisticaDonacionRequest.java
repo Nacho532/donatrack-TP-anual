@@ -13,5 +13,7 @@ public record LogisticaDonacionRequest(
         double cantidad,
         String unidad,
         double volumenM3,
-        LocalDateTime fechaAsignacion
+        LocalDateTime fechaAsignacion,
+        Double latitud,  // ubicación de la entidad (F08); null si donaciones todavía no la tiene
+        Double longitud
 ) {}

@@ -17,6 +17,15 @@
             </div>
         </fieldset>
         <fieldset class="rounded-ui border border-line bg-surface p-5 sm:p-8">
+            <legend class="float-left w-full text-xl font-bold tracking-tight">Ubicación en el mapa (opcional)</legend>
+            <p class="clear-left pt-2 text-muted">Sirve para mostrar la entidad en el mapa y armar las rutas de entrega. Buscá la dirección en OpenStreetMap, hacé clic derecho sobre el lugar y copiá las coordenadas. Si no la cargás, la completa UTN Solidaria.</p>
+            <div class="clear-left grid gap-6 pt-6 sm:grid-cols-2">
+                <div th:replace="~{layout/campos :: texto('latitud', 'Latitud', 'text', 'Por ejemplo: -34.6037')}"></div>
+                <div th:replace="~{layout/campos :: texto('longitud', 'Longitud', 'text', 'Por ejemplo: -58.3816')}"></div>
+                <p class="sm:col-span-2" th:replace="~{layout/campos :: error('ubicacionCompleta')}"></p>
+            </div>
+        </fieldset>
+        <fieldset class="rounded-ui border border-line bg-surface p-5 sm:p-8">
             <legend class="float-left w-full text-xl font-bold tracking-tight">Representante designado</legend>
             <p class="clear-left pt-2 text-muted">Quien crea la cuenta queda como representante: le escribimos cuando la entidad recibe una donación.</p>
             <div class="clear-left grid gap-6 pt-6 sm:grid-cols-2">
