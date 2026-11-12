@@ -1,7 +1,11 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout/head :: head('Importar donantes', ~{::script})}">
-    <script th:src="@{/js/carga.js}" src="../../static/js/carga.js" defer></script>
+<head th:replace="~{layout/head :: head('Importar donantes', ~{::extras})}">
+    <th:block th:fragment="extras">
+        <script th:src="@{/js/carga.js}" src="../../static/js/carga.js" defer></script>
+        <!-- Importación en segundo plano (F06): mientras sigue en proceso, la página se recarga sola, sin JavaScript -->
+        <meta http-equiv="refresh" content="3" th:if="${enProceso}">
+    </th:block>
 </head>
 <body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
 <header th:replace="~{layout/header :: encabezado('admin')}"></header>
@@ -22,7 +26,17 @@
                 <svg th:replace="~{layout/iconos :: download('size-5')}"></svg>CSV de ejemplo</a>
         </div>
 
-        <!-- Resultado (llega por flash después del POST) -->
+        <!-- Importación en curso: la página se recarga cada 3 segundos hasta que termina -->
+        <section class="mt-8 flex items-center gap-4 rounded-ui border-l-4 border-link bg-link/10 p-5" role="status" th:if="${enProceso}">
+            <span class="size-6 shrink-0 animate-spin rounded-full border-2 border-link/30 border-t-link motion-reduce:animate-none" aria-hidden="true"></span>
+            <div>
+                <p class="font-semibold">Importando <span th:text="${nombreArchivo}">donantes.csv</span>…</p>
+                <p class="text-sm text-muted">Podés seguir usando el panel: la importación sigue aunque cierres esta página. Esta página se actualiza sola.
+                    <a class="font-semibold text-link underline underline-offset-4" th:href="@{/admin/importaciones/{id}(id=${importacionId})}" href="#">Actualizar ahora</a></p>
+            </div>
+        </section>
+
+        <!-- Resultado de la importación (cuando terminó) -->
         <section class="mt-8" th:if="${resultado}" aria-labelledby="titulo-resultado">
             <div class="flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status">
                 <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
@@ -91,7 +105,7 @@
         <!-- data-carga: static/js/carga.js muestra el spinner mientras se espera la respuesta -->
         <form class="group mt-8 rounded-ui border border-line bg-surface p-5 sm:p-6" th:action="@{/admin/importaciones}"
               method="post" enctype="multipart/form-data" novalidate
-              data-carga data-carga-mensaje="Importando el archivo. Puede tardar un par de minutos.">
+              data-carga data-carga-mensaje="Subiendo el archivo.">
             <div class="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
                 <div class="grid gap-2">
                     <label class="font-semibold" for="archivo">Archivo CSV</label>
@@ -113,7 +127,7 @@
             <p class="sr-only" role="status" data-carga-estado></p>
             <p class="mt-4 flex gap-2 text-sm text-muted" id="aviso-demora">
                 <svg th:replace="~{layout/iconos :: info('size-5')}"></svg>
-                <span>Un archivo de 20.000 filas puede tardar hasta un par de minutos. No cierres ni recargues la página mientras se importa.</span>
+                <span>Un archivo de 20.000 filas puede tardar un par de minutos. Se procesa en segundo plano: después de subirlo vas a ver cómo avanza.</span>
             </p>
         </form>
 

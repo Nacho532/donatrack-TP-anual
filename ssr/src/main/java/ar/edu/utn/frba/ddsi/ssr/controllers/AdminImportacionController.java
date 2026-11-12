@@ -1,5 +1,7 @@
 package ar.edu.utn.frba.ddsi.ssr.controllers;
 
+import org.springframework.web.bind.annotation.PathVariable;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.ImportacionEstado;
 import ar.edu.utn.frba.ddsi.ssr.clients.DonacionesClient;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ImportacionRechazadaException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
@@ -80,13 +82,39 @@ public class AdminImportacionController {
             return VISTA;
         }
         try {
-            redirect.addFlashAttribute("resultado", donacionesClient.importarDonantes(archivo));
-            redirect.addFlashAttribute("nombreArchivo", archivo.getOriginalFilename());
-            return "redirect:/admin/importaciones";
+            // En segundo plano (F06): la página de la importación se actualiza sola hasta que termina
+            ImportacionEstado estado = donacionesClient.iniciarImportacion(archivo);
+            return "redirect:/admin/importaciones/" + estado.id();
         } catch (ImportacionRechazadaException e) {
             model.addAttribute("error", e.getMessage());
         } catch (ServicioNoDisponibleException e) {
             model.addAttribute("error", "No pudimos conectarnos con el servicio de donaciones o tardó demasiado. Probá de nuevo en unos minutos.");
+        }
+        return VISTA;
+    }
+
+    /**
+     * Estado de una importación. Mientras está en proceso, la página se recarga sola cada 3 segundos con un
+     * meta refresh (sin JavaScript); cuando termina muestra el mismo resumen de siempre.
+     */
+    @GetMapping("/{id}")
+    public String estado(@PathVariable java.util.UUID id, Model model) {
+        model.addAttribute("importacionId", id);
+        try {
+            donacionesClient.estadoImportacion(id).ifPresentOrElse(estado -> {
+                model.addAttribute("nombreArchivo", estado.nombreArchivo());
+                if (estado.enProceso()) {
+                    model.addAttribute("enProceso", true);
+                } else if (estado.fallida()) {
+                    model.addAttribute("error", "La importación no se pudo completar: " + estado.mensaje());
+                } else {
+                    model.addAttribute("resultado", estado.resultado());
+                }
+            }, () -> model.addAttribute("error", "No encontramos esa importación. Si el servicio se reinició, volvé a subir el archivo: los donantes ya importados no se duplican."));
+        } catch (ImportacionRechazadaException e) {
+            model.addAttribute("error", e.getMessage());
+        } catch (ServicioNoDisponibleException e) {
+            model.addAttribute("error", "No pudimos consultar la importación. Recargá la página en unos segundos.");
         }
         return VISTA;
     }

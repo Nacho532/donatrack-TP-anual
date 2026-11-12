@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.ssr.clients;
 
+import ar.edu.utn.frba.ddsi.ssr.dto.response.ImportacionEstado;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.DonanteRequest;
 import ar.edu.utn.frba.ddsi.ssr.config.ClientesHttpConfig;
 import ar.edu.utn.frba.ddsi.ssr.config.TokenSesionInterceptor;
@@ -75,6 +76,44 @@ public class DonacionesClient {
      * POST /donantes/importaciones (multipart, campo "file"): importación masiva de donantes.
      * Reenvía el archivo tal como lo subió la persona administradora.
      */
+    /**
+     * POST /donantes/importaciones?segundoPlano=true: donaciones copia el archivo, responde enseguida con el id y lo
+     * procesa aparte (F06). El estado se consulta con {@link #estadoImportacion}.
+     */
+    public ImportacionEstado iniciarImportacion(MultipartFile archivo) {
+        MultiValueMap<String, Object> cuerpo = new LinkedMultiValueMap<>();
+        cuerpo.add("file", archivo.getResource());
+        try {
+            return restClient.post()
+                    .uri(u -> u.path("/donantes/importaciones").queryParam("segundoPlano", true).build())
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .body(cuerpo)
+                    .retrieve()
+                    .body(ImportacionEstado.class);
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new ImportacionRechazadaException("No tenés permiso para importar donantes. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new ImportacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+    }
+
+    /** GET /donantes/importaciones/{id}: cómo va la importación. Vacío si donaciones ya no la tiene (por ejemplo, se reinició). */
+    public Optional<ImportacionEstado> estadoImportacion(java.util.UUID id) {
+        try {
+            return Optional.ofNullable(restClient.get().uri("/donantes/importaciones/{id}", id).retrieve().body(ImportacionEstado.class));
+        } catch (HttpClientErrorException.NotFound e) {
+            return Optional.empty();
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+            throw new ImportacionRechazadaException("No tenés permiso para ver la importación. Volvé a iniciar sesión.");
+        } catch (HttpClientErrorException e) {
+            throw new ImportacionRechazadaException(MensajeDeError.de(e));
+        } catch (RestClientException e) {
+            throw new ServicioNoDisponibleException("donaciones", e);
+        }
+    }
+
     public ImportacionResultado importarDonantes(MultipartFile archivo) {
         // Un MultiValueMap con un Resource se envía como multipart/form-data (FormHttpMessageConverter).
         // MultipartBodyBuilder no sirve acá: depende de las clases reactivas, que el SSR no tiene.

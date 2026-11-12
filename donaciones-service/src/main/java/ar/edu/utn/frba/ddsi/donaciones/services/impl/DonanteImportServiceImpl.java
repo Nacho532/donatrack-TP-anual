@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -58,6 +59,15 @@ public class DonanteImportServiceImpl implements DonanteImportService {
 
     @Override
     public ImportacionDonantesResponse importarDonantes(MultipartFile file) {
+        try {
+            return importarDonantes(file.getInputStream());
+        } catch (IOException e) {
+            throw new BusinessException("No se pudo leer el archivo.");
+        }
+    }
+
+    @Override
+    public ImportacionDonantesResponse importarDonantes(java.io.InputStream contenido) {
         long startTime = System.currentTimeMillis();
         UUID importacionId = UUID.randomUUID(); // mismo id para todas las filas de este archivo
         long creados = 0;
@@ -66,7 +76,7 @@ public class DonanteImportServiceImpl implements DonanteImportService {
         List<FilaOmitida> errores = new ArrayList<>();
         long numeroFila = 1; // el encabezado es la fila 1, como en Excel
 
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(contenido, StandardCharsets.UTF_8))) {
             String line;
             boolean esCabecera = true;
             String separador = ",";

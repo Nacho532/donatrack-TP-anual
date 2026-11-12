@@ -24,15 +24,18 @@ public class DonantesController {
     private final DonanteService donantesService;
     private final DonanteImportService donanteImportService;
     private final VerificacionVinculoService verificacionVinculo;
+    private final ar.edu.utn.frba.ddsi.donaciones.services.ImportacionEnSegundoPlano importacionEnSegundoPlano;
 
     public DonantesController(
             DonanteService donantesService,
             DonanteImportService donanteImportService,
-            VerificacionVinculoService verificacionVinculo
+            VerificacionVinculoService verificacionVinculo,
+            ar.edu.utn.frba.ddsi.donaciones.services.ImportacionEnSegundoPlano importacionEnSegundoPlano
     ) {
         this.donantesService = donantesService;
         this.donanteImportService = donanteImportService;
         this.verificacionVinculo = verificacionVinculo;
+        this.importacionEnSegundoPlano = importacionEnSegundoPlano;
     }
 
     @GetMapping("/{id}")
@@ -112,13 +115,27 @@ public class DonantesController {
         donantesService.deleteById(id);
     }
 
+    /**
+     * Importación por CSV. Con segundoPlano=true responde enseguida 202 con el id y el archivo se procesa aparte (F06):
+     * el estado se consulta en GET /importaciones/{id}. Sin el parámetro, espera y devuelve el resumen (200).
+     */
     @PostMapping("/importaciones")
-    public ResponseEntity<ImportacionDonantesResponse> importarMasiva(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<?> importarMasiva(@RequestParam("file") MultipartFile file,
+                                            @RequestParam(name = "segundoPlano", defaultValue = "false") boolean segundoPlano) {
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().build();
         }
+        if (segundoPlano) {
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(importacionEnSegundoPlano.iniciar(file));
+        }
         ImportacionDonantesResponse reporte = this.donanteImportService.importarDonantes(file);
         return ResponseEntity.ok(reporte);
+    }
+
+    /** Cómo va una importación en segundo plano (ADMIN). 404 si no existe o es muy vieja. */
+    @GetMapping("/importaciones/{id}")
+    public ResponseEntity<ar.edu.utn.frba.ddsi.donaciones.dto.ImportacionEstadoResponse> estadoImportacion(@PathVariable UUID id) {
+        return ResponseEntity.of(importacionEnSegundoPlano.estado(id));
     }
     @GetMapping("/buscar")
     public List<DonanteResponse> buscar(@RequestParam("q") String termino) {

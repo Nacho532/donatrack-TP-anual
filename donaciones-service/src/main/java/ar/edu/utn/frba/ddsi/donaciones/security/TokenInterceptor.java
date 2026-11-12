@@ -46,6 +46,7 @@ public class TokenInterceptor implements HandlerInterceptor {
      */
     private static final List<Regla> REGLAS = List.of(
             new Regla("POST", "/donaciones-service/donantes/importaciones", SOLO_ADMIN),
+            new Regla("GET", "/donaciones-service/donantes/importaciones/*", SOLO_ADMIN), // estado de una importación (F06)
             // Alta de donantes en el depósito y búsqueda (muestran datos personales)
             new Regla("POST", "/donaciones-service/donantes/deposito", SOLO_ADMIN),
             new Regla("GET", "/donaciones-service/donantes/buscar", SOLO_ADMIN),
