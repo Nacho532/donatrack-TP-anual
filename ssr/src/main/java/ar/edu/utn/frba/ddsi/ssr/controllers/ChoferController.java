@@ -74,7 +74,9 @@ public class ChoferController {
         model.addAttribute("enCurso", enCurso);
         model.addAttribute("proximas", proximas);
         model.addAttribute("terminadas", terminadas);
-        model.putIfAbsent("entidades", Map.of());
+        if (!model.containsAttribute("entidades")) {
+            model.addAttribute("entidades", Map.of());
+        }
         return "chofer/inicio";
     }
 
