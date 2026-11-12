@@ -12,7 +12,7 @@
     <aside th:replace="~{layout/menu-donante :: menu('perfil')}"></aside>
 
     <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
-        <div class="max-w-4xl">
+        <div>
             <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Mi perfil</h1>
 
             <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status" th:if="${exito}">
@@ -44,7 +44,7 @@
                 <p class="text-sm text-muted sm:col-span-3">Estos datos identifican tu cuenta y no se cambian desde acá. Si hay un error, comunicate con UTN Solidaria.</p>
             </dl>
 
-            <form class="mt-6 grid gap-6" th:object="${form}" th:action="@{/donante/perfil}" method="post" novalidate>
+            <form class="mt-6 grid items-start gap-6 xl:grid-cols-2" th:object="${form}" th:action="@{/donante/perfil}" method="post" novalidate>
                 <!-- Persona humana -->
                 <fieldset class="rounded-ui border border-line bg-surface p-5 sm:p-8" th:if="${perfil.esPersona()}">
                     <legend class="float-left w-full text-xl font-bold tracking-tight">Tus datos</legend>
@@ -105,7 +105,7 @@
                     </div>
                 </fieldset>
 
-                <div class="flex justify-end">
+                <div class="flex justify-end xl:col-span-2">
                     <button class="flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-8 text-base font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px" type="submit">Guardar cambios</button>
                 </div>
             </form>

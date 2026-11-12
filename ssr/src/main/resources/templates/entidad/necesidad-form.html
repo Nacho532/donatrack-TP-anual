@@ -9,7 +9,7 @@
     <aside th:replace="~{layout/menu-entidad :: menu('necesidades')}"></aside>
 
     <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
-        <div class="max-w-3xl">
+        <div>
             <a class="inline-flex min-h-12 items-center gap-1 rounded-ui font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/entidad/necesidades}" href="#">
                 <svg th:replace="~{layout/iconos :: arrow_back('size-4')}"></svg>Volver a necesidades</a>
             <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl" th:text="${necesidadId} ? 'Editar necesidad' : 'Cargar necesidad'">Cargar necesidad</h1>
@@ -22,7 +22,7 @@
                 </div>
             </div>
 
-            <form class="mt-6 grid gap-6" th:object="${form}" method="post" autocomplete="off" novalidate
+            <form class="mt-6 grid items-start gap-6 xl:grid-cols-2" th:object="${form}" method="post" autocomplete="off" novalidate
                   th:action="${necesidadId} ? @{/entidad/necesidades/{id}(id=${necesidadId})} : @{/entidad/necesidades}">
                 <fieldset class="rounded-ui border border-line bg-surface p-5 sm:p-8">
                     <legend class="float-left w-full text-xl font-bold tracking-tight">Qué necesitan</legend>
@@ -72,7 +72,7 @@
                     </div>
                 </fieldset>
 
-                <div class="flex flex-col-reverse items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex flex-col-reverse items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between xl:col-span-2">
                     <a class="inline-flex min-h-12 items-center gap-1 rounded-ui font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/entidad/necesidades}" href="#">Cancelar</a>
                     <button class="flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-8 text-base font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px" type="submit"
                             th:text="${necesidadId} ? 'Guardar cambios' : 'Cargar necesidad'">Cargar necesidad</button>

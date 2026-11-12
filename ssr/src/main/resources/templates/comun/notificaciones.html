@@ -24,7 +24,7 @@
             <p>Todavía no te mandamos notificaciones.</p>
         </div>
 
-        <ol class="mt-6 grid max-w-4xl gap-3" role="list" th:unless="${notificaciones.isEmpty()}">
+        <ol class="mt-6 grid gap-3" role="list" th:unless="${notificaciones.isEmpty()}">
             <li class="rounded-ui border border-line bg-surface p-5" th:each="n : ${notificaciones}">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <p class="flex items-center gap-2 font-bold">
