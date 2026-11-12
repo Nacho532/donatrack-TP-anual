@@ -87,6 +87,9 @@ public class TokenInterceptor implements HandlerInterceptor {
             new Regla("PUT", "/donaciones-service/entidades-beneficiarias/*", SOLO_ADMIN),
             new Regla("DELETE", "/donaciones-service/entidades-beneficiarias/*", SOLO_ADMIN),
             // Categorías y subcategorías: solo la persona administradora las crea, edita o elimina
+            // Web service GraphQL (E6): consultas con filtros y selección de campos, solo la persona administradora
+            new Regla("POST", "/donaciones-service/graphql", SOLO_ADMIN),
+            new Regla("GET", "/donaciones-service/graphql", SOLO_ADMIN),
             new Regla("GET", "/donaciones-service/administradores/**", SOLO_ADMIN),
             new Regla("POST", "/donaciones-service/administradores/**", SOLO_ADMIN),
             new Regla("DELETE", "/donaciones-service/administradores/**", SOLO_ADMIN),

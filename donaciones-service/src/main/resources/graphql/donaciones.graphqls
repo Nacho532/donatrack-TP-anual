@@ -1,0 +1,66 @@
+# Web service GraphQL de donaciones (Entrega 6, req. 5). Solo lectura y solo ADMIN (TokenInterceptor).
+# POST /donaciones-service/graphql  con  {"query": "..."}  y  Authorization: Bearer <token>.
+# Quien consulta elige los campos (selección de campos) y combina los filtros que necesite (filtros dinámicos).
+
+type Query {
+    "Donaciones que cumplen todos los filtros indicados (los que no se indican no filtran). De la más nueva a la más vieja."
+    donaciones(filtro: FiltroDonaciones, pagina: Int = 0, tamanio: Int = 50): [Donacion!]!
+    "Una donación por su número, o null si no existe."
+    donacion(id: ID!): Donacion
+}
+
+input FiltroDonaciones {
+    estados: [EstadoDonacion!]
+    donanteId: ID
+    entidadId: ID
+    categoriaId: ID
+    subcategoriaIds: [ID!]
+    "Fecha de registro desde (inclusive), formato AAAA-MM-DD."
+    registradaDesde: String
+    "Fecha de registro hasta (inclusive), formato AAAA-MM-DD."
+    registradaHasta: String
+}
+
+enum EstadoDonacion {
+    REGISTRADA
+    EN_DEPOSITO
+    ASIGNADA
+    LISTA_PARA_ENTREGAR
+    EN_TRASLADO
+    ENTREGADA
+    ENTREGA_FALLIDA
+    VENCIDA
+    CANCELADA
+}
+
+type Donacion {
+    id: ID!
+    cantidadTotal: Float!
+    unidad: String
+    subcategoriaNombre: String
+    "AAAA-MM-DD"
+    fechaVencimiento: String
+    esNuevo: Boolean
+    estado: EstadoDonacion!
+    "AAAA-MM-DDThh:mm:ss"
+    fechaRegistro: String
+    donanteId: ID
+    entidadBeneficiariaId: ID
+    entidadRazonSocial: String
+    bienesAsociados: [Bien!]!
+    historial: [CambioDeEstado!]!
+}
+
+type Bien {
+    descripcion: String
+    cantidad: Float
+    unidad: String
+}
+
+type CambioDeEstado {
+    fecha: String
+    estadoAnterior: EstadoDonacion
+    estadoNuevo: EstadoDonacion
+    motivo: String
+    usuarioResponsable: String
+}

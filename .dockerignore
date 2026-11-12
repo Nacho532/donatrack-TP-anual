@@ -1,27 +1,22 @@
-# Build
+# Contexto de las imágenes (se construyen desde la raíz del repositorio)
 target/
 **/target/
-
-# Git
+**/node_modules/
+data/
+**/data/
+docs/
+deploy/
 .git
 .gitignore
-
-# IDE
 .idea/
 .vscode/
 *.iml
 *.iws
 *.ipr
-
-# Logs
 *.log
 **/logs/
-
-# OS
 .DS_Store
 Thumbs.db
-
-# Env / configs locales
 .env
 .env.*
 application-local.yml

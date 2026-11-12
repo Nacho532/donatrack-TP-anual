@@ -6,7 +6,9 @@ import ar.edu.utn.frba.ddsi.ssr.dto.response.LoginRespuesta;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.CredencialesInvalidasException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
 import ar.edu.utn.frba.ddsi.ssr.session.SesionUsuario;
+import ar.edu.utn.frba.ddsi.ssr.services.LimitadorDeIngresos;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -23,9 +25,11 @@ public class AccesoController {
     private static final String VISTA_INGRESAR = "acceso/ingresar";
 
     private final AuthClient authClient;
+    private final LimitadorDeIngresos limitador;
 
-    public AccesoController(AuthClient authClient) {
+    public AccesoController(AuthClient authClient, LimitadorDeIngresos limitador) {
         this.authClient = authClient;
+        this.limitador = limitador;
     }
 
     @GetMapping("/ingresar")
@@ -36,8 +40,18 @@ public class AccesoController {
 
     @PostMapping("/ingresar")
     public String ingresar(@Valid @ModelAttribute("loginForm") LoginForm form, BindingResult validacion,
-                           HttpServletRequest request, Model model) {
+                           HttpServletRequest request, HttpServletResponse response, Model model) {
         if (validacion.hasErrors()) {
+            return VISTA_INGRESAR;
+        }
+
+        // Rate limiting (E6): demasiados intentos fallidos desde la misma IP → 429 hasta que pase la ventana
+        String ip = request.getRemoteAddr();
+        long espera = limitador.minutosDeEspera(ip);
+        if (espera > 0) {
+            response.setStatus(429);
+            model.addAttribute("error", "Hubo demasiados intentos fallidos. Esperá " + espera
+                    + (espera == 1 ? " minuto" : " minutos") + " y probá de nuevo.");
             return VISTA_INGRESAR;
         }
 
@@ -45,6 +59,7 @@ public class AccesoController {
         try {
             respuesta = authClient.login(form);
         } catch (CredencialesInvalidasException e) {
+            limitador.registrarFallido(ip);
             model.addAttribute("error", e.getMessage());
             return VISTA_INGRESAR;
         } catch (ServicioNoDisponibleException e) {
@@ -52,6 +67,7 @@ public class AccesoController {
             return VISTA_INGRESAR;
         }
 
+        limitador.registrarExitoso(ip);
         // Cada rol va a su panel (ver SesionUsuario.panel)
         return "redirect:" + SesionUsuario.iniciar(request, respuesta, form.getEmail().trim().toLowerCase(java.util.Locale.ROOT)).panel();
     }
