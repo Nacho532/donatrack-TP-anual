@@ -4,7 +4,7 @@ import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.EstadoEntrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
 
 /**
- * Resumen de una ruta para el listado: camión, fecha, estado y cuántas entregas tiene y cómo terminaron.
+ * Resumen de una ruta para el listado: camión, fecha, estado, chofer y cuántas entregas tiene y cómo terminaron.
  */
 public record RutaResumenDTO(
         String id,
@@ -13,7 +13,9 @@ public record RutaResumenDTO(
         String estado,
         int cantidadEntregas,
         long entregadas,
-        long noRecibidas
+        long noRecibidas,
+        String choferId,
+        String choferNombre
 ) {
     public RutaResumenDTO(Ruta ruta) {
         this(
@@ -23,7 +25,9 @@ public record RutaResumenDTO(
                 ruta.getEstado().name(),
                 ruta.getEntregas() == null ? 0 : ruta.getEntregas().size(),
                 contar(ruta, EstadoEntrega.ENTREGADA),
-                contar(ruta, EstadoEntrega.NO_RECIBIDA)
+                contar(ruta, EstadoEntrega.NO_RECIBIDA),
+                ruta.getChoferId(),
+                ruta.getChoferNombre()
         );
     }
 

@@ -6,7 +6,7 @@
     <a class="absolute -top-24 left-4 z-30 rounded-ui bg-ink px-4 py-3 text-canvas focus:top-3" href="#contenido">Saltar al contenido</a>
 
     <div class="relative mx-auto flex min-h-16 items-center justify-between gap-4 px-4 sm:px-6"
-         th:classappend="${actual == 'admin' or actual == 'entidad' or actual == 'donante'} ? 'lg:px-6' : 'max-w-7xl lg:px-10'">
+         th:classappend="${actual == 'admin' or actual == 'entidad' or actual == 'donante' or actual == 'chofer'} ? 'lg:px-6' : 'max-w-7xl lg:px-10'">
         <a class="flex min-h-12 items-center gap-3 text-xl font-bold tracking-tight text-ink" th:href="@{/}" href="#">
             <span class="grid size-9 place-items-center rounded-ui bg-brand text-accent">
                 <svg th:replace="~{layout/iconos :: volunteer_activism('size-5')}"></svg>

@@ -25,6 +25,7 @@ public record SesionUsuario(String token, UUID id, String rol, String email) imp
             case "ADMIN" -> "/admin";
             case "ENTIDAD" -> "/entidad";
             case "DONANTE" -> "/donante";
+            case "CHOFER" -> "/chofer";
             default -> "/";
         };
     }

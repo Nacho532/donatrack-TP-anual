@@ -259,6 +259,42 @@ public class LogisticaClient {
                 .retrieve().toBodilessEntity());
     }
 
+    /** Asigna (o quita, con choferId null) el chofer de una ruta planificada (PUT /rutas/{id}/chofer, ADMIN). */
+    public void asignarChofer(String rutaId, String choferId, String choferNombre) {
+        Map<String, String> cuerpo = new java.util.HashMap<>();
+        cuerpo.put("choferId", choferId);
+        cuerpo.put("choferNombre", choferNombre);
+        llamar(() -> restClient.put().uri("/rutas/{id}/chofer", rutaId).contentType(MediaType.APPLICATION_JSON)
+                .body(cuerpo).retrieve().toBodilessEntity());
+    }
+
+    // ------------------------------------------------------------------ chofer (P36)
+
+    /** Las rutas del chofer de la sesión (GET /rutas/mias): la iniciada primero, después las planificadas. */
+    public List<RutaResumen> misRutas() {
+        List<RutaResumen> rutas = llamar(() -> restClient.get().uri("/rutas/mias").retrieve()
+                .body(new ParameterizedTypeReference<List<RutaResumen>>() {}));
+        return rutas == null ? List.of() : rutas;
+    }
+
+    /** Su ruta en curso con la última ubicación del camión (GET /rutas/mias/activas), para el mapa. */
+    public List<CamionEnRuta> misRutasActivas() {
+        List<CamionEnRuta> flota = llamar(() -> restClient.get().uri("/rutas/mias/activas").retrieve()
+                .body(new ParameterizedTypeReference<List<CamionEnRuta>>() {}));
+        return flota == null ? List.of() : flota;
+    }
+
+    /** El chofer indica el inicio del recorrido: las entregas pasan a En traslado (PATCH /rutas/{id}). */
+    public void iniciarRuta(String rutaId) {
+        llamar(() -> restClient.patch().uri("/rutas/{id}", rutaId).contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("estado", "INICIADA")).retrieve().toBodilessEntity());
+    }
+
+    /** Fin del recorrido (PATCH /rutas/{id}/finalizar): el camión vuelve a estar disponible. */
+    public void finalizarRuta(String rutaId) {
+        llamar(() -> restClient.patch().uri("/rutas/{id}/finalizar", rutaId).retrieve().toBodilessEntity());
+    }
+
     /** Traduce las respuestas HTTP a excepciones que entiende el controller; los mensajes de logística se muestran tal cual. */
     private <T> T llamar(Supplier<T> llamada) {
         try {

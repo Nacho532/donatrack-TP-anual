@@ -42,6 +42,12 @@ public class Ruta {
     @Reference
     private List<Entrega> entregas;
 
+    /** Cuenta CHOFER de authentication-service (sub del token) y su nombre, copiado para mostrarlo (F11). */
+    @Setter(AccessLevel.NONE)
+    private String choferId;
+    @Setter(AccessLevel.NONE)
+    private String choferNombre;
+
     public Ruta() {
     }
 
@@ -64,6 +70,20 @@ public class Ruta {
         this.estado = EstadoRuta.INICIADA;
         this.camion.iniciarViaje();
         entregas.forEach(e -> e.marcarEnTraslado(chofer));
+    }
+
+    /** El chofer se asigna (o se cambia, o se quita con null) mientras la ruta no empezó. */
+    public void asignarChofer(String choferId, String choferNombre) {
+        if (this.estado != EstadoRuta.PLANIFICADA) {
+            throw new IllegalStateException("El chofer solo se puede cambiar antes de que la ruta empiece.");
+        }
+        boolean sinChofer = choferId == null || choferId.isBlank();
+        this.choferId = sinChofer ? null : choferId;
+        this.choferNombre = sinChofer ? null : choferNombre;
+    }
+
+    public boolean esDelChofer(String usuarioId) {
+        return choferId != null && choferId.equals(usuarioId);
     }
 
     public void finalizar() {

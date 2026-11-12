@@ -137,4 +137,29 @@ public class RutaServiceImpl implements RutaService {
         }
         return resultado;
     }
+
+    @Override
+    public Ruta asignarChofer(ObjectId id, String choferId, String choferNombre) {
+        Ruta ruta = obtenerPorId(id);
+        ruta.asignarChofer(choferId, choferNombre);
+        return rutaRepository.save(ruta);
+    }
+
+    @Override
+    public List<Ruta> obtenerDelChofer(String choferId) {
+        java.time.LocalDate hoy = java.time.LocalDate.now(java.time.ZoneId.of("America/Argentina/Buenos_Aires"));
+        return rutaRepository.findByChoferId(choferId).stream()
+                .filter(r -> r.getEstado() != EstadoRuta.FINALIZADA || hoy.equals(r.getFecha()))
+                .sorted(java.util.Comparator.comparing((Ruta r) -> r.getEstado() != EstadoRuta.INICIADA)
+                        .thenComparing(Ruta::getFecha, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .toList();
+    }
+
+    @Override
+    public List<CamionEnRutaDTO> obtenerActivasDelChofer(String choferId) {
+        return rutaRepository.findByChoferId(choferId).stream()
+                .filter(r -> r.getEstado() == EstadoRuta.INICIADA)
+                .map(CamionEnRutaDTO::resumenDeRuta)
+                .toList();
+    }
 }

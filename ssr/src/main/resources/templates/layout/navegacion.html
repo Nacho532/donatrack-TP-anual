@@ -34,6 +34,10 @@
     <li th:if="${usuario != null and usuario.rol() == 'ENTIDAD'}"><a class="flex min-h-12 items-center rounded-ui px-4 font-medium text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent"
            th:href="@{/entidad}" href="#" th:attr="aria-current=${actual == 'entidad'} ? 'page' : null">Mi entidad</a></li>
 
+    <!-- Chofer: su ruta del día -->
+    <li th:if="${usuario != null and usuario.rol() == 'CHOFER'}"><a class="flex min-h-12 items-center rounded-ui px-4 font-medium text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent"
+           th:href="@{/chofer}" href="#" th:attr="aria-current=${actual == 'chofer'} ? 'page' : null">Mi ruta</a></li>
+
     <!-- Con sesión: cerrar sesión es un POST (un enlace o una imagen de otro sitio no puede dispararlo) -->
     <li th:if="${usuario != null}">
         <form th:action="@{/salir}" method="post">

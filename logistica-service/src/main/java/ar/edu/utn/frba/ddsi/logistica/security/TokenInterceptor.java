@@ -54,7 +54,14 @@ public class TokenInterceptor implements HandlerInterceptor {
             new Regla("PATCH", "/logistica-service/camiones/*/estado", SOLO_ADMIN),
             // Rutas y revisión de entregas no recibidas (P30). El detalle de una ruta también lo usa el chofer.
             new Regla("GET", "/logistica-service/rutas", SOLO_ADMIN),
+            // Las del chofer de la sesión (P36): antes de /rutas/*, que también coincidiría con /rutas/mias
+            new Regla("GET", "/logistica-service/rutas/mias", Set.of("CHOFER")),
+            new Regla("GET", "/logistica-service/rutas/mias/activas", Set.of("CHOFER")),
             new Regla("GET", "/logistica-service/rutas/*", Set.of("ADMIN", "CHOFER")),
+            // Iniciar y finalizar: el chofer (solo las suyas, AccesoChofer) o la persona administradora
+            new Regla("PATCH", "/logistica-service/rutas/*", Set.of("ADMIN", "CHOFER")),
+            new Regla("PATCH", "/logistica-service/rutas/*/finalizar", Set.of("ADMIN", "CHOFER")),
+            new Regla("PUT", "/logistica-service/rutas/*/chofer", SOLO_ADMIN),
             new Regla("POST", "/logistica-service/plan-route/planificar", SOLO_ADMIN),
             new Regla("GET", "/logistica-service/donaciones", SOLO_ADMIN),
             new Regla("POST", "/logistica-service/donaciones/*/replanificar", SOLO_ADMIN),

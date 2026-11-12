@@ -1,5 +1,9 @@
 package ar.edu.utn.frba.ddsi.ssr.controllers;
 
+import ar.edu.utn.frba.ddsi.ssr.dto.response.RutaDetalle;
+import ar.edu.utn.frba.ddsi.ssr.dto.response.CuentaInterna;
+import ar.edu.utn.frba.ddsi.ssr.dto.enums.RolInterno;
+import ar.edu.utn.frba.ddsi.ssr.clients.AuthClient;
 import ar.edu.utn.frba.ddsi.ssr.clients.EntidadesClient;
 import ar.edu.utn.frba.ddsi.ssr.clients.LogisticaClient;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.EstadoRuta;
@@ -45,14 +49,17 @@ public class AdminRutaController {
 
     private final LogisticaClient logisticaClient;
     private final EntidadesClient entidadesClient;
+    private final AuthClient authClient;
 
-    public AdminRutaController(LogisticaClient logisticaClient, EntidadesClient entidadesClient) {
+    public AdminRutaController(LogisticaClient logisticaClient, EntidadesClient entidadesClient, AuthClient authClient) {
         this.logisticaClient = logisticaClient;
         this.entidadesClient = entidadesClient;
+        this.authClient = authClient;
     }
 
     @GetMapping
-    public String listado(@RequestParam(name = "estado", required = false) String estado, Model model) {
+    public String listado(@RequestParam(name = "estado", required = false) String estado,
+                          @RequestParam(name = "chofer", required = false) String chofer, Model model) {
         EstadoRuta filtro = Arrays.stream(EstadoRuta.values()).filter(e -> e.name().equals(estado)).findFirst().orElse(null);
         model.addAttribute("filtro", filtro);
         model.addAttribute("estados", EstadoRuta.values());
@@ -62,6 +69,7 @@ public class AdminRutaController {
         try {
             model.addAttribute("enRevision", logisticaClient.listarEnRevision());
             List<RutaResumen> rutas = logisticaClient.listarRutas().stream()
+                    .filter(r -> chofer == null || chofer.equals(r.choferId()))
                     .sorted(Comparator.comparing(RutaResumen::fecha, Comparator.nullsLast(Comparator.reverseOrder())))
                     .toList();
             Map<EstadoRuta, Long> cantidades = new EnumMap<>(EstadoRuta.class);
@@ -72,6 +80,8 @@ public class AdminRutaController {
             model.addAttribute("cantidades", cantidades);
             model.addAttribute("rutas", filtro == null ? rutas : rutas.stream().filter(r -> r.estado() == filtro).toList());
             model.addAttribute("entidades", nombresDeEntidades());
+            model.addAttribute("choferFiltro", chofer == null ? null : rutas.stream().map(RutaResumen::choferNombre)
+                    .filter(java.util.Objects::nonNull).findFirst().orElse("este chofer"));
         } catch (OperacionRechazadaException e) {
             model.addAttribute("error", e.getMessage());
         } catch (ServicioNoDisponibleException e) {
@@ -83,8 +93,16 @@ public class AdminRutaController {
     @GetMapping("/{id}")
     public String detalle(@PathVariable String id, Model model, RedirectAttributes redirect) {
         try {
-            model.addAttribute("ruta", logisticaClient.obtenerRuta(id));
+            RutaDetalle ruta = logisticaClient.obtenerRuta(id);
+            model.addAttribute("ruta", ruta);
             model.addAttribute("entidades", nombresDeEntidades());
+            if (ruta.estado() == EstadoRuta.PLANIFICADA) {
+                try {
+                    model.addAttribute("choferes", authClient.cuentasInternas(RolInterno.CHOFER));
+                } catch (OperacionRechazadaException | ServicioNoDisponibleException e) {
+                    model.addAttribute("errorChoferes", "No pudimos traer la lista de choferes. Probá de nuevo en unos minutos.");
+                }
+            }
             return "admin/ruta";
         } catch (OperacionRechazadaException e) {
             redirect.addFlashAttribute("error", e.getMessage());
@@ -92,6 +110,29 @@ public class AdminRutaController {
             redirect.addFlashAttribute("error", SIN_SERVICIO);
         }
         return LISTADO;
+    }
+
+    /** Asigna, cambia o quita el chofer de una ruta planificada (F11). El nombre se toma de la cuenta en auth. */
+    @PostMapping("/{id}/chofer")
+    public String asignarChofer(@PathVariable String id, @RequestParam(name = "choferId", required = false) String choferId,
+                                RedirectAttributes redirect) {
+        try {
+            String nombre = null;
+            if (choferId != null && !choferId.isBlank()) {
+                nombre = authClient.cuentasInternas(RolInterno.CHOFER).stream()
+                        .filter(c -> c.id().toString().equals(choferId))
+                        .map(CuentaInterna::nombreVisible)
+                        .findFirst()
+                        .orElseThrow(() -> new OperacionRechazadaException("El chofer elegido ya no existe."));
+            }
+            logisticaClient.asignarChofer(id, nombre == null ? null : choferId, nombre);
+            redirect.addFlashAttribute("exito", nombre == null ? "La ruta quedó sin chofer." : "Ruta asignada a " + nombre + ".");
+        } catch (OperacionRechazadaException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        } catch (ServicioNoDisponibleException e) {
+            redirect.addFlashAttribute("error", "No pudimos asignar el chofer: un servicio no respondió.");
+        }
+        return "redirect:/admin/rutas/" + id;
     }
 
     /** Pide la planificación a demanda; el resultado llega después, cuando el planificador externo responde. */

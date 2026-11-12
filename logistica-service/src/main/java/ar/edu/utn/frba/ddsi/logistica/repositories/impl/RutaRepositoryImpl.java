@@ -72,4 +72,11 @@ public class RutaRepositoryImpl implements RutaRepository {
                 .filter(Filters.eq("camion", camion), Filters.eq("estado", estado))
                 .first() != null;
     }
+
+    @Override
+    public List<Ruta> findByChoferId(String choferId) {
+        return datastore.find(Ruta.class)
+                .filter(Filters.eq("choferId", choferId))
+                .iterator().toList();
+    }
 }

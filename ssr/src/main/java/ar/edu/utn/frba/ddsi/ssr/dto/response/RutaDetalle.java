@@ -16,7 +16,9 @@ public record RutaDetalle(
         Camion camion,
         LocalDate fecha,
         EstadoRuta estado,
-        List<Entrega> entregas
+        List<Entrega> entregas,
+        String choferId,
+        String choferNombre
 ) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)

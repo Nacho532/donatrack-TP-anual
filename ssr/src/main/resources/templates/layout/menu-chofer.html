@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!--
+  Menú lateral del chofer. Uso: <aside th:replace="~{layout/menu-chofer :: menu('ruta')}"></aside>
+  actual: ruta o contrasena. Mismo diseño que los otros menús, sin JavaScript.
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside class="border-b border-line bg-surface lg:w-64 lg:shrink-0 lg:border-r lg:border-b-0" th:fragment="menu(actual)">
+    <nav class="lg:sticky lg:top-16 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:px-3 lg:py-6" aria-label="Chofer">
+        <p class="hidden px-4 pb-3 text-xs font-semibold tracking-wide text-muted uppercase lg:block">Chofer</p>
+        <ul class="flex gap-1 overflow-x-auto px-4 py-2 lg:flex-col lg:overflow-visible lg:p-0" role="list">
+            <li><a class="flex min-h-12 shrink-0 items-center gap-3 rounded-ui px-4 font-medium whitespace-nowrap text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent" th:href="@{/chofer}" href="#"
+                   th:attr="aria-current=${actual == 'ruta'} ? 'page' : null">
+                <svg th:replace="~{layout/iconos :: route('size-5')}"></svg>Mi ruta</a></li>
+            <li><a class="flex min-h-12 shrink-0 items-center gap-3 rounded-ui px-4 font-medium whitespace-nowrap text-ink hover:bg-ink/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-on-accent" th:href="@{/chofer/contrasena}" href="#"
+                   th:attr="aria-current=${actual == 'contrasena'} ? 'page' : null">
+                <svg th:replace="~{layout/iconos :: lock('size-5')}"></svg>Contraseña</a></li>
+        </ul>
+    </nav>
+</aside>
+</body>
+</html>

@@ -18,4 +18,11 @@ public interface RutaService {
     List<CamionEnRutaDTO> obtenerActivasDelDonante(Long donanteId);
     List<CamionEnRutaDTO> obtenerActivasDeEntidad(Long entidadId);
     List<CamionEnRutaDTO> obtenerTodasActivas();
+
+    Ruta asignarChofer(ObjectId id, String choferId, String choferNombre);
+
+    /** Rutas del chofer planificadas o iniciadas, y las finalizadas hoy; primero la iniciada, después por fecha. */
+    List<Ruta> obtenerDelChofer(String choferId);
+
+    List<CamionEnRutaDTO> obtenerActivasDelChofer(String choferId);
 }

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!--
+  Mi ruta del día (P36). Modelo: enCurso y proximas (RutaDetalle), terminadas (RutaResumen, las de hoy), flota
+  (CamionEnRuta de la ruta en curso, para el mapa), entidades (id -> razón social); avisos exito / error.
+  Pensada para el celular: una columna, botones de 56 px y acciones con formularios (sin JavaScript).
+  El mapa es una mejora progresiva (static/js/seguimiento.js), igual que en el dashboard.
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Mi ruta', ~{::extras})}">
+    <th:block th:fragment="extras">
+        <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}" href="../../static/vendor/leaflet/leaflet.css">
+        <script th:src="@{/vendor/leaflet/leaflet.js}" src="../../static/vendor/leaflet/leaflet.js" defer></script>
+        <script th:src="@{/js/seguimiento.js}" src="../../static/js/seguimiento.js" defer></script>
+    </th:block>
+</head>
+<body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
+<header th:replace="~{layout/header :: encabezado('chofer')}"></header>
+
+<div class="flex flex-1 flex-col lg:flex-row">
+    <aside th:replace="~{layout/menu-chofer :: menu('ruta')}"></aside>
+
+    <main id="contenido" class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Mi ruta</h1>
+        <p class="mt-2 max-w-3xl text-muted">Las rutas que te asignó la administración. Al salir del depósito, tocá <strong>Iniciar ruta</strong>: avisamos a las entidades y a los donantes que las donaciones están en camino.</p>
+
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status" th:if="${exito}">
+            <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
+            <p class="font-semibold" th:text="${exito}">Ruta iniciada.</p>
+        </div>
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
+            <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
+            <div>
+                <p class="font-semibold text-danger">No se pudo completar la acción</p>
+                <p th:text="${error}">El servicio de logística no respondió.</p>
+            </div>
+        </div>
+
+        <div class="mt-6 rounded-ui border border-line bg-surface p-6 text-muted"
+             th:if="${enCurso.isEmpty() and proximas.isEmpty() and terminadas.isEmpty() and error == null}">
+            <p>No tenés rutas asignadas por ahora. Cuando la administración te asigne una, va a aparecer acá.</p>
+        </div>
+
+        <!-- Ruta en curso -->
+        <section class="mt-8" aria-labelledby="titulo-en-curso" th:unless="${enCurso.isEmpty()}">
+            <h2 id="titulo-en-curso" class="text-2xl font-bold">En curso</h2>
+
+            <div id="mapa-flota" class="mt-4 h-[45vh] min-h-64 w-full overflow-hidden rounded-ui border border-line bg-surface" hidden
+                 role="region" aria-label="Mapa con la ubicación de tu camión"
+                 th:attr="data-iconos=@{/vendor/leaflet/images/},data-url=@{/chofer/flota},data-campo='rutaId'"></div>
+            <p class="mt-2 text-sm text-muted" data-estado-flota aria-live="polite"></p>
+            <ul class="mt-2 grid gap-3" role="list" data-flota>
+                <li class="rounded-ui border border-line bg-surface p-4" th:each="c : ${flota}"
+                    th:attr="data-clave=${c.rutaId()},data-patente=${c.patente()},
+                             data-lat=${c.tieneUbicacion()} ? ${c.latitud()} : null,
+                             data-lon=${c.tieneUbicacion()} ? ${c.longitud()} : null">
+                    <div class="h-2 overflow-hidden rounded-full bg-ink/10" role="progressbar" aria-label="Avance de la ruta"
+                         aria-valuemin="0" aria-valuemax="100" th:attr="aria-valuenow=${c.avancePorcentaje()}" data-barra>
+                        <div class="h-full bg-brand" th:style="'width:' + ${c.avancePorcentaje()} + '%'" data-barra-relleno></div>
+                    </div>
+                    <p class="mt-2 text-sm" data-resumen th:text="${c.avancePorcentaje()} + '% · ' + ${c.resumen()}">40% · 2 de 5 entregas resueltas</p>
+                    <p class="mt-1 text-sm text-muted" data-ubicacion
+                       th:text="${c.tieneUbicacion()}
+                                ? ('Última ubicación: ' + ${#temporals.format(c.ultimaActualizacion(), 'dd/MM HH:mm')} + (${c.velocidad() != null} ? ' · ' + ${#numbers.formatDecimal(c.velocidad(), 1, 0)} + ' km/h' : ''))
+                                : 'Sin ubicación reportada todavía'">Última ubicación: 03/11 15:20 · 42 km/h</p>
+                </li>
+            </ul>
+
+            <article class="mt-4 rounded-ui border-2 border-ink bg-surface p-5" th:each="ruta : ${enCurso}">
+                <div th:replace="~{chofer/inicio :: cabecera(${ruta})}"></div>
+                <ol th:replace="~{chofer/inicio :: paradas(${ruta})}"></ol>
+                <details class="group mt-5">
+                    <summary class="list-none [&::-webkit-details-marker]:hidden flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-ink px-5 text-lg font-bold text-ink hover:bg-ink hover:text-surface">
+                        <svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg>Finalizar ruta
+                    </summary>
+                    <form class="mt-3 grid gap-3 rounded-ui border border-line bg-canvas p-4" th:action="@{/chofer/rutas/{id}/finalizar(id=${ruta.id()})}" method="post">
+                        <p>¿Terminaste el recorrido y volviste al depósito? Las entregas que falten las confirman las entidades.</p>
+                        <button class="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-5 text-lg font-bold text-on-brand hover:bg-brand-strong" type="submit">Sí, finalizar</button>
+                    </form>
+                </details>
+            </article>
+        </section>
+
+        <!-- Próximas -->
+        <section class="mt-10" aria-labelledby="titulo-proximas" th:unless="${proximas.isEmpty()}">
+            <h2 id="titulo-proximas" class="text-2xl font-bold">Próximas</h2>
+            <p class="mt-1 text-muted" th:unless="${enCurso.isEmpty()}">Terminá la ruta en curso para iniciar la siguiente.</p>
+            <article class="mt-4 rounded-ui border border-line bg-surface p-5" th:each="ruta : ${proximas}">
+                <div th:replace="~{chofer/inicio :: cabecera(${ruta})}"></div>
+                <ol th:replace="~{chofer/inicio :: paradas(${ruta})}"></ol>
+                <form class="mt-5" th:action="@{/chofer/rutas/{id}/iniciar(id=${ruta.id()})}" method="post" th:if="${enCurso.isEmpty()}">
+                    <button class="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-5 text-lg font-bold text-on-brand hover:bg-brand-strong active:translate-y-px" type="submit">
+                        <svg th:replace="~{layout/iconos :: local_shipping('size-6')}"></svg>Iniciar ruta</button>
+                </form>
+            </article>
+        </section>
+
+        <!-- Terminadas hoy -->
+        <section class="mt-10" aria-labelledby="titulo-terminadas" th:unless="${terminadas.isEmpty()}">
+            <h2 id="titulo-terminadas" class="text-2xl font-bold">Terminadas hoy</h2>
+            <ul class="mt-4 grid gap-2" role="list">
+                <li class="rounded-ui border border-line bg-surface p-4" th:each="r : ${terminadas}">
+                    <p class="font-bold tracking-wide" th:text="${r.patenteCamion()}">AB123CD</p>
+                    <p class="text-sm text-muted" th:text="${r.entregadas()} + ' entregadas · ' + ${r.noRecibidas()} + ' no recibidas · ' + ${r.cantidadEntregas()} + ' en total'">4 entregadas · 1 no recibida</p>
+                </li>
+            </ul>
+        </section>
+    </main>
+</div>
+
+<footer th:replace="~{layout/footer :: pie}"></footer>
+
+<!-- Fragmentos de esta página -->
+<th:block th:if="false">
+    <div th:fragment="cabecera(ruta)" class="flex flex-wrap items-baseline justify-between gap-2">
+        <p class="text-xl font-bold">Camión <span class="tracking-wide" th:text="${ruta.patente()}">AB123CD</span></p>
+        <p class="text-muted" th:text="${ruta.fecha() != null} ? ${#temporals.format(ruta.fecha(), 'EEEE dd/MM')} : ''">martes 04/11</p>
+        <p class="w-full text-sm text-muted" th:text="${ruta.entregas().size()} + (${ruta.entregas().size() == 1} ? ' parada' : ' paradas') + ' · sale del depósito'">5 paradas · sale del depósito</p>
+    </div>
+    <ol th:fragment="paradas(ruta)" class="mt-4 grid gap-3" role="list">
+        <li class="flex gap-3" th:each="e : ${ruta.entregas()}">
+            <span class="grid size-9 shrink-0 place-items-center rounded-full border-2 border-ink font-bold tabular-nums" th:text="${e.orden()}">1</span>
+            <div class="min-w-0 flex-1">
+                <p class="font-semibold" th:text="${entidades.get(e.entidadBeneficiariaId())} ?: ('Entidad ' + ${e.entidadBeneficiariaId()})">Comedor Los Pibes</p>
+                <p class="text-muted" th:text="${e.direccionDestino()}">Av. Rivadavia 7200, Flores</p>
+                <p class="text-sm" th:if="${e.donacion() != null}" th:text="${e.donacion().subcategoria()} + ' · ' + ${e.donacion().cantidadTexto()}">Lácteos · 24</p>
+                <p class="text-sm font-semibold" th:if="${e.estado() != null and e.estado().name() != 'PENDIENTE' and e.estado().name() != 'EN_TRASLADO'}" th:text="${e.estado().etiqueta}">Entregada</p>
+            </div>
+        </li>
+    </ol>
+</th:block>
+</body>
+</html>

@@ -105,6 +105,11 @@
                 </ul>
             </nav>
 
+            <p class="mt-4 flex flex-wrap items-center gap-3" th:if="${choferFiltro != null}">
+                <span>Rutas de <strong th:text="${choferFiltro}">Juan Gómez</strong></span>
+                <a class="inline-flex min-h-12 items-center font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:href="@{/admin/rutas}" href="#">Ver todas</a>
+            </p>
+
             <div class="mt-4 rounded-ui border border-line bg-surface p-6 text-muted" th:if="${rutas.isEmpty()} and ${error == null}">
                 <p th:text="${filtro == null} ? 'Todavía no hay rutas planificadas.' : 'No hay rutas en este estado.'">Todavía no hay rutas.</p>
             </div>
@@ -115,6 +120,7 @@
                     <tr>
                         <th class="px-5 py-3 font-semibold" scope="col">Fecha</th>
                         <th class="px-5 py-3 font-semibold" scope="col">Camión</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">Chofer</th>
                         <th class="px-5 py-3 font-semibold" scope="col">Estado</th>
                         <th class="px-5 py-3 font-semibold" scope="col">Entregas</th>
                         <th class="px-5 py-3 font-semibold" scope="col"><span class="sr-only">Detalle</span></th>
@@ -124,6 +130,11 @@
                     <tr th:each="r : ${rutas}">
                         <td class="px-5 py-4 tabular-nums" th:text="${r.fecha() != null} ? ${#temporals.format(r.fecha(), 'dd/MM/yyyy')} : '—'">04/11/2026</td>
                         <td class="px-5 py-4 font-bold tracking-wide" th:text="${r.patenteCamion()}">AB123CD</td>
+                        <td class="px-5 py-4">
+                            <a class="font-semibold text-link underline underline-offset-4 hover:text-link-strong" th:if="${r.choferId() != null}"
+                               th:href="@{/admin/rutas(chofer=${r.choferId()})}" href="#" th:text="${r.choferNombre()}" title="Ver solo las rutas de este chofer">Juan Gómez</a>
+                            <span class="text-sm text-muted" th:if="${r.choferId() == null}">Sin asignar</span>
+                        </td>
                         <td class="px-5 py-4">
                             <span class="inline-flex rounded-ui px-2 py-1 text-sm font-semibold whitespace-nowrap"
                                   th:classappend="${r.estado()?.name() == 'INICIADA'} ? 'bg-accent text-on-accent' : (${r.estado()?.name() == 'PLANIFICADA'} ? 'bg-link/10 text-link' : 'bg-ink/5 text-ink')"

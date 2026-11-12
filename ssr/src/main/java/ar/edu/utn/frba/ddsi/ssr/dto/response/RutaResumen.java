@@ -14,5 +14,7 @@ public record RutaResumen(
         EstadoRuta estado,
         int cantidadEntregas,
         long entregadas,
-        long noRecibidas
+        long noRecibidas,
+        String choferId,
+        String choferNombre
 ) {}
