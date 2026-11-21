@@ -1,0 +1,86 @@
+{
+  "title": "DonaTrack - Logs",
+  "uid": "donatrack-logs",
+  "editable": true,
+  "schemaVersion": 39,
+  "time": { "from": "now-1h", "to": "now" },
+  "refresh": "30s",
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "label": "Fuente",
+        "type": "datasource",
+        "query": "loki",
+        "hide": 0
+      },
+      {
+        "name": "servicio",
+        "label": "Servicio",
+        "type": "query",
+        "datasource": { "type": "loki", "uid": "${ds}" },
+        "query": { "label": "servicio", "refId": "LokiVariableQueryEditor-VariableQuery", "stream": "", "type": 1 },
+        "definition": "label_values(servicio)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "current": { "text": "All", "value": "$__all" },
+        "sort": 1
+      },
+      {
+        "name": "buscar",
+        "label": "Texto a buscar",
+        "type": "textbox",
+        "query": "",
+        "current": { "text": "", "value": "" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Líneas de log por servicio",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "loki", "uid": "${ds}" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "${ds}" },
+          "expr": "sum by (servicio) (count_over_time({servicio=~\"$servicio\"} |= \"$buscar\" [1m]))",
+          "legendFormat": "{{servicio}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "bars", "fillOpacity": 60, "stacking": { "mode": "normal" } } }, "overrides": [] }
+    },
+    {
+      "type": "timeseries",
+      "title": "Errores por servicio (ERROR / Exception)",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "loki", "uid": "${ds}" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "${ds}" },
+          "expr": "sum by (servicio) (count_over_time({servicio=~\"$servicio\"} |~ \"ERROR|Exception\" [1m]))",
+          "legendFormat": "{{servicio}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "bars", "fillOpacity": 60, "stacking": { "mode": "normal" } }, "color": { "mode": "palette-classic" } }, "overrides": [] }
+    },
+    {
+      "type": "logs",
+      "title": "Logs",
+      "gridPos": { "x": 0, "y": 8, "w": 24, "h": 20 },
+      "datasource": { "type": "loki", "uid": "${ds}" },
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending", "enableLogDetails": true },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "${ds}" },
+          "expr": "{servicio=~\"$servicio\"} |= \"$buscar\""
+        }
+      ]
+    }
+  ]
+}
