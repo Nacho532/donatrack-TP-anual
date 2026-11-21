@@ -6,7 +6,6 @@
         <groupId>ar.edu.utn.frba.ddsi</groupId>
         <artifactId>ddsi-tp-template</artifactId>
         <version>1.0-SNAPSHOT</version>
-        <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <artifactId>auth-service</artifactId>
     <version>0.0.1-SNAPSHOT</version>
