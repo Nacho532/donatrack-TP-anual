@@ -6,8 +6,8 @@
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 WORKDIR /app
 COPY . .
-# -pl: solo este servicio; -am: también sus dependencias (common-lib)
-RUN mvn -q -B clean package -pl notificaciones-service -am -DskipTests
+# -pl: solo este servicio; -am: también sus dependencias (common-lib); maven.test.skip: no compila ni corre los tests
+RUN mvn -q -B clean package -pl notificaciones-service -am -Dmaven.test.skip=true
 
 # ---------- Etapa 2: imagen final, solo el JRE y el JAR ----------
 FROM eclipse-temurin:21-jre
