@@ -19,6 +19,16 @@
         <mongodb.version>4.11.2</mongodb.version>
     </properties>
 
+    <!-- Empaqueta un .jar ejecutable (java -jar) con todas sus dependencias, como los demás servicios -->
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
