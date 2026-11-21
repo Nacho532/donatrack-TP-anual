@@ -62,3 +62,6 @@ application-local.properties
 
 # Secretos del despliegue (E6)
 deploy/.env
+
+# Hoja de accesos y credenciales del servidor (solo para el equipo, nunca al repo)
+**/accesos-y-credenciales*.pdf
