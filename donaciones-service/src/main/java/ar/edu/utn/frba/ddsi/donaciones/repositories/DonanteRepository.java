@@ -4,6 +4,7 @@ import ar.edu.utn.frba.ddsi.common.contacto.TipoMedioDeContacto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoDocumento;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.Enums.TipoPersona;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -21,6 +22,12 @@ public interface DonanteRepository extends JpaRepository<PersonaDonante, Long> {
     @Query("select d from PersonaDonante d where lower(d.medioPredeterminado.contacto) = lower(:email)")
     Optional<PersonaDonante> findByEmail(@Param("email") String email);
 
+    /**
+     * Trae también los medios de contacto: la importación masiva corre en segundo plano y sin transacción, y les
+     * agrega el email y el teléfono a los donantes que ya existían. Sin esto, la lista es lazy y falla con
+     * "Cannot lazily initialize collection ... mediosDeContacto" (todas las filas de donantes existentes se omitían).
+     */
+    @EntityGraph(attributePaths = "mediosDeContacto")
     @Query("""
             select d from PersonaDonante d
             where d.tipoPersona = :tipoPersona
