@@ -42,7 +42,11 @@ public class AsignacionService {
 
         Long subId = donacion.getSubcategoria().getId();
 
-        List<Necesidad> necesidadesFiltradas = necesidadRepo.findBySubcategoriaId(subId);
+        // Solo las que todavía pueden recibir: una extraordinaria cubierta o vencida no vuelve a pedir bienes
+        LocalDateTime ahora = LocalDateTime.now();
+        List<Necesidad> necesidadesFiltradas = necesidadRepo.findBySubcategoriaId(subId).stream()
+                .filter(n -> n.aceptaDonaciones(ahora))
+                .toList();
 
         List<List<Necesidad>> rankingsPorAlgoritmo = algoritmos.stream()
                 .map(algoritmo -> generarRanking(algoritmo, donacion ,necesidadesFiltradas, 10))
@@ -102,6 +106,10 @@ public class AsignacionService {
 
         Necesidad necesidadFinal = necesidadRepo.findById(necesidadId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la necesidad especificada."));
+        if (!necesidadFinal.aceptaDonaciones(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Esa necesidad ya está cubierta o cerrada: elegí otra o volvé a calcular las propuestas.");
+        }
 
         donacionFinal.setVolumenM3(volumenM3);
         donacionFinal.setNecesidadConfirmada(necesidadFinal);

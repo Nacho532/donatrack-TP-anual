@@ -6,6 +6,8 @@ import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.cargarDonacion.CargaDonacion;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.enums.EstadoDonacion;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.personaDonante.PersonaDonante;
 import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorDonaciones;
 import ar.edu.utn.frba.ddsi.donaciones.observers.ObservadorRegistroDonacion;
@@ -18,6 +20,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -132,6 +135,14 @@ public class DonacionServiceImpl implements DonacionService {
         registrarTrasladoSiFalta(d);
         String motivo = "Recepción confirmada. Vehículo: " + patenteCamion + " | Fecha: " + fechaEntrega;
         d.cambiarEstado(EstadoDonacion.ENTREGADA, motivo, "Servicio de Logística");
+
+        // Lo entregado cubre la necesidad a la que se asignó (grado de cobertura). La necesidad está en esta misma
+        // transacción, así que el cambio se guarda al confirmarla.
+        Necesidad necesidad = d.getNecesidadConfirmada();
+        if (necesidad != null && d.getCantidadTotal() > 0) {
+            necesidad.Satisfacer(new Cantidad(BigDecimal.valueOf(d.getCantidadTotal()),
+                    necesidad.getCantidadRequerida().getUnidad()));
+        }
 
         donacionRepository.save(d);
     }

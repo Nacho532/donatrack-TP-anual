@@ -82,13 +82,35 @@ public class Necesidad {
         this.estado = estado;
     }
 
+    /**
+     * Suma lo que recibió la entidad en una entrega confirmada. Si alcanza o supera lo pedido queda SATISFECHA
+     * (una extraordinaria ya no vuelve a pedir; una recurrente espera al período siguiente); si no, queda
+     * PARCIALMENTE_SATISFECHA y sigue abierta por lo que falta.
+     */
     public void Satisfacer(Cantidad cantidad){
-        BigDecimal valorTotalRecibido = this.cantidadRecibida.getValor().add(cantidad.getValor());
-        this.cantidadRecibida = new Cantidad(valorTotalRecibido, this.cantidadRecibida.getUnidad());
-
+        BigDecimal recibidoAntes = this.cantidadRecibida == null || this.cantidadRecibida.getValor() == null
+                ? BigDecimal.ZERO : this.cantidadRecibida.getValor();
+        BigDecimal valorTotalRecibido = recibidoAntes.add(cantidad.getValor());
+        this.cantidadRecibida = new Cantidad(valorTotalRecibido, this.cantidadRequerida.getUnidad());
+        if (this.estado == EstadoNecesidad.CERRADA) {
+            return;
+        }
         if (valorTotalRecibido.compareTo(this.cantidadRequerida.getValor()) >= 0) {
             this.estado = EstadoNecesidad.SATISFECHA;
+        } else if (valorTotalRecibido.signum() > 0) {
+            this.estado = EstadoNecesidad.PARCIALMENTE_SATISFECHA;
         }
+    }
+
+    /**
+     * Si todavía puede recibir donaciones (lo usa el matchmaking): no está cubierta ni cerrada y, si es
+     * extraordinaria con fecha límite, esa fecha no pasó. Una recurrente cubierta vuelve a aceptar al renovarse.
+     */
+    public boolean aceptaDonaciones(LocalDateTime ahora) {
+        if (estado == EstadoNecesidad.SATISFECHA || estado == EstadoNecesidad.CERRADA) {
+            return false;
+        }
+        return tipo == TipoNecesidad.RECURRENTE || fechaVencimiento == null || !ahora.isAfter(fechaVencimiento);
     }
 
     /**

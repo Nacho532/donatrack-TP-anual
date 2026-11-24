@@ -53,6 +53,7 @@
                                 <div class="h-full bg-brand" th:style="'width:' + ${n.porcentaje()} + '%'"></div>
                             </div>
                             <p class="mt-1 text-sm text-muted tabular-nums" th:text="'Recibido: ' + ${n.avanceTexto()}">Recibido: 40 de 200 litros</p>
+                            <p class="mt-1 text-sm font-semibold tabular-nums" th:if="${n.estado() != 'CERRADA'}" th:text="${n.restanteTexto()}">Faltan 160 litros</p>
                         </div>
                         <p class="mt-1 text-sm text-muted" th:if="${n.seRenueva()}"
                            th:text="'Período en curso hasta el ' + ${#temporals.format(n.fechaVencimiento(), 'dd/MM/yyyy HH:mm')} + '. Después vuelve a pedir ' + ${#numbers.formatDecimal(n.cantidadRequerida(), 1, 'POINT', 0, 'COMMA')} + ' ' + ${n.periodicidadElegida().porPeriodo} + '.'">Período en curso hasta el 01/12/2026 10:30. Después vuelve a pedir 100 por semana.</p>

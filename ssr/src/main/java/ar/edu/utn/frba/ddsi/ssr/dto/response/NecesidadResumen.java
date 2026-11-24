@@ -36,6 +36,20 @@ public record NecesidadResumen(
                 + (unidad == null ? "" : " " + unidad.getEtiqueta().toLowerCase(Locale.ROOT));
     }
 
+    /**
+     * Lo que falta para cubrirla ("Faltan 24 unidades") o, si ya se cubrió, qué pasa ahora: una extraordinaria no pide
+     * más; una recurrente espera al período siguiente.
+     */
+    public String restanteTexto() {
+        double falta = Math.max(0, cantidadRequerida - cantidadRecibida);
+        if (falta > 0) {
+            DecimalFormat f = new DecimalFormat("#,##0.##", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("es-AR")));
+            return "Faltan " + f.format(falta) + (unidad == null ? "" : " " + unidad.getEtiqueta().toLowerCase(Locale.ROOT))
+                    + (extraordinaria() ? "" : " en este período");
+        }
+        return extraordinaria() ? "Cubierta: ya no pide más donaciones." : "Cubierta en este período.";
+    }
+
     /** Porcentaje cubierto, de 0 a 100 (para la barra de progreso). */
     public int porcentaje() {
         if (cantidadRequerida <= 0) return 0;
