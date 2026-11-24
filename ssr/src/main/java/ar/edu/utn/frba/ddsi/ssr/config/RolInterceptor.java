@@ -40,7 +40,7 @@ public class RolInterceptor implements HandlerInterceptor {
 
         SesionUsuario usuario = usuarioEnSesion(request);
         if (usuario == null) {
-            response.sendRedirect(request.getContextPath() + "/ingresar");
+            response.sendRedirect(request.getContextPath() + "/ingresar?motivo=sesion");
             return false;
         }
         if (!rolesPermitidos.contains(usuario.rol())) {

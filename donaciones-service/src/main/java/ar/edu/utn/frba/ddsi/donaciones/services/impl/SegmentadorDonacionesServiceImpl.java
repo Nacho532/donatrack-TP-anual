@@ -45,6 +45,12 @@ public class SegmentadorDonacionesServiceImpl implements SegmentadorDonacionesSe
                 throw new BusinessException("El bien '" + dto.descripcion() + "' bajo la categoría '" + cat.getNombre() + "' es perecedero y requiere una fecha de vencimiento.");
             }
 
+            // Un perecedero ya vencido no se recibe (flujo de error 2): no se persiste nada del lote
+            if (dto.fechaVencimiento() != null && dto.fechaVencimiento().isBefore(LocalDate.now())) {
+                throw new BusinessException("El bien '" + dto.descripcion() + "' tiene fecha de vencimiento "
+                        + dto.fechaVencimiento() + ", anterior a hoy: no se puede recibir un bien vencido.");
+            }
+
             // Validación de estado de uso para categorías que lo requieren
             if (cat.isRequiereEstado() && dto.esNuevo() == null) {
                 throw new BusinessException("El bien '" + dto.descripcion() + "' bajo la categoría '" + cat.getNombre() + "' requiere que se defina si es nuevo o usado.");

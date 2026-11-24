@@ -135,6 +135,24 @@ public class PersonaDonante implements Contactable {
         }
     }
 
+    /**
+     * Deja un solo teléfono: el nuevo reemplaza a los anteriores (importación masiva: actualizar los datos del donante).
+     * Si el medio predeterminado era un teléfono, pasa a ser el nuevo.
+     */
+    public void reemplazarTelefono(String telefono) {
+        if (telefono == null || telefono.isBlank()) {
+            return;
+        }
+        MedioDeContacto nuevo = new MedioDeContacto(TipoMedioDeContacto.TELEFONO, telefono);
+        boolean predeterminadoEraTelefono = this.medioPredeterminado != null
+                && this.medioPredeterminado.getMedio() == TipoMedioDeContacto.TELEFONO;
+        this.mediosDeContacto.removeIf(m -> m.getMedio() == TipoMedioDeContacto.TELEFONO);
+        this.mediosDeContacto.add(nuevo);
+        if (predeterminadoEraTelefono) {
+            this.medioPredeterminado = nuevo;
+        }
+    }
+
     public void agregarRepresentante(Representante nuevoRepresentante) {
         this.representantes.add(nuevoRepresentante);
     }

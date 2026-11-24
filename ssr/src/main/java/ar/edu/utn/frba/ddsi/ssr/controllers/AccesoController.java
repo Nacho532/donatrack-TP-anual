@@ -17,6 +17,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 /** Inicio y cierre de sesión (Controlador en MVC). */
 @Controller
@@ -33,8 +34,12 @@ public class AccesoController {
     }
 
     @GetMapping("/ingresar")
-    public String formularioIngresar(Model model) {
+    public String formularioIngresar(@RequestParam(name = "motivo", required = false) String motivo, Model model) {
         model.addAttribute("loginForm", new LoginForm());
+        // Llegó desde una página privada sin sesión (RolInterceptor): se avisa por qué está acá
+        if ("sesion".equals(motivo) && !model.containsAttribute("aviso")) {
+            model.addAttribute("aviso", "Esa página es solo para usuarios registrados. Iniciá sesión para continuar.");
+        }
         return VISTA_INGRESAR;
     }
 

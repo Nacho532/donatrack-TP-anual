@@ -55,7 +55,7 @@ public class RankingService {
     /** Calcula y guarda el ranking de un mes cerrado. Si ya existía, lo reemplaza. */
     @Transactional
     public RankingResponse generar(int anio, int mes) {
-        YearMonth periodo = mesCerrado(anio, mes);
+        YearMonth periodo = mesHastaElActual(anio, mes);
         LocalDateTime desde = periodo.atDay(1).atStartOfDay();
         LocalDateTime hasta = periodo.plusMonths(1).atDay(1).atStartOfDay();
 
@@ -112,6 +112,18 @@ public class RankingService {
 
     private static LocalDateTime ultimaObtenida(List<Insignia> insignias) {
         return insignias.stream().map(Insignia::getObtenidaEn).max(Comparator.naturalOrder()).orElse(LocalDateTime.MAX);
+    }
+
+    /**
+     * A demanda se puede generar un mes cerrado o el mes en curso (parcial: se vuelve a generar al cierre). Un mes
+     * futuro no tiene datos.
+     */
+    private YearMonth mesHastaElActual(int anio, int mes) {
+        YearMonth periodo = validarMes(anio, mes);
+        if (periodo.isAfter(YearMonth.now(reloj))) {
+            throw new DatoInvalidoException("No se puede generar el ranking de un mes futuro: " + mes + "/" + anio + ".");
+        }
+        return periodo;
     }
 
     /** Solo se generan meses que ya terminaron: el mes en curso todavía puede cambiar. */

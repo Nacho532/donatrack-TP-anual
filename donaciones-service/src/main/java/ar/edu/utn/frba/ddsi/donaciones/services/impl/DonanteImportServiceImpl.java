@@ -159,9 +159,7 @@ public class DonanteImportServiceImpl implements DonanteImportService {
                         }
 
                         donante.agregarMedio(new MedioDeContacto(TipoMedioDeContacto.EMAIL, email));
-                        if (!telefono.isEmpty()) {
-                            donante.agregarMedio(new MedioDeContacto(TipoMedioDeContacto.TELEFONO, telefono));
-                        }
+                        donante.reemplazarTelefono(telefono); // el teléfono del archivo reemplaza al anterior
 
                         avisar(donanteRepository.save(donante), email, importacionId);
                         actualizados++;

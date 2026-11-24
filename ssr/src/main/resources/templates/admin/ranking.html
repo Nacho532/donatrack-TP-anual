@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Ranking mensual de donantes e historial (P31). Modelo: anio, mes, periodo, mesAbierto, meses, primerAnio, anioActual,
-     ranking (puede ser null), historial; aviso error. -->
+     ranking (puede ser null), historial; avisos exito / error. Botón "Generar ahora": cálculo a demanda (POST /generar). -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout/head :: head('Ranking mensual', ~{})}"></head>
 <body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
@@ -14,6 +14,10 @@
         <p class="mt-2 max-w-3xl text-muted">Donantes más activos de cada mes según las misiones que cumplieron, sin importar su categoría.
             El ranking se calcula y se guarda al cierre de cada mes.</p>
 
+        <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-link bg-link/10 p-4" role="status" th:if="${exito}">
+            <span class="text-link"><svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg></span>
+            <p class="font-semibold" th:text="${exito}">Ranking generado.</p>
+        </div>
         <div class="mt-6 flex gap-3 rounded-ui border-l-4 border-danger bg-danger/10 p-4" role="alert" th:if="${error}">
             <span class="text-danger"><svg th:replace="~{layout/iconos :: error('size-6')}"></svg></span>
             <p th:text="${error}">No pudimos conectarnos con el servicio de incentivos.</p>
@@ -45,9 +49,17 @@
 
             <!-- Sin ranking para el mes -->
             <div class="mt-4 rounded-ui border border-line bg-surface p-6 text-muted" th:if="${ranking == null and error == null}">
-                <p th:if="${mesAbierto}">Este mes todavía no terminó: su ranking se genera al cierre, el día 1 del mes siguiente.</p>
-                <p th:unless="${mesAbierto}">No hay ranking guardado para este mes. Elegí otro en el historial.</p>
+                <p th:if="${mesAbierto}">Este mes todavía no terminó: su ranking se genera solo al cierre, el día 1 del mes siguiente. Podés calcularlo ahora con "Generar ahora".</p>
+                <p th:unless="${mesAbierto}">No hay ranking guardado para este mes. Podés calcularlo ahora o elegir otro en el historial.</p>
             </div>
+
+            <!-- Cálculo a demanda: no espera al proceso programado del día 1 -->
+            <form class="mt-4" th:action="@{/admin/ranking/generar}" method="post">
+                <input type="hidden" name="anio" th:value="${anio}">
+                <input type="hidden" name="mes" th:value="${mes}">
+                <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-ink px-5 font-semibold text-ink hover:bg-ink hover:text-surface" type="submit"
+                        th:text="${ranking == null} ? 'Generar ahora' : 'Volver a generar'">Generar ahora</button>
+            </form>
 
             <th:block th:if="${ranking != null}">
                 <div class="mt-4 rounded-ui border border-line bg-surface p-6 text-muted" th:if="${ranking.posiciones().isEmpty()}">

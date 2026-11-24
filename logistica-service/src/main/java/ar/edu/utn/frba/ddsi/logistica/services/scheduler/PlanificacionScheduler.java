@@ -19,7 +19,7 @@ public class PlanificacionScheduler {
         this.planificacionService = planificacionService;
     }
 
-    @Scheduled(cron = "0 0 4 * * *")
+    @Scheduled(cron = "${planificacion.cron:0 0 4 * * *}")
     public void ejecutarPlanificacionDiaria() {
         List<String> requestIds = planificacionService.planificarRutasDelDia();
         log.info("Cron 4 AM finalizado. Lotes de planificacion solicitados: {}", requestIds.size());

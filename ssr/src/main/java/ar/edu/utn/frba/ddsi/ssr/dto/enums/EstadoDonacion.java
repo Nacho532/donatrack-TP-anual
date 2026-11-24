@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 public enum EstadoDonacion {
     REGISTRADA("Registrada"),
     EN_DEPOSITO("En depósito"),
-    ASIGNADA("Asignada"),
+    ASIGNADA("Asignación realizada"),
     LISTA_PARA_ENTREGAR("Lista para entregar"),
     EN_TRASLADO("En traslado"),
     ENTREGADA("Entregada"),

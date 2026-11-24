@@ -7,7 +7,9 @@ import ar.edu.utn.frba.ddsi.ssr.exceptions.OperacionRechazadaException;
 import ar.edu.utn.frba.ddsi.ssr.exceptions.ServicioNoDisponibleException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -92,6 +94,26 @@ public class AdminRankingController {
     }
 
     /** "Octubre de 2026". */
+    /**
+     * Calcula el ranking del mes elegido en el momento, sin esperar el proceso del día 1 (la consigna pide poder
+     * dispararlo a demanda). Del mes en curso queda parcial y se recalcula al cierre.
+     */
+    @PostMapping("/generar")
+    public String generar(@RequestParam(name = "anio") int anio, @RequestParam(name = "mes") int mes,
+                          RedirectAttributes redirect) {
+        try {
+            incentivosClient.generarRanking(anio, mes);
+            redirect.addFlashAttribute("exito", "Ranking de " + nombre(YearMonth.of(anio, mes)) + " generado.");
+        } catch (OperacionRechazadaException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        } catch (ServicioNoDisponibleException e) {
+            redirect.addFlashAttribute("error", SIN_SERVICIO);
+        } catch (java.time.DateTimeException e) {
+            redirect.addFlashAttribute("error", "Elegí un mes y un año válidos.");
+        }
+        return "redirect:/admin/ranking?anio=" + anio + "&mes=" + mes;
+    }
+
     private static String nombre(YearMonth mes) {
         return capitalizar(mes.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, ES)) + " de " + mes.getYear();
     }

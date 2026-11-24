@@ -16,7 +16,7 @@ public class AsignacionScheduler {
         this.asignacionService = asignacionService;
     }
 
-    @Scheduled(cron = "0 0 3 * * *")
+    @Scheduled(cron = "${asignacion.cron:0 0 3 * * *}")
     public void ejecutarMatchmaking(){
         int procesadas = asignacionService.procesarLoteDonacionesMasivo();
         System.out.println(("Cron 3 AM finalizado. Donaciones Procesadas: " + procesadas));

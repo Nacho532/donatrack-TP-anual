@@ -64,8 +64,9 @@ public class EventosLogisticaServiceImpl implements EventosLogisticaService {
     if (e.donanteId() != null) {
       notificarUnaVez(messageId, "ENTREGA_EXITOSA", NotificacionRequest.para(
           TipoDestinatario.DONANTE, e.donanteId(),
-          "Tu donación fue entregada",
-          "La entidad beneficiaria confirmó la recepción de tu donación. " + comprobante));
+          "Tu donación fue entregada: ¡gracias!",
+          "La entidad beneficiaria confirmó la recepción de tu donación. ¡Muchas gracias por tu aporte: ya está "
+              + "ayudando a quienes más lo necesitan! " + comprobante));
     }
     if (e.entidadBeneficiariaId() != null) {
       notificarUnaVez(messageId, "ENTREGA_EXITOSA", NotificacionRequest.para(

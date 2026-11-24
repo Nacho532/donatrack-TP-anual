@@ -215,6 +215,10 @@ public class AdminDonacionController {
             if (categoria != null && categoria.esPerecedero() && bien.getFechaVencimiento() == null) {
                 validacion.rejectValue(fila + "fechaVencimiento", "requerido", "Es un alimento: ingresá la fecha de vencimiento.");
             }
+            if (bien.getFechaVencimiento() != null
+                    && bien.getFechaVencimiento().isBefore(java.time.LocalDate.now(java.time.ZoneId.of("America/Argentina/Buenos_Aires")))) {
+                validacion.rejectValue(fila + "fechaVencimiento", "pasada", "La fecha de vencimiento ya pasó: no se puede recibir un bien vencido.");
+            }
             if (categoria != null && categoria.requiereEstado() && bien.getEsNuevo() == null) {
                 validacion.rejectValue(fila + "esNuevo", "requerido", "Indicá si es nuevo o usado.");
             }

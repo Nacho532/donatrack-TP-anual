@@ -21,7 +21,7 @@ public record DonacionDeEntidad(
 
     /** Estado visto por la entidad, en el orden en que avanza una donación. */
     public enum Estado {
-        ASIGNADA("Asignada", "Espera un camión para salir del depósito"),
+        ASIGNADA("Asignación realizada", "Espera un camión para salir del depósito"),
         LISTA_PARA_ENTREGAR("Lista para entregar", "Ya tiene camión y ruta"),
         EN_TRASLADO("En traslado", "El camión está en camino"),
         ENTREGADA("Entregada", "Recibida por la entidad"),

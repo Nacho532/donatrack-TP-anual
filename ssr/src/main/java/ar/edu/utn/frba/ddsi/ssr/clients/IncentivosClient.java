@@ -52,6 +52,11 @@ public class IncentivosClient {
         }
     }
 
+    /** Genera (o vuelve a generar) a demanda el ranking de un mes (POST /rankings/{anio}/{mes}). */
+    public void generarRanking(int anio, int mes) {
+        llamar(() -> restClient.post().uri("/rankings/{anio}/{mes}", anio, mes).retrieve().toBodilessEntity());
+    }
+
     /** Meses con ranking guardado, del más reciente al más viejo. */
     public List<RankingResumen> historial() {
         List<RankingResumen> meses = llamar(() -> restClient.get().uri("/rankings").retrieve()
