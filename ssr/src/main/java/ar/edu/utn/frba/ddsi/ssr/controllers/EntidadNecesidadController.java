@@ -2,6 +2,7 @@ package ar.edu.utn.frba.ddsi.ssr.controllers;
 
 import ar.edu.utn.frba.ddsi.ssr.clients.CategoriasClient;
 import ar.edu.utn.frba.ddsi.ssr.clients.EntidadesClient;
+import ar.edu.utn.frba.ddsi.ssr.dto.enums.Periodicidad;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.TipoNecesidad;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.UnidadMedida;
 import ar.edu.utn.frba.ddsi.ssr.dto.request.NecesidadForm;
@@ -162,8 +163,11 @@ public class EntidadNecesidadController {
         return entidadEnSesion.entidad(sesion).orElse(null);
     }
 
-    /** La fecha límite de una extraordinaria no puede haber pasado. */
+    /** La fecha límite de una extraordinaria no puede haber pasado; una recurrente tiene que decir cada cuánto se renueva. */
     private static void validarFecha(NecesidadForm form, BindingResult validacion) {
+        if (form.getTipo() == TipoNecesidad.RECURRENTE && form.getPeriodicidad() == null) {
+            validacion.rejectValue("periodicidad", "requerida", "Elegí si se renueva cada semana o cada mes.");
+        }
         if (form.getTipo() == TipoNecesidad.EXTRAORDINARIA && form.getFechaLimite() != null
                 && form.getFechaLimite().isBefore(LocalDate.now(ARGENTINA))) {
             validacion.rejectValue("fechaLimite", "pasada", "La fecha límite no puede ser anterior a hoy.");
@@ -175,6 +179,7 @@ public class EntidadNecesidadController {
         model.addAttribute("necesidadId", id);
         model.addAttribute("unidades", UnidadMedida.values());
         model.addAttribute("tipos", TipoNecesidad.values());
+        model.addAttribute("periodicidades", Periodicidad.values());
         try {
             List<GrupoSubcategorias> grupos = new ArrayList<>();
             for (CategoriaRespuesta c : categoriasClient.listarCategorias()) {

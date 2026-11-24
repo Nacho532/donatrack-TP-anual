@@ -6,6 +6,7 @@ import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.EstadoNecesidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.TipoNecesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Necesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
@@ -88,6 +89,7 @@ public class NecesidadServiceImpl implements NecesidadService {
                 EstadoNecesidad.ABIERTA
         );
 
+        aplicarPeriodo(nueva, datos, true);
         Necesidad guardada = necesidadRepository.save(nueva);
         return mapToResponse(guardada);
     }
@@ -102,8 +104,15 @@ public class NecesidadServiceImpl implements NecesidadService {
         existente.setSubcategoria(subcategoria);
         existente.setDescripcion(datos.descripcion());
         existente.setCantidadRequerida(new Cantidad(BigDecimal.valueOf(datos.cantidad()), datos.unidad()));
+        boolean periodoNuevo = existente.getTipo() != TipoNecesidad.RECURRENTE
+                || existente.getPeriodicidad() != datos.periodicidad()
+                || existente.getFechaVencimiento() == null;
         existente.setTipo(datos.tipo());
-        existente.setFechaVencimiento(datos.fechaVencimiento());
+        // En una recurrente la fecha es el fin del período en curso (la calcula aplicarPeriodo), no la del formulario
+        if (datos.tipo() != TipoNecesidad.RECURRENTE) {
+            existente.setFechaVencimiento(datos.fechaVencimiento());
+        }
+        aplicarPeriodo(existente, datos, periodoNuevo);
 
         Necesidad guardada = necesidadRepository.save(existente);
         return mapToResponse(guardada);
@@ -144,6 +153,8 @@ public class NecesidadServiceImpl implements NecesidadService {
         if (datos.cantidad() <= 0) throw new BusinessException("La cantidad debe ser mayor a cero");
         if (datos.unidad() == null) throw new BusinessException("La unidad de medida es obligatoria");
         if (datos.tipo() == null) throw new BusinessException("El tipo de necesidad es obligatorio");
+        if (datos.tipo() == TipoNecesidad.RECURRENTE && datos.periodicidad() == null)
+            throw new BusinessException("Indicá si la necesidad recurrente es semanal o mensual");
     }
 
     private NecesidadResponse mapToResponse(Necesidad necesidad) {
@@ -160,7 +171,25 @@ public class NecesidadServiceImpl implements NecesidadService {
                 necesidad.getTipo(),
                 necesidad.getFechaCreacion(),
                 necesidad.getFechaVencimiento(),
-                necesidad.getEstado()
+                necesidad.getEstado(),
+                necesidad.getPeriodicidad()
         );
+    }
+
+    /**
+     * Recurrente: guarda la periodicidad y, si empieza un período (alta, cambio de tipo o de periodicidad), su fin
+     * queda como fecha de vencimiento; al llegar, la tarea de renovación reinicia el cupo. Si sigue igual, conserva el
+     * período en curso. Extraordinaria: sin periodicidad, con la fecha límite que indicó la entidad.
+     */
+    private void aplicarPeriodo(Necesidad necesidad, DatosRecibidosNecesidad datos, boolean empiezaPeriodo) {
+        if (datos.tipo() != TipoNecesidad.RECURRENTE) {
+            necesidad.setPeriodicidad(null);
+            return;
+        }
+        LocalDateTime finActual = necesidad.getFechaVencimiento();
+        necesidad.setPeriodicidad(datos.periodicidad());
+        necesidad.setFechaVencimiento(empiezaPeriodo || finActual == null
+                ? datos.periodicidad().finDelPeriodo(LocalDateTime.now())
+                : finActual);
     }
 }

@@ -1,5 +1,7 @@
 package ar.edu.utn.frba.ddsi.ssr.dto.response;
 
+import ar.edu.utn.frba.ddsi.ssr.dto.enums.Periodicidad;
+
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.UnidadMedida;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -20,8 +22,9 @@ public record NecesidadResumen(
         double cantidadRecibida,
         UnidadMedida unidad,
         String tipo,    // RECURRENTE o EXTRAORDINARIA
-        LocalDateTime fechaVencimiento,
-        String estado
+        LocalDateTime fechaVencimiento,  // extraordinaria: fecha límite; recurrente: fin del período en curso
+        String estado,
+        String periodicidad              // SEMANAL o MENSUAL (solo recurrentes)
 ) {
 
     private static final Set<String> ACTIVAS = Set.of("ABIERTA", "PARCIALMENTE_SATISFECHA", "PENDIENTE");
@@ -49,7 +52,24 @@ public record NecesidadResumen(
     }
 
     public String tipoTexto() {
-        return extraordinaria() ? "Extraordinaria" : "Recurrente";
+        if (extraordinaria()) return "Extraordinaria";
+        Periodicidad p = periodicidadElegida();
+        return p == null ? "Recurrente" : "Recurrente " + p.getEtiqueta().toLowerCase(Locale.ROOT);
+    }
+
+    /** La periodicidad como enum, o null si no tiene (extraordinaria o recurrente cargada antes de existir el dato). */
+    public Periodicidad periodicidadElegida() {
+        if (periodicidad == null) return null;
+        try {
+            return Periodicidad.valueOf(periodicidad);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** Recurrente con periodicidad: su fecha es el fin del período, cuando vuelve a pedir la cantidad completa. */
+    public boolean seRenueva() {
+        return !extraordinaria() && periodicidadElegida() != null && fechaVencimiento != null;
     }
 
     public String estadoTexto() {

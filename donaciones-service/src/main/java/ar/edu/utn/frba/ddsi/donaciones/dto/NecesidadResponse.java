@@ -1,6 +1,7 @@
 package ar.edu.utn.frba.ddsi.donaciones.dto;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.EstadoNecesidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.Periodicidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.TipoNecesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.UnidadMedida;
 
@@ -19,6 +20,7 @@ public record NecesidadResponse(
         TipoNecesidad tipo,
         LocalDateTime fechaCreacion,
         LocalDateTime fechaVencimiento,
-        EstadoNecesidad estado
+        EstadoNecesidad estado,
+        Periodicidad periodicidad
 ) {
 }

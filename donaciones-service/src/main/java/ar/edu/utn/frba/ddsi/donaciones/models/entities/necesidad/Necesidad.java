@@ -2,6 +2,7 @@ package ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad;
 
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.entidadBeneficiaria.EntidadBeneficiaria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.EstadoNecesidad;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.Periodicidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.necesidad.Enums.TipoNecesidad;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.Cantidad;
@@ -63,6 +64,11 @@ public class Necesidad {
     @Column(name = "estado")
     private EstadoNecesidad estado;
 
+    /** Solo las recurrentes: semanal o mensual. En ellas, fechaVencimiento es el fin del período en curso. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "periodicidad")
+    private Periodicidad periodicidad;
+
     public Necesidad(Long id, EntidadBeneficiaria entidad, Subcategoria subcategoria, String descripcion, Cantidad cantidadRequerida, Cantidad cantidadRecibida, TipoNecesidad tipo, LocalDateTime fechaCreacion, LocalDateTime fechaVencimiento, EstadoNecesidad estado) {
         this.id = id;
         this.entidad = entidad;
@@ -83,5 +89,25 @@ public class Necesidad {
         if (valorTotalRecibido.compareTo(this.cantidadRequerida.getValor()) >= 0) {
             this.estado = EstadoNecesidad.SATISFECHA;
         }
+    }
+
+    /**
+     * Recurrente cuyo período ya terminó: reinicia el cupo (lo recibido vuelve a 0, vuelve a estar abierta) y pasa al
+     * período siguiente. Si estuvo varios períodos sin renovarse (por ejemplo, el servicio apagado), salta hasta el
+     * período vigente. Las extraordinarias y las cerradas no se renuevan.
+     *
+     * @return true si se renovó
+     */
+    public boolean renovarSiTerminoElPeriodo(LocalDateTime ahora) {
+        if (tipo != TipoNecesidad.RECURRENTE || periodicidad == null || fechaVencimiento == null
+                || estado == EstadoNecesidad.CERRADA || ahora.isBefore(fechaVencimiento)) {
+            return false;
+        }
+        while (!ahora.isBefore(fechaVencimiento)) {
+            fechaVencimiento = periodicidad.finDelPeriodo(fechaVencimiento);
+        }
+        cantidadRecibida = new Cantidad(BigDecimal.ZERO, cantidadRequerida.getUnidad());
+        estado = EstadoNecesidad.ABIERTA;
+        return true;
     }
 }

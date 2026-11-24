@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Alta y edición de una necesidad (P20). Con ${necesidadId} es edición; sin él, alta. Modelo: form, grupos, unidades, tipos, error. -->
+<!-- Alta y edición de una necesidad (P20). Con ${necesidadId} es edición; sin él, alta. Modelo: form, grupos, unidades, tipos, periodicidades, error. -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout/head :: head(${necesidadId} ? 'Editar necesidad' : 'Cargar necesidad', ~{})}"></head>
 <body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink antialiased">
@@ -67,6 +67,8 @@
                                 <span class="block text-sm text-muted" th:text="${t.ayuda}">Consumo habitual.</span></span>
                         </label>
                         <p th:replace="~{layout/campos :: error('tipo')}"></p>
+
+                        <div class="mt-3 max-w-xs" th:insert="~{layout/campos :: seleccion('periodicidad', 'Se renueva (solo recurrentes)', ${periodicidades}, 'Elegí cada cuánto', 'Al terminar cada período se vuelve a pedir la cantidad completa.')}"></div>
 
                         <div class="mt-3 max-w-xs" th:insert="~{layout/campos :: texto('fechaLimite', 'Fecha límite (solo extraordinarias, opcional)', 'date', 'Hasta cuándo la necesitan.')}"></div>
                     </div>

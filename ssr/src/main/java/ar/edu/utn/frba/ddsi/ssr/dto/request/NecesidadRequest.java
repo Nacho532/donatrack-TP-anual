@@ -7,5 +7,6 @@ public record NecesidadRequest(
         double cantidad,
         String unidad,
         String tipo,
-        String fechaVencimiento   // LocalDateTime ISO; null si no tiene
+        String fechaVencimiento,  // LocalDateTime ISO; null si no tiene (las recurrentes la calcula donaciones)
+        String periodicidad       // SEMANAL o MENSUAL en las recurrentes; null en las extraordinarias
 ) {}

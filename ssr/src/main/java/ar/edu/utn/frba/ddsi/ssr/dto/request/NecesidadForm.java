@@ -1,5 +1,6 @@
 package ar.edu.utn.frba.ddsi.ssr.dto.request;
 
+import ar.edu.utn.frba.ddsi.ssr.dto.enums.Periodicidad;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.TipoNecesidad;
 import ar.edu.utn.frba.ddsi.ssr.dto.enums.UnidadMedida;
 import ar.edu.utn.frba.ddsi.ssr.dto.response.NecesidadResumen;
@@ -15,8 +16,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDate;
 
 /**
- * Alta y edición de una necesidad material (P20). La fecha límite solo se usa en las extraordinarias: las
- * recurrentes se renuevan en cada período y no tienen.
+ * Alta y edición de una necesidad material (P20). La fecha límite solo se usa en las extraordinarias. Las
+ * recurrentes indican su periodicidad (semanal o mensual): al terminar cada período, donaciones reinicia el cupo.
  */
 @Getter
 @Setter
@@ -43,6 +44,9 @@ public class NecesidadForm {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate fechaLimite;
 
+    /** Obligatoria solo si es recurrente (lo valida el controller, porque depende del tipo). */
+    private Periodicidad periodicidad;
+
     public static NecesidadForm desde(NecesidadResumen necesidad) {
         NecesidadForm form = new NecesidadForm();
         form.setSubcategoriaId(necesidad.subcategoriaId());
@@ -50,7 +54,10 @@ public class NecesidadForm {
         form.setCantidad(necesidad.cantidadRequerida());
         form.setUnidad(necesidad.unidad());
         form.setTipo(necesidad.extraordinaria() ? TipoNecesidad.EXTRAORDINARIA : TipoNecesidad.RECURRENTE);
-        form.setFechaLimite(necesidad.fechaVencimiento() == null ? null : necesidad.fechaVencimiento().toLocalDate());
+        if (necesidad.extraordinaria()) {
+            form.setFechaLimite(necesidad.fechaVencimiento() == null ? null : necesidad.fechaVencimiento().toLocalDate());
+        }
+        form.setPeriodicidad(necesidad.periodicidadElegida());
         return form;
     }
 
@@ -58,6 +65,7 @@ public class NecesidadForm {
     public NecesidadRequest aRequest() {
         String fecha = tipo == TipoNecesidad.EXTRAORDINARIA && fechaLimite != null
                 ? fechaLimite.atTime(23, 59, 59).toString() : null;
-        return new NecesidadRequest(subcategoriaId, descripcion.trim(), cantidad, unidad.name(), tipo.name(), fecha);
+        String cadaCuanto = tipo == TipoNecesidad.RECURRENTE && periodicidad != null ? periodicidad.name() : null;
+        return new NecesidadRequest(subcategoriaId, descripcion.trim(), cantidad, unidad.name(), tipo.name(), fecha, cadaCuanto);
     }
 }
