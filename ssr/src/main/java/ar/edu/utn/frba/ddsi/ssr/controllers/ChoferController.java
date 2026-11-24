@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -109,6 +110,30 @@ public class ChoferController {
         try {
             logisticaClient.finalizarRuta(id);
             redirect.addFlashAttribute("exito", "Ruta finalizada. El camión queda disponible. ¡Gracias!");
+        } catch (OperacionRechazadaException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        } catch (ServicioNoDisponibleException e) {
+            redirect.addFlashAttribute("error", SIN_SERVICIO);
+        }
+        return INICIO;
+    }
+
+    /**
+     * El camión llegó pero la entrega no se pudo hacer (por ejemplo, la sede estaba cerrada): el chofer lo registra con
+     * el motivo. Logística la deja No recibida, donaciones pasa la donación a Entrega fallida, notificaciones avisa a la
+     * entidad, al donante y a las administradoras, y la donación queda para revisión en P30 (volver al depósito).
+     */
+    @PostMapping("/entregas/{id}/no-entregada")
+    public String noEntregada(@PathVariable String id, @RequestParam(name = "motivo", required = false) String motivo,
+                              RedirectAttributes redirect) {
+        String texto = motivo == null ? "" : motivo.strip();
+        if (texto.isEmpty() || texto.length() > 500) {
+            redirect.addFlashAttribute("error", "Escribí por qué no se pudo entregar (hasta 500 caracteres).");
+            return INICIO;
+        }
+        try {
+            logisticaClient.informarNoRecibida(id, texto, "Chofer");
+            redirect.addFlashAttribute("exito", "Registramos que la entrega no se pudo realizar. Avisamos a la entidad, al donante y a la administración.");
         } catch (OperacionRechazadaException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         } catch (ServicioNoDisponibleException e) {

@@ -5,6 +5,7 @@ import ar.edu.utn.frba.ddsi.logistica.dto.EntregaDTO;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.EstadoEntrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Foto;
+import ar.edu.utn.frba.ddsi.logistica.security.AccesoChofer;
 import ar.edu.utn.frba.ddsi.logistica.security.AccesoDonante;
 import ar.edu.utn.frba.ddsi.logistica.security.AccesoEntidad;
 import ar.edu.utn.frba.ddsi.logistica.services.EntregaService;
@@ -29,11 +30,14 @@ public class EntregaController {
     private final EntregaService entregaService;
     private final AccesoEntidad accesoEntidad;
     private final AccesoDonante accesoDonante;
+    private final AccesoChofer accesoChofer;
 
-    public EntregaController(EntregaService entregaService, AccesoEntidad accesoEntidad, AccesoDonante accesoDonante) {
+    public EntregaController(EntregaService entregaService, AccesoEntidad accesoEntidad, AccesoDonante accesoDonante,
+                             AccesoChofer accesoChofer) {
         this.entregaService = entregaService;
         this.accesoEntidad = accesoEntidad;
         this.accesoDonante = accesoDonante;
+        this.accesoChofer = accesoChofer;
     }
 
     /**
@@ -62,8 +66,9 @@ public class EntregaController {
     }
 
     /**
-     * La entidad confirma la recepción (con fotos) o informa que no la recibió (con motivo). Solo desde EN_TRASLADO
-     * (409 si no) y solo sobre sus propias entregas (403).
+     * La entidad confirma la recepción (con fotos) o informa que no la recibió (con motivo). El chofer solo puede
+     * informar que no se pudo entregar (con motivo), y solo en una ruta suya en curso. Solo desde EN_TRASLADO (409 si
+     * no) y solo sobre entregas propias (403).
      */
     @PatchMapping("/{id}")
     public ResponseEntity<?> actualizarEstado(@PathVariable String id, @RequestBody ActualizarEstadoEntregaRequest request,
@@ -73,7 +78,15 @@ public class EntregaController {
 
         try {
             ObjectId objectId = new ObjectId(id);
-            accesoEntidad.verificar(httpRequest, entregaService.obtenerPorId(objectId).getEntidadBeneficiariaId());
+            if (accesoChofer.esChofer(httpRequest)) {
+                if (!ESTADO_NO_RECIBIDA.equals(estado)) {
+                    return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                            .body("El chofer solo puede informar que la entrega no se pudo realizar.");
+                }
+                accesoChofer.verificarEntrega(httpRequest, objectId);
+            } else {
+                accesoEntidad.verificar(httpRequest, entregaService.obtenerPorId(objectId).getEntidadBeneficiariaId());
+            }
             if (ESTADO_ENTREGADA.equals(estado)) {
                 List<Foto> fotos = request.fotos() == null
                         ? List.of()

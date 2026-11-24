@@ -73,7 +73,7 @@
                         <svg th:replace="~{layout/iconos :: check_circle('size-6')}"></svg>Finalizar ruta
                     </summary>
                     <form class="mt-3 grid gap-3 rounded-ui border border-line bg-canvas p-4" th:action="@{/chofer/rutas/{id}/finalizar(id=${ruta.id()})}" method="post">
-                        <p>¿Terminaste el recorrido y volviste al depósito? Las entregas que falten las confirman las entidades.</p>
+                        <p>¿Terminaste el recorrido y volviste al depósito? Las entregas que falten las confirman las entidades; si alguna no se pudo hacer, registrala antes con "No se pudo entregar".</p>
                         <button class="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-5 text-lg font-bold text-on-brand hover:bg-brand-strong" type="submit">Sí, finalizar</button>
                     </form>
                 </details>
@@ -127,6 +127,21 @@
                    target="_blank" rel="noopener">Ver en el mapa</a>
                 <p class="text-sm" th:if="${e.donacion() != null}" th:text="${e.donacion().subcategoria()} + ' · ' + ${e.donacion().cantidadTexto()}">Lácteos · 24</p>
                 <p class="text-sm font-semibold" th:if="${e.estado() != null and e.estado().name() != 'PENDIENTE' and e.estado().name() != 'EN_TRASLADO'}" th:text="${e.estado().etiqueta}">Entregada</p>
+                <p class="text-sm text-muted" th:if="${e.estado() != null and e.estado().name() == 'NO_RECIBIDA' and e.justificacionFallo() != null}"
+                   th:text="'Motivo: ' + ${e.justificacionFallo()}">Motivo: nadie respondió</p>
+                <!-- Entrega fallida (flujo de error 3): solo en la ruta en curso y en las paradas que siguen en traslado -->
+                <details class="mt-2" th:if="${ruta.estado() != null and ruta.estado().name() == 'INICIADA' and e.estado() != null and e.estado().name() == 'EN_TRASLADO'}">
+                    <summary class="list-none [&::-webkit-details-marker]:hidden inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-ui border-2 border-danger px-4 font-semibold text-danger hover:bg-danger/10">
+                        No se pudo entregar
+                    </summary>
+                    <form class="mt-2 grid gap-2 rounded-ui border border-line bg-canvas p-3" th:action="@{/chofer/entregas/{id}/no-entregada(id=${e.id()})}" method="post">
+                        <label class="text-sm font-semibold" th:for="'motivo-' + ${e.id()}">¿Qué pasó?</label>
+                        <textarea class="min-h-24 w-full rounded-ui border-2 border-muted bg-surface p-3 text-base text-ink" th:id="'motivo-' + ${e.id()}"
+                                  name="motivo" maxlength="500" required placeholder="Por ejemplo: se tocó timbre reiteradas veces y no hubo respuesta"></textarea>
+                        <button class="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-ui border-2 border-danger px-4 font-bold text-danger hover:bg-danger/10" type="submit">Registrar entrega fallida</button>
+                        <p class="text-sm text-muted">Se avisa a la entidad, al donante y a la administración, y la donación vuelve al depósito para planificarla de nuevo.</p>
+                    </form>
+                </details>
             </div>
         </li>
     </ol>
