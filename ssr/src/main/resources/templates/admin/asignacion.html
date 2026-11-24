@@ -43,10 +43,11 @@
             <!-- Coincidencias: las necesidades que eligieron todos los algoritmos -->
             <section class="mt-8" aria-labelledby="titulo-coincidencias" th:if="${propuesta.huboInterseccion()}">
                 <h2 id="titulo-coincidencias" class="text-2xl font-bold">Coinciden los dos algoritmos</h2>
-                <p class="mt-1 text-muted">Estas entidades aparecieron en el ranking de ambos algoritmos. Elegí la que recibe la donación.</p>
-                <div class="mt-4 grid gap-3 md:grid-cols-2">
-                    <th:block th:each="c : ${propuesta.interseccion()}" th:insert="~{admin/candidata :: candidata(${c})}"></th:block>
-                </div>
+                <p class="mt-1 text-muted">Estas entidades aparecieron en el ranking de ambos algoritmos, ordenadas de la más a la menos conveniente según los dos. Elegí la que recibe la donación.</p>
+                <ol class="mt-4 grid max-w-3xl gap-3" role="list">
+                    <li th:each="rc : ${propuesta.interseccionRankeada()}"
+                        th:insert="~{admin/candidata :: candidata(${rc.candidata()}, ${propuesta.interseccion().size() > 1 ? rc.puesto() : null}, ${propuesta.interseccion().size() > 1 ? rc.detalle() : null})}"></li>
+                </ol>
             </section>
 
             <!-- Sin coincidencias: el ranking de cada algoritmo -->
@@ -58,7 +59,8 @@
                         <h3 class="text-lg font-bold" th:text="${r.algoritmo()}">Compatibilidad semántica</h3>
                         <p class="mt-2 text-muted" th:if="${r.candidatas().isEmpty()}">Sin propuestas.</p>
                         <ol class="mt-2 grid gap-3" role="list">
-                            <li th:each="c : ${r.candidatas()}" th:insert="~{admin/candidata :: candidata(${c})}"></li>
+                            <li th:each="c, st : ${r.candidatas()}"
+                                th:insert="~{admin/candidata :: candidata(${c}, ${r.candidatas().size() > 1 ? st.count : null}, null)}"></li>
                         </ol>
                     </div>
                 </div>
@@ -75,7 +77,7 @@
                 </div>
                 <button class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-ui bg-brand px-5 font-semibold text-on-brand hover:bg-brand-strong active:translate-y-px justify-self-start" type="submit">
                     <svg th:replace="~{layout/iconos :: check_circle('size-5')}"></svg>Confirmar asignación</button>
-                <p class="text-sm text-muted">La donación pasa a <strong>Asignada</strong>, se avisa a la entidad y al donante, y logística la incluye en la próxima planificación de rutas.</p>
+                <p class="text-sm text-muted">La donación pasa a <strong>Asignación realizada</strong>, se avisa a la entidad y al donante, y logística la incluye en la próxima planificación de rutas.</p>
             </form>
         </th:block>
 

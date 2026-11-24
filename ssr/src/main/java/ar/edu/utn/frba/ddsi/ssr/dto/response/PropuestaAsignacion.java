@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -41,6 +42,54 @@ public record PropuestaAsignacion(
             return cantidadRequerida == null ? "—"
                     : cantidadRequerida.stripTrailingZeros().toPlainString().replace('.', ',');
         }
+    }
+
+    /**
+     * Una candidata de la lista de coincidencias con su puesto (1, 2, 3...) y el puesto que le dio cada algoritmo,
+     * por ejemplo "1° en Compatibilidad semántica · 3° en Prioridad a entidades sub-atendidas".
+     */
+    public record CandidataRankeada(int puesto, Candidata candidata, String detalle) {}
+
+    /**
+     * Las coincidencias ordenadas por ranking combinado: primero la que suma menos puestos entre todos los
+     * algoritmos (a igual suma, queda el orden del primer algoritmo).
+     */
+    public List<CandidataRankeada> interseccionRankeada() {
+        List<Candidata> ordenadas = new ArrayList<>(interseccion);
+        ordenadas.sort(Comparator.comparingInt(this::sumaDePuestos));
+        List<CandidataRankeada> resultado = new ArrayList<>();
+        for (int i = 0; i < ordenadas.size(); i++) {
+            resultado.add(new CandidataRankeada(i + 1, ordenadas.get(i), detalleDePuestos(ordenadas.get(i))));
+        }
+        return resultado;
+    }
+
+    /** Puesto (desde 1) de la necesidad en el ranking de un algoritmo; si no está, uno más que el último. */
+    private static int puestoEn(List<Candidata> ranking, Long necesidadId) {
+        if (ranking == null) return 1;
+        for (int i = 0; i < ranking.size(); i++) {
+            if (ranking.get(i) != null && java.util.Objects.equals(ranking.get(i).necesidadId(), necesidadId)) {
+                return i + 1;
+            }
+        }
+        return ranking.size() + 1;
+    }
+
+    private int sumaDePuestos(Candidata candidata) {
+        int suma = 0;
+        for (List<Candidata> ranking : resultadosPorAlgoritmo) {
+            suma += puestoEn(ranking, candidata.necesidadId());
+        }
+        return suma;
+    }
+
+    private String detalleDePuestos(Candidata candidata) {
+        List<String> partes = new ArrayList<>();
+        for (int i = 0; i < resultadosPorAlgoritmo.size(); i++) {
+            String nombre = i < algoritmos.size() ? algoritmos.get(i) : "Algoritmo " + (i + 1);
+            partes.add(puestoEn(resultadosPorAlgoritmo.get(i), candidata.necesidadId()) + "° en " + nombre);
+        }
+        return partes.isEmpty() ? null : String.join(" · ", partes);
     }
 
     /** El ranking de un algoritmo, con su nombre. */
