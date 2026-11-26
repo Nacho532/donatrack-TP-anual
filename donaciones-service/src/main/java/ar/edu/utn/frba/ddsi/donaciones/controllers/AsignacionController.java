@@ -79,20 +79,19 @@ public class AsignacionController {
                 ))
                 .toList();
         respuesta.put("interseccion", interseccion);
-        if(!resultadoAsignacion.isHuboInterseccion()){
-            List<List<ResultadoResponse>> algoritmos = resultadoAsignacion.getResultadosPorAlgoritmo().stream()
-                    .map(listaAlgoritmo -> listaAlgoritmo.stream()
-                                    .map( n -> new ResultadoResponse(
-                                    n.getId(),
-                                    n.getEntidad().getId(),
-                                    n.getEntidad().getRazonSocial(),
-                                    n.getDescripcion(),
-                                    n.getCantidadRequerida().getValor(),
-                                    n.getTipo().name()
-                            )).toList()
-                            ).toList();
-            respuesta.put("resultadosPorAlgoritmo", algoritmos);
-        }
+        // El ranking de cada algoritmo va siempre: con coincidencias, el SSR lo usa para numerarlas según los dos
+        List<List<ResultadoResponse>> algoritmos = resultadoAsignacion.getResultadosPorAlgoritmo().stream()
+                .map(listaAlgoritmo -> listaAlgoritmo.stream()
+                                .map( n -> new ResultadoResponse(
+                                n.getId(),
+                                n.getEntidad().getId(),
+                                n.getEntidad().getRazonSocial(),
+                                n.getDescripcion(),
+                                n.getCantidadRequerida().getValor(),
+                                n.getTipo().name()
+                        )).toList()
+                        ).toList();
+        respuesta.put("resultadosPorAlgoritmo", algoritmos);
         return respuesta;
     }
 }

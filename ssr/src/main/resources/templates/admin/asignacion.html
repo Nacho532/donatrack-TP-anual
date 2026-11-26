@@ -45,8 +45,9 @@
                 <h2 id="titulo-coincidencias" class="text-2xl font-bold">Coinciden los dos algoritmos</h2>
                 <p class="mt-1 text-muted">Estas entidades aparecieron en el ranking de ambos algoritmos, ordenadas de la más a la menos conveniente según los dos. Elegí la que recibe la donación.</p>
                 <ol class="mt-4 grid max-w-3xl gap-3" role="list">
-                    <li th:each="rc : ${propuesta.interseccionRankeada()}"
-                        th:insert="~{admin/candidata :: candidata(${rc.candidata()}, ${propuesta.interseccion().size() > 1 ? rc.puesto() : null}, ${propuesta.interseccion().size() > 1 ? rc.detalle() : null})}"></li>
+                    <th:block th:each="rc : ${propuesta.interseccionRankeada()}">
+                        <li th:insert="~{admin/candidata :: candidata(${rc.candidata()}, ${rc.puesto()}, ${rc.detalle()})}"></li>
+                    </th:block>
                 </ol>
             </section>
 
@@ -57,10 +58,11 @@
                 <div class="mt-4 grid gap-6 lg:grid-cols-2">
                     <div th:each="r : ${propuesta.rankings()}">
                         <h3 class="text-lg font-bold" th:text="${r.algoritmo()}">Compatibilidad semántica</h3>
-                        <p class="mt-2 text-muted" th:if="${r.candidatas().isEmpty()}">Sin propuestas.</p>
+                        <p class="mt-2 text-muted" th:if="${r.sinPropuestas()}">Sin propuestas.</p>
                         <ol class="mt-2 grid gap-3" role="list">
-                            <li th:each="c, st : ${r.candidatas()}"
-                                th:insert="~{admin/candidata :: candidata(${c}, ${r.candidatas().size() > 1 ? st.count : null}, null)}"></li>
+                            <th:block th:each="rc : ${r.candidatas()}">
+                                <li th:insert="~{admin/candidata :: candidata(${rc.candidata()}, ${rc.puesto()}, null)}"></li>
+                            </th:block>
                         </ol>
                     </div>
                 </div>

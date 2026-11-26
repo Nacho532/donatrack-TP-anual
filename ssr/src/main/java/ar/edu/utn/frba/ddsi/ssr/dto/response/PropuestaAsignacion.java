@@ -45,10 +45,12 @@ public record PropuestaAsignacion(
     }
 
     /**
-     * Una candidata de la lista de coincidencias con su puesto (1, 2, 3...) y el puesto que le dio cada algoritmo,
-     * por ejemplo "1° en Compatibilidad semántica · 3° en Prioridad a entidades sub-atendidas".
+     * Una candidata con su puesto en la lista (1, 2, 3...) y, en las coincidencias, el puesto que le dio cada
+     * algoritmo, por ejemplo "1° en Compatibilidad semántica · 3° en Prioridad a entidades sub-atendidas".
+     * Si es la única opción, puesto y detalle quedan en null: no hace falta numerarla. Todo se calcula acá para que
+     * la plantilla solo lea valores (Thymeleaf restringe llamar métodos sobre las listas inmutables del JDK).
      */
-    public record CandidataRankeada(int puesto, Candidata candidata, String detalle) {}
+    public record CandidataRankeada(Integer puesto, Candidata candidata, String detalle) {}
 
     /**
      * Las coincidencias ordenadas por ranking combinado: primero la que suma menos puestos entre todos los
@@ -57,9 +59,13 @@ public record PropuestaAsignacion(
     public List<CandidataRankeada> interseccionRankeada() {
         List<Candidata> ordenadas = new ArrayList<>(interseccion);
         ordenadas.sort(Comparator.comparingInt(this::sumaDePuestos));
+        boolean numerar = ordenadas.size() > 1;
         List<CandidataRankeada> resultado = new ArrayList<>();
         for (int i = 0; i < ordenadas.size(); i++) {
-            resultado.add(new CandidataRankeada(i + 1, ordenadas.get(i), detalleDePuestos(ordenadas.get(i))));
+            Candidata c = ordenadas.get(i);
+            resultado.add(numerar
+                    ? new CandidataRankeada(i + 1, c, detalleDePuestos(c))
+                    : new CandidataRankeada(null, c, null));
         }
         return resultado;
     }
@@ -92,8 +98,12 @@ public record PropuestaAsignacion(
         return partes.isEmpty() ? null : String.join(" · ", partes);
     }
 
-    /** El ranking de un algoritmo, con su nombre. */
-    public record Ranking(String algoritmo, List<Candidata> candidatas) {}
+    /** El ranking de un algoritmo, con su nombre; sus candidatas vienen numeradas si hay más de una. */
+    public record Ranking(String algoritmo, List<CandidataRankeada> candidatas) {
+        public boolean sinPropuestas() {
+            return candidatas.isEmpty();
+        }
+    }
 
     public PropuestaAsignacion {
         algoritmos = algoritmos == null ? List.of() : List.copyOf(algoritmos);
@@ -106,14 +116,20 @@ public record PropuestaAsignacion(
         List<Ranking> rankings = new ArrayList<>();
         for (int i = 0; i < resultadosPorAlgoritmo.size(); i++) {
             String nombre = i < algoritmos.size() ? algoritmos.get(i) : "Algoritmo " + (i + 1);
-            rankings.add(new Ranking(nombre, resultadosPorAlgoritmo.get(i) == null ? List.of() : resultadosPorAlgoritmo.get(i)));
+            List<Candidata> lista = resultadosPorAlgoritmo.get(i) == null ? List.of() : resultadosPorAlgoritmo.get(i);
+            List<CandidataRankeada> numeradas = new ArrayList<>();
+            for (int j = 0; j < lista.size(); j++) {
+                Integer puesto = lista.size() > 1 ? Integer.valueOf(j + 1) : null;
+                numeradas.add(new CandidataRankeada(puesto, lista.get(j), null));
+            }
+            rankings.add(new Ranking(nombre, numeradas));
         }
         return rankings;
     }
 
     /** No hay ninguna necesidad candidata (ninguna entidad pidió esta subcategoría). */
     public boolean sinCandidatas() {
-        return interseccion.isEmpty() && rankings().stream().allMatch(r -> r.candidatas().isEmpty());
+        return interseccion.isEmpty() && rankings().stream().allMatch(Ranking::sinPropuestas);
     }
 
     /** Busca una candidata por necesidad (para el mensaje de confirmación). */
