@@ -3,7 +3,8 @@ package ar.edu.utn.frba.ddsi.logistica.services.impl;
 import ar.edu.utn.frba.ddsi.logistica.dto.planificador.PlanRouteWebhookPayload;
 import ar.edu.utn.frba.ddsi.logistica.dto.planificador.RouteResultWebhookDto;
 import ar.edu.utn.frba.ddsi.logistica.dto.planificador.StopWebhookDto;
-import ar.edu.utn.frba.ddsi.logistica.infrastructure.DonacionesServiceClient;
+import ar.edu.utn.frba.ddsi.logistica.dto.eventos.RutaPlanificadaEvent;
+import ar.edu.utn.frba.ddsi.logistica.infrastructure.LogisticaEventPublisher;
 import ar.edu.utn.frba.ddsi.logistica.infrastructure.PlanificadorRutasClient;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.deposito.Deposito;
@@ -36,19 +37,19 @@ public class PlanificacionServiceImpl implements PlanificacionService {
     private final CamionRepository camionRepository;
     private final RutaRepository rutaRepository;
     private final PlanificadorRutasClient planificadorRutasClient;
-    private final DonacionesServiceClient donacionesServiceClient;
+    private final LogisticaEventPublisher eventPublisher;
     private final DepositoService depositoService;
 
     public PlanificacionServiceImpl(DonacionPendienteRepository donacionPendienteRepository,
                                     CamionRepository camionRepository,
                                     RutaRepository rutaRepository,
                                     PlanificadorRutasClient planificadorRutasClient,
-                                    DonacionesServiceClient donacionesServiceClient, DepositoService depositoService) {
+                                    LogisticaEventPublisher eventPublisher, DepositoService depositoService) {
         this.donacionPendienteRepository = donacionPendienteRepository;
         this.camionRepository = camionRepository;
         this.rutaRepository = rutaRepository;
         this.planificadorRutasClient = planificadorRutasClient;
-        this.donacionesServiceClient = donacionesServiceClient;
+        this.eventPublisher = eventPublisher;
         this.depositoService = depositoService;
     }
 
@@ -122,9 +123,10 @@ public class PlanificacionServiceImpl implements PlanificacionService {
                 log.warn("Ruta {} sin paradas validas, no se guarda", rutaResultado.assignedRouteId());
                 continue;
             }
-            rutaRepository.save(ruta);
+            Ruta guardada = rutaRepository.save(ruta);
             asignadas.forEach(donacionPendienteRepository::eliminar);
-            asignadas.forEach(donacionesServiceClient::marcarListaParaEntregar);
+            // Por evento y no por HTTP: si donaciones está caído, el aviso espera en su cola y no se pierde
+            eventPublisher.publicarRutaPlanificada(new RutaPlanificadaEvent(guardada.getIdAsString(), asignadas));
         }
 
         payload.data().unassignedDeliveries().forEach(u -> {

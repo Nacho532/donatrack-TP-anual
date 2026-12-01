@@ -3,6 +3,8 @@ package ar.edu.utn.frba.ddsi.donaciones.infrastructure;
 import ar.edu.utn.frba.ddsi.donaciones.dto.eventos.EntregaFallidaEvent;
 import ar.edu.utn.frba.ddsi.donaciones.dto.eventos.EntregaExitosaEvent;
 import ar.edu.utn.frba.ddsi.donaciones.dto.eventos.InicioRutaEvent;
+import ar.edu.utn.frba.ddsi.donaciones.dto.eventos.RutaPlanificadaEvent;
+import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonacionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,6 +51,24 @@ public class LogisticaEventListener {
             log.info("Donación {} actualizada a ENTREGA_FALLIDA con éxito.", event.donacionId());
         } catch (Exception e) {
             log.error("Error al procesar el fallo de entrega para la donación {}: {}", event.donacionId(), e.getMessage());
+        }
+    }
+
+    /**
+     * Ruta creada: sus donaciones pasan a LISTA_PARA_ENTREGAR. Una donación que no existe se saltea (reintentar no la
+     * arregla). Cualquier otro error (por ejemplo, la base caída) sube: RabbitMQ reintenta y, si sigue fallando, el
+     * mensaje va a la DLQ. Reprocesar es seguro: las que ya avanzaron se ignoran.
+     */
+    @RabbitListener(queues = "${donatrack.queues.ruta-planificada}")
+    public void handleRutaPlanificada(RutaPlanificadaEvent event) {
+        if (event == null || event.donacionIds() == null) return;
+        log.info("Evento RabbitMQ recibido en Donaciones - RutaPlanificada: rutaId={}, donaciones={}", event.rutaId(), event.donacionIds());
+        for (Long donacionId : event.donacionIds()) {
+            try {
+                donacionService.marcarListaParaEntregar(donacionId);
+            } catch (ResourceNotFoundException e) {
+                log.warn("Ruta {}: la donación {} no existe, se saltea", event.rutaId(), donacionId);
+            }
         }
     }
 

@@ -34,11 +34,6 @@ public class DonacionesServiceHttpAdapter implements DonacionesServiceClient {
     }
 
     @Override
-    public void marcarListaParaEntregar(Long donacionId) {
-        actualizarEstado(donacionId, "LISTA_PARA_ENTREGAR", "Incluida en ruta de entrega", null, null, null);
-    }
-
-    @Override
     public void marcarEnTraslado(Long donacionId, String linkSeguimiento) {
         actualizarEstado(donacionId, "EN_TRASLADO", "El camion inicio el recorrido", null, null, linkSeguimiento);
     }

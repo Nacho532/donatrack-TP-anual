@@ -8,9 +8,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+
 
 @Component
 @Order(2)
@@ -36,12 +34,9 @@ public class PrioridadSubAtendidos implements AlgoritmoAsignacion{
         LocalDateTime haceUnTrimestre = LocalDateTime.now().minusMonths(3);
         Long entidadId = necesidad.getEntidad().getId();
 
-        long cantDonacionesTrimestre = donacionRepo. countDonacionesEntregadasAEntidadDesde(entidadId, haceUnTrimestre);
+        long cantDonacionesTrimestre = donacionRepo.countDonacionesEntregadasAEntidadDesde(entidadId, haceUnTrimestre);
+        return 1.0 / (1.0 + factorSuavizado * cantDonacionesTrimestre);
 
-        if(cantDonacionesTrimestre == 0) return 1.0;
-
-        double puntajeFinal = 1.0 / (factorSuavizado*cantDonacionesTrimestre);
-        return Math.min(puntajeFinal, 1.0);
     }
 }
 

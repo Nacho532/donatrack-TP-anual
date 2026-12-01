@@ -3,6 +3,7 @@ package ar.edu.utn.frba.ddsi.logistica.infrastructure;
 import ar.edu.utn.frba.ddsi.logistica.dto.eventos.EntregaExitosaEvent;
 import ar.edu.utn.frba.ddsi.logistica.dto.eventos.EntregaFallidaEvent;
 import ar.edu.utn.frba.ddsi.logistica.dto.eventos.InicioRutaEvent;
+import ar.edu.utn.frba.ddsi.logistica.dto.eventos.RutaPlanificadaEvent;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +24,10 @@ public class LogisticaEventPublisher {
     ) {
         this.rabbitTemplate = rabbitTemplate;
         this.exchange = exchange;
+    }
+
+    public void publicarRutaPlanificada(RutaPlanificadaEvent event) {
+        publicar("logistica.ruta.planificada", event, "RutaPlanificada rutaId=" + event.rutaId());
     }
 
     public void publicarInicioRuta(InicioRutaEvent event) {

@@ -102,9 +102,22 @@ public class DonacionServiceImpl implements DonacionService {
 
     @Override
     @Transactional // lo llaman los listeners de RabbitMQ, sin sesión abierta: el historial es lazy
+    public void marcarListaParaEntregar(Long donacionId) {
+        DonacionIndependiente d = donacionRepository.findParaActualizar(donacionId)
+                .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + donacionId + " no existe."));
+        if (d.getEstado() != EstadoDonacion.ASIGNADA) {
+            return; // evento repetido, o ya avanzó porque el inicio de ruta llegó antes (ver registrarListaSiFalta)
+        }
+        d.cambiarEstado(EstadoDonacion.LISTA_PARA_ENTREGAR, "Incluida en ruta de entrega", "Servicio de Logística");
+        donacionRepository.save(d);
+    }
+
+    @Override
+    @Transactional // lo llaman los listeners de RabbitMQ, sin sesión abierta: el historial es lazy
     public void marcarEnTraslado(Long donacionId, String linkSeguimiento) {
         DonacionIndependiente d = donacionRepository.findParaActualizar(donacionId)
                 .orElseThrow(() -> new ResourceNotFoundException("La donación independiente con ID " + donacionId + " no existe."));
+        registrarListaSiFalta(d);
         if (d.getEstado() != EstadoDonacion.LISTA_PARA_ENTREGAR) {
             return; // evento repetido, o la entrega ya se registró (ver registrarTrasladoSiFalta)
         }
@@ -119,8 +132,20 @@ public class DonacionServiceImpl implements DonacionService {
      * se registra el traslado antes, sin saltear ningún estado de la máquina.
      */
     private void registrarTrasladoSiFalta(DonacionIndependiente d) {
+        registrarListaSiFalta(d);
         if (d.getEstado() == EstadoDonacion.LISTA_PARA_ENTREGAR) {
             d.cambiarEstado(EstadoDonacion.EN_TRASLADO, "El camión inició el recorrido", "Servicio de Logística");
+        }
+    }
+
+    /**
+     * Lo mismo un paso antes: si el evento de ruta planificada todavía no se procesó (por ejemplo, donaciones estuvo
+     * caído y los eventos se atienden en otro orden), que la ruta ya arrancó prueba que la donación estaba en una
+     * ruta. Se registra LISTA_PARA_ENTREGAR primero, sin saltear estados.
+     */
+    private void registrarListaSiFalta(DonacionIndependiente d) {
+        if (d.getEstado() == EstadoDonacion.ASIGNADA) {
+            d.cambiarEstado(EstadoDonacion.LISTA_PARA_ENTREGAR, "Incluida en ruta de entrega", "Servicio de Logística");
         }
     }
 

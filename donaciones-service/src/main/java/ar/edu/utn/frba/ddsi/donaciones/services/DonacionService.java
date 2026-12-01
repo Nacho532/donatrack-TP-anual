@@ -16,6 +16,8 @@ public interface DonacionService {
     public DonacionResumidaDTO obtenerPorId(Long id);
     public DonacionResumidaDTO actualizar(Long id, DonacionIndependiente actualizacion);
     public DonacionResumidaDTO actualizarParcial(Long id, PatchDonacionDTO patchData);
+    /** Logística la incluyó en una ruta (evento de ruta planificada). Si no está ASIGNADA, no hace nada. */
+    void marcarListaParaEntregar(Long donacionId);
     /** El camión salió con la donación (evento de inicio de ruta de logística). Si ya avanzó, no hace nada. */
     void marcarEnTraslado(Long donacionId, String linkSeguimiento);
     void marcarEntregada(Long donacionId, String patenteCamion, LocalDateTime fechaEntrega);
