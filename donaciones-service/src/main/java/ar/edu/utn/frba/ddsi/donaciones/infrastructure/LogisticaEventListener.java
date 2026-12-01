@@ -4,6 +4,7 @@ import ar.edu.utn.frba.ddsi.donaciones.dto.eventos.EntregaFallidaEvent;
 import ar.edu.utn.frba.ddsi.donaciones.dto.eventos.EntregaExitosaEvent;
 import ar.edu.utn.frba.ddsi.donaciones.dto.eventos.InicioRutaEvent;
 import ar.edu.utn.frba.ddsi.donaciones.dto.eventos.RutaPlanificadaEvent;
+import ar.edu.utn.frba.ddsi.donaciones.exceptions.BusinessException;
 import ar.edu.utn.frba.ddsi.donaciones.exceptions.ResourceNotFoundException;
 import ar.edu.utn.frba.ddsi.donaciones.services.DonacionService;
 import org.slf4j.Logger;
@@ -12,12 +13,24 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 
+/**
+ * Eventos de logística que cambian el estado de las donaciones.
+ *
+ * <p>Dos tipos de error, dos tratamientos:</p>
+ * <ul>
+ *   <li>De datos (la donación no existe, la transición no es válida, la fecha viene mal): reintentar no lo arregla.
+ *       Se loguea y el mensaje se descarta.</li>
+ *   <li>De infraestructura (la base caída, un timeout): la excepción sube. RabbitMQ reintenta (3 intentos,
+ *       {@code spring.rabbitmq.listener.simple.retry}) y, si sigue fallando, el mensaje va a la DLQ de la cola.
+ *       No se pierde ningún cambio de estado. Reprocesar es seguro: cada operación ignora lo que ya se aplicó.</li>
+ * </ul>
+ */
 @Component
 public class LogisticaEventListener {
 
     private static final Logger log = LoggerFactory.getLogger(LogisticaEventListener.class);
-
 
     private final DonacionService donacionService;
 
@@ -32,11 +45,10 @@ public class LogisticaEventListener {
 
         try {
             LocalDateTime fecha = LocalDateTime.parse(event.fechaYHora());
-            // Llama a la implementación (DonacionServiceImpl) para actualizar la base de datos relacional
             donacionService.marcarEntregada(event.donacionId(), event.patenteCamion(), fecha);
             log.info("Donación {} actualizada a ENTREGADA con éxito.", event.donacionId());
-        } catch (Exception e) {
-            log.error("Error al procesar el éxito de entrega para la donación {}: {}", event.donacionId(), e.getMessage());
+        } catch (ResourceNotFoundException | BusinessException | DateTimeParseException e) {
+            log.warn("Entrega exitosa de la donación {} descartada: {}", event.donacionId(), e.getMessage());
         }
     }
 
@@ -46,19 +58,14 @@ public class LogisticaEventListener {
         log.info("Evento RabbitMQ recibido en Donaciones - EntregaFallida: donacionId={}", event.donacionId());
 
         try {
-            // Llama a la implementación (DonacionServiceImpl) para registrar el fallo
             donacionService.marcarEntregaFallida(event.donacionId(), event.motivo());
             log.info("Donación {} actualizada a ENTREGA_FALLIDA con éxito.", event.donacionId());
-        } catch (Exception e) {
-            log.error("Error al procesar el fallo de entrega para la donación {}: {}", event.donacionId(), e.getMessage());
+        } catch (ResourceNotFoundException | BusinessException e) {
+            log.warn("Entrega fallida de la donación {} descartada: {}", event.donacionId(), e.getMessage());
         }
     }
 
-    /**
-     * Ruta creada: sus donaciones pasan a LISTA_PARA_ENTREGAR. Una donación que no existe se saltea (reintentar no la
-     * arregla). Cualquier otro error (por ejemplo, la base caída) sube: RabbitMQ reintenta y, si sigue fallando, el
-     * mensaje va a la DLQ. Reprocesar es seguro: las que ya avanzaron se ignoran.
-     */
+    /** Ruta creada: sus donaciones pasan a LISTA_PARA_ENTREGAR. Una con error de datos se saltea; las demás siguen. */
     @RabbitListener(queues = "${donatrack.queues.ruta-planificada}")
     public void handleRutaPlanificada(RutaPlanificadaEvent event) {
         if (event == null || event.donacionIds() == null) return;
@@ -66,13 +73,13 @@ public class LogisticaEventListener {
         for (Long donacionId : event.donacionIds()) {
             try {
                 donacionService.marcarListaParaEntregar(donacionId);
-            } catch (ResourceNotFoundException e) {
-                log.warn("Ruta {}: la donación {} no existe, se saltea", event.rutaId(), donacionId);
+            } catch (ResourceNotFoundException | BusinessException e) {
+                log.warn("Ruta {}: la donación {} se saltea: {}", event.rutaId(), donacionId, e.getMessage());
             }
         }
     }
 
-    /** Inicio de ruta: las donaciones de la ruta pasan a EN_TRASLADO (una que falle no frena a las demás). */
+    /** Inicio de ruta: las donaciones de la ruta pasan a EN_TRASLADO. Una con error de datos se saltea; las demás siguen. */
     @RabbitListener(queues = "${donatrack.queues.ruta-iniciada}")
     public void handleInicioRuta(InicioRutaEvent event) {
         if (event == null || event.donacionIds() == null) return;
@@ -80,8 +87,8 @@ public class LogisticaEventListener {
         for (Long donacionId : event.donacionIds()) {
             try {
                 donacionService.marcarEnTraslado(donacionId, event.linkSeguimiento());
-            } catch (Exception e) {
-                log.error("No se pudo pasar a EN_TRASLADO la donación {} de la ruta {}: {}", donacionId, event.rutaId(), e.getMessage());
+            } catch (ResourceNotFoundException | BusinessException e) {
+                log.warn("Ruta {}: la donación {} no pasó a EN_TRASLADO: {}", event.rutaId(), donacionId, e.getMessage());
             }
         }
     }
