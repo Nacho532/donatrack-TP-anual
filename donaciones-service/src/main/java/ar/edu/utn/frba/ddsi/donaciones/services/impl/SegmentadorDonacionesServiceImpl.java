@@ -8,6 +8,7 @@ import ar.edu.utn.frba.ddsi.donaciones.models.entities.bien.Foto;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.categorias.Categoria;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.donacion.DonacionIndependiente;
 import ar.edu.utn.frba.ddsi.donaciones.models.entities.subcategorias.Subcategoria;
+import ar.edu.utn.frba.ddsi.donaciones.models.entities.utils.UnidadMedida;
 import ar.edu.utn.frba.ddsi.donaciones.repositories.SubcategoriaRepository;
 import ar.edu.utn.frba.ddsi.donaciones.services.SegmentadorDonacionesService;
 import org.springframework.stereotype.Service;
@@ -71,7 +72,9 @@ public class SegmentadorDonacionesServiceImpl implements SegmentadorDonacionesSe
             LocalDate fechaVencimientoClave = categoria.isEsPerecedero() ? dto.fechaVencimiento() : null;
             Boolean esNuevoClave = categoria.isRequiereEstado() ? dto.esNuevo() : null;
 
-            ClaveSegmentacion clave = new ClaveSegmentacion(subcategoria.getId(), fechaVencimientoClave, esNuevoClave);
+            // La unidad es parte de la clave: cantidadTotal suma las cantidades de los bienes, y sumar kg con
+            // paquetes daría un total sin sentido (y la cobertura de la necesidad saldría mal)
+            ClaveSegmentacion clave = new ClaveSegmentacion(subcategoria.getId(), dto.unidad(), fechaVencimientoClave, esNuevoClave);
 
             if (mapaSegmentado.containsKey(clave)) {
                 mapaSegmentado.get(clave).agregarBien(nuevoBien);
@@ -99,6 +102,7 @@ public class SegmentadorDonacionesServiceImpl implements SegmentadorDonacionesSe
 
     private record ClaveSegmentacion(
             Long subcategoriaId,
+            UnidadMedida unidad,
             LocalDate fechaVencimiento,
             Boolean esNuevo
     ) {}
