@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface DonacionRepository extends JpaRepository<DonacionIndependiente, Long>, JpaSpecificationExecutor<DonacionIndependiente> {
@@ -31,17 +32,29 @@ public interface DonacionRepository extends JpaRepository<DonacionIndependiente,
 
     @Query("""
             select count(d) from DonacionIndependiente d
-            where d.estado = :estado
+            where d.estado in :estados
               and d.necesidadConfirmada.entidad.id = :entidadId
               and d.fechaAsignacion > :desde
             """)
-    long countByEstadoYEntidadDesde(@Param("estado") EstadoDonacion estado,
-                                    @Param("entidadId") Long entidadId,
-                                    @Param("desde") LocalDateTime desde);
+    long countByEstadosYEntidadDesde(@Param("estados") Collection<EstadoDonacion> estados,
+                                     @Param("entidadId") Long entidadId,
+                                     @Param("desde") LocalDateTime desde);
 
-    /** Donaciones asignadas a la entidad (vía su necesidad confirmada) desde la fecha dada. */
+    /**
+     * Estados de una donación que la entidad ya tiene (asignada) o recibió. Si solo se contara ASIGNADA, una donación
+     * dejaría de sumar al pasar a LISTA_PARA_ENTREGAR / EN_TRASLADO / ENTREGADA, y una entidad muy atendida
+     * parecería sub-atendida. ENTREGA_FALLIDA no cuenta: la entidad no la recibió.
+     */
+    Set<EstadoDonacion> ESTADOS_RECIBIDA_O_EN_CAMINO = Set.of(
+            EstadoDonacion.ASIGNADA,
+            EstadoDonacion.LISTA_PARA_ENTREGAR,
+            EstadoDonacion.EN_TRASLADO,
+            EstadoDonacion.ENTREGADA
+    );
+
+    /** Donaciones asignadas a la entidad (vía su necesidad confirmada) desde la fecha dada, en camino o entregadas. */
     default long countDonacionesEntregadasAEntidadDesde(Long entidadId, LocalDateTime haceUnTrimestre) {
-        return countByEstadoYEntidadDesde(EstadoDonacion.ASIGNADA, entidadId, haceUnTrimestre);
+        return countByEstadosYEntidadDesde(ESTADOS_RECIBIDA_O_EN_CAMINO, entidadId, haceUnTrimestre);
     }
 
     List<DonacionIndependiente> findByEstadoIn(Collection<EstadoDonacion> estados);
