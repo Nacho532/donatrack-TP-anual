@@ -10,12 +10,14 @@ import ar.edu.utn.frba.ddsi.logistica.models.entities.camion.Camion;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.deposito.Deposito;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.entrega.Entrega;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.pendientes.DonacionAEntregar;
+import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.EstadoRuta;
 import ar.edu.utn.frba.ddsi.logistica.models.entities.ruta.Ruta;
 import ar.edu.utn.frba.ddsi.logistica.repositories.CamionRepository;
 import ar.edu.utn.frba.ddsi.logistica.repositories.DonacionPendienteRepository;
 import ar.edu.utn.frba.ddsi.logistica.repositories.RutaRepository;
 import ar.edu.utn.frba.ddsi.logistica.services.DepositoService;
 import ar.edu.utn.frba.ddsi.logistica.services.PlanificacionService;
+import org.bson.types.ObjectId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -56,10 +59,11 @@ public class PlanificacionServiceImpl implements PlanificacionService {
     @Override
     public List<String> planificarRutasDelDia() {
         List<DonacionAEntregar> pendientes = donacionPendienteRepository.obtenerPendientesParaPlanificar();
-        List<Camion> disponibles = camionRepository.findDisponibles();
+        List<Camion> disponibles = camionesSinRutaPendiente();
 
         if (pendientes.isEmpty() || disponibles.isEmpty()) {
-            log.info("No hay donaciones pendientes o camiones disponibles, no se solicita planificacion");
+            log.info("No hay donaciones pendientes ({}) o camiones sin ruta asignada ({}), no se solicita planificacion",
+                    pendientes.size(), disponibles.size());
             return List.of();
         }
 
@@ -80,6 +84,22 @@ public class PlanificacionServiceImpl implements PlanificacionService {
         log.info("Planificacion solicitada en {} lote(s) para {} donaciones pendientes", requestIds.size(), pendientes.size());
         return requestIds;
     }
+    /**
+     * Camiones DISPONIBLE que todavía no tienen una ruta PLANIFICADA para hoy o mañana. Un camión sigue DISPONIBLE
+     * hasta que el chofer inicia la ruta: sin este filtro, planificar de nuevo antes de esa salida le daría una
+     * segunda ruta para el mismo día. Una ruta PLANIFICADA de días anteriores que nunca salió no lo bloquea.
+     */
+    private List<Camion> camionesSinRutaPendiente() {
+        LocalDate hoy = LocalDate.now();
+        Set<ObjectId> conRuta = rutaRepository.findByEstado(EstadoRuta.PLANIFICADA).stream()
+                .filter(r -> r.getCamion() != null && r.getFecha() != null && !r.getFecha().isBefore(hoy))
+                .map(r -> r.getCamion().getId())
+                .collect(Collectors.toSet());
+        return camionRepository.findDisponibles().stream()
+                .filter(c -> !conRuta.contains(c.getId()))
+                .toList();
+    }
+
     @Override
     public void procesarResultadoPlanificacion(PlanRouteWebhookPayload payload) {
         if (!"routing.completed".equals(payload.eventType())) {

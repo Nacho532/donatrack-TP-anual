@@ -33,7 +33,8 @@ public class PlanRouteController {
     public ResponseEntity<String> planificar() {
         List<String> requestIds = planificacionService.planificarRutasDelDia();
         if (requestIds.isEmpty()) {
-            return ResponseEntity.ok("No hay donaciones pendientes o camiones disponibles.");
+            return ResponseEntity.ok("No hay donaciones pendientes o camiones libres. Un camión con una ruta "
+                    + "planificada no se vuelve a usar hasta que su chofer la inicie.");
         }
         return ResponseEntity.accepted().body("Planificacion solicitada en " + requestIds.size() + " lote(s): " + requestIds);
     }
