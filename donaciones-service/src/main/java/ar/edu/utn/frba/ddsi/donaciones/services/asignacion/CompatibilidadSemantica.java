@@ -37,7 +37,11 @@ public class CompatibilidadSemantica implements AlgoritmoAsignacion{
         double cantDonacion = donacion.getCantidadTotal();
 
         String descNecesidad = necesidad.getDescripcion();
-        double cantNecesidad = necesidad.getCantidadRequerida().getValor().doubleValue();
+        // Lo que todavía le falta: una necesidad parcialmente satisfecha no pide de nuevo el total
+        double requerida = necesidad.getCantidadRequerida().getValor().doubleValue();
+        double recibida = necesidad.getCantidadRecibida() == null || necesidad.getCantidadRecibida().getValor() == null
+                ? 0.0 : necesidad.getCantidadRecibida().getValor().doubleValue();
+        double cantNecesidad = Math.max(requerida - recibida, 0.0);
 
         double x1 = calcularSimilitudTextual(descDonacion, descNecesidad);
         double x2 = calcularCoberturaVolumen(cantDonacion, cantNecesidad);
