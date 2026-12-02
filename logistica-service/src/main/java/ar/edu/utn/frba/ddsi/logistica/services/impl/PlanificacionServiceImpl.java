@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -90,14 +91,18 @@ public class PlanificacionServiceImpl implements PlanificacionService {
      * segunda ruta para el mismo día. Una ruta PLANIFICADA de días anteriores que nunca salió no lo bloquea.
      */
     private List<Camion> camionesSinRutaPendiente() {
-        LocalDate hoy = LocalDate.now();
-        Set<ObjectId> conRuta = rutaRepository.findByEstado(EstadoRuta.PLANIFICADA).stream()
-                .filter(r -> r.getCamion() != null && r.getFecha() != null && !r.getFecha().isBefore(hoy))
-                .map(r -> r.getCamion().getId())
-                .collect(Collectors.toSet());
+        Set<ObjectId> conRuta = camionesConRutaPendiente();
         return camionRepository.findDisponibles().stream()
                 .filter(c -> !conRuta.contains(c.getId()))
                 .toList();
+    }
+
+    private Set<ObjectId> camionesConRutaPendiente() {
+        LocalDate hoy = LocalDate.now();
+        return rutaRepository.findByEstado(EstadoRuta.PLANIFICADA).stream()
+                .filter(r -> r.getCamion() != null && r.getFecha() != null && !r.getFecha().isBefore(hoy))
+                .map(r -> r.getCamion().getId())
+                .collect(Collectors.toCollection(HashSet::new));
     }
 
     @Override
@@ -113,6 +118,8 @@ public class PlanificacionServiceImpl implements PlanificacionService {
 
 
         Deposito depositoOrigen = depositoService.obtenerDeposito();
+        // Con varios lotes (o dos planificaciones seguidas) el mismo camion puede venir en mas de una respuesta
+        Set<ObjectId> camionesOcupados = camionesConRutaPendiente();
 
         for (RouteResultWebhookDto rutaResultado : payload.data().routes()) {
             Camion camion = camionesPorId.get(rutaResultado.truckId());
@@ -120,7 +127,11 @@ public class PlanificacionServiceImpl implements PlanificacionService {
                 log.warn("Camion {} no encontrado, se omite la ruta {}", rutaResultado.truckId(), rutaResultado.assignedRouteId());
                 continue;
             }
-
+            if (camionesOcupados.contains(camion.getId())) {
+                log.warn("Camion {} ya tiene una ruta planificada, se omite la ruta {} (sus donaciones quedan pendientes)",
+                        camion.getPatente(), rutaResultado.assignedRouteId());
+                continue;
+            }
 
             Ruta ruta = new Ruta(camion, depositoOrigen, LocalDate.now().plusDays(1));
             List<Long> asignadas = new ArrayList<>();
@@ -144,6 +155,7 @@ public class PlanificacionServiceImpl implements PlanificacionService {
                 continue;
             }
             Ruta guardada = rutaRepository.save(ruta);
+            camionesOcupados.add(camion.getId());
             asignadas.forEach(donacionPendienteRepository::eliminar);
             // Por evento y no por HTTP: si donaciones está caído, el aviso espera en su cola y no se pierde
             eventPublisher.publicarRutaPlanificada(new RutaPlanificadaEvent(guardada.getIdAsString(), asignadas));
