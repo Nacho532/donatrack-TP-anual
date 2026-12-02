@@ -164,6 +164,13 @@ public class DonacionIndependiente {
         this.estadoActual = this.estadoActual.transicionar(nuevoEstado);
         this.estado = this.estadoActual.getTipo();
 
+        // Vuelve al depósito (tras una entrega fallida): ya no está asignada a ninguna necesidad. Si no se limpia,
+        // sigue figurando en la entidad anterior hasta que se la asigne de nuevo. El historial conserva a quién fue.
+        if (this.estado == EstadoDonacion.EN_DEPOSITO) {
+            this.necesidadConfirmada = null;
+            this.fechaAsignacion = null;
+        }
+
         this.historial.add(new HistorialDonacion(estadoAnterior, nuevoEstado, motivo, usuarioResponsable));
     }
 }
