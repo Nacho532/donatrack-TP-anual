@@ -1,0 +1,128 @@
+@startuml modelo-documental-logistica
+!include ../estilo.iuml
+skinparam class {
+  HeaderBackgroundColor #E8EEF7
+  BorderColor #3D5A80
+}
+title Servicio de Logística — modelo de datos documental (MongoDB · logistica_db)
+caption Persistido con Morphia. Una caja = una colección; los subdocumentos (<<embebido>>) viajan dentro del documento padre.\nLas flechas punteadas son referencias por id (@Reference); los ids de donación, entidad y donante apuntan a donaciones_db sin FK.
+
+class "camiones" as camiones <<colección>> {
+  _id : ObjectId
+  patente : string
+  capacidadVolumen : double «m³»
+  capacidadCarga : double «kg»
+  altura : double
+  estado : string «DISPONIBLE | EN_RUTA | FUERA_DE_SERVICIO»
+  ubicacionActual : { … }
+}
+class "ubicacionActual" as ubic <<embebido>> {
+  latitud : double
+  longitud : double
+  velocidad : double «km/h»
+  fechaHora : date
+}
+
+class "ubicaciones_camion" as ubics <<colección>> {
+  _id : ObjectId
+  camionId : ObjectId
+  latitud : double
+  longitud : double
+  velocidad : double
+  fechaHora : date
+}
+note bottom of ubics
+  Serie histórica del GPS: un documento
+  por reporte. Crece mucho y solo se
+  agrega (append-only), ideal para
+  una colección documental.
+end note
+
+class "depositos" as depositos <<colección>> {
+  _id : ObjectId
+  direccion : string
+  latitud : double
+  longitud : double
+}
+
+class "donaciones_pendientes" as pend <<colección>> {
+  _id : ObjectId
+  donacionId : long
+  entidadBeneficiariaId : long
+  donanteId : long
+  direccionDestino : string
+  latitud : double
+  longitud : double
+  subcategoria : string
+  cantidad : double
+  volumenM3 : double
+  intentosFallidos : int
+  ultimoMotivoFallo : string
+  requiereRevisionManual : bool
+  entregaNoRecibida : bool
+}
+note bottom of pend
+  Cola de trabajo del planificador:
+  las donaciones asignadas que todavía
+  no entraron en una ruta.
+end note
+
+class "rutas" as rutas <<colección>> {
+  _id : ObjectId
+  camion : ref → camiones
+  depositoOrigen : ref → depositos
+  entregas : [ ref → entregas ]
+  fecha : date
+  estado : string «PLANIFICADA | INICIADA | FINALIZADA»
+  choferId : string
+  choferNombre : string
+}
+
+class "entregas" as entregas <<colección>> {
+  _id : ObjectId
+  donacion : { … copia de la donación pendiente }
+  entidadBeneficiariaId : long
+  donanteId : long
+  direccionDestino : string
+  orden : int «parada dentro de la ruta»
+  patenteCamion : string
+  estado : string «PENDIENTE | EN_TRASLADO | ENTREGADA | NO_RECIBIDA»
+  fechaEntrega : date
+  justificacionFallo : string
+  fotosRecepcion : [ { … } ]
+  historial : [ { … } ]
+}
+class "donacion" as edon <<embebido>> {
+  donacionId, entidadBeneficiariaId,
+  donanteId, direccionDestino,
+  latitud, longitud, subcategoria,
+  cantidad, volumenM3, …
+}
+class "fotosRecepcion[ ]" as efoto <<embebido>> {
+  rutaArchivo : string
+  nombre : string
+}
+class "historial[ ]" as ehist <<embebido>> {
+  estadoAnterior : string
+  estadoNuevo : string
+  fecha : date
+  motivo : string
+  usuarioResponsable : string
+}
+note right of entregas
+  **Desnormalización**: la entrega guarda
+  la patente y una copia de la donación,
+  así el seguimiento y el listado de la
+  entidad se resuelven con una sola lectura.
+end note
+
+camiones *-- ubic
+ubics ..> camiones : camionId
+rutas ..> "1" camiones : @Reference
+rutas ..> "1" depositos : @Reference
+rutas ..> "1..*" entregas : @Reference
+entregas *-- "1" edon
+entregas *-- "0..*" efoto
+entregas *-- "1..*" ehist
+pend .[hidden]. edon
+@enduml

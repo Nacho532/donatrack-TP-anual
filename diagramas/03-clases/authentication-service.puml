@@ -1,0 +1,175 @@
+@startuml authentication-service
+!include ../estilo.iuml
+title Servicio de Autenticación — diagrama de clases
+caption Cuentas de usuario, emisión de JWT (RS256 + JWKS) y outbox transaccional de eventos.
+
+package "Dominio" {
+  class Usuario <<Entity>> {
+    - id : UUID
+    - email : String
+    - passwordHash : String
+    - rol : Rol
+    - nombre : String
+    --
+    + cambiarPasswordHash(hash : String)
+  }
+
+  enum Rol {
+    DONANTE
+    ENTIDAD
+    ADMIN
+    CHOFER
+    --
+    - autoRegistrable : boolean
+    + esAutoRegistrable() : boolean
+  }
+
+  class EventoPendiente <<Entity>> {
+    - id : Long
+    - routingKey : String
+    - cuerpo : byte[]
+    - tipoContenido : String
+    - tipoJava : String
+    - creado : LocalDateTime
+    - enviado : LocalDateTime
+    --
+    + marcarEnviado(fecha : LocalDateTime)
+  }
+  note right of EventoPendiente
+    **Transactional Outbox**: el evento se guarda
+    en la misma transacción que el Usuario y
+    se publica después en RabbitMQ.
+  end note
+
+  class UsuarioFactory <<Factory>> {
+    - passwordEncoder : PasswordEncoder
+    --
+    + crearParaRegistro(email, password, rol) : Usuario
+    + crearAdmin(email, password) : Usuario
+    + crearConPasswordTemporal(email, rol) : CuentaNueva
+    + crearCuentaInterna(email, nombre, rol) : CuentaNueva
+    + {static} normalizarEmail(email) : String
+  }
+
+  class CuentaNueva <<record>> {
+    usuario : Usuario
+    passwordTemporal : String
+  }
+}
+
+package "Servicios" {
+  interface RegistroService {
+    + registrar(req : RegistroRequest) : UsuarioResponse
+    + eliminar(id : UUID)
+  }
+  interface LoginService {
+    + login(req : LoginRequest) : LoginResponse
+  }
+  interface CuentaInternaService {
+    + listar(rol : Rol) : List<CuentaInternaResponse>
+    + crear(req : CuentaInternaRequest) : CuentaInternaResponse
+    + eliminar(id : UUID, solicitante : UUID)
+  }
+  interface AltaImportadaService {
+    + crearCuenta(evento : DonanteImportadoEvent)
+  }
+  interface MiCuentaService {
+    + cambiarPassword(usuarioId : UUID, req : CambioPasswordRequest)
+  }
+}
+
+package "Seguridad" {
+  interface TokenService {
+    + generar(usuario : Usuario) : String
+  }
+  class JwtTokenService {
+    - clavePrivada : RSAPrivateKey
+    - kid : String
+    - expiracionMs : long
+    + generar(usuario : Usuario) : String
+  }
+  class JwksController <<RestController>> {
+    + jwks() : Map  «GET /.well-known/jwks.json»
+  }
+  class TokenInterceptor <<HandlerInterceptor>> {
+    valida JWT y rol por ruta
+  }
+  class ClaveInternaInterceptor <<HandlerInterceptor>> {
+    valida X-Clave-Interna
+  }
+}
+
+package "Infraestructura (RabbitMQ)" {
+  class OutboxPublisher <<Component>> {
+    + registrar(routingKey : String, evento : Object)
+    + publicarPendientes()  «@Scheduled cada 2 s»
+  }
+  class DonacionesEventListener <<RabbitListener>> {
+    + onDonanteImportado(e : DonanteImportadoEvent)
+    «q.auth.donante-importado»
+  }
+  class DonanteImportadoEvent <<record>> {
+    donanteId : Long
+    email : String
+    importacionId : UUID
+  }
+  class UsuarioCreadoEvent <<record>> {
+    usuarioId : UUID
+    donanteId : Long
+    email : String
+    passwordTemporal : String
+    importacionId : UUID
+  }
+  class CuentaInternaCreadaEvent <<record>> {
+    usuarioId : UUID
+    email : String
+    passwordTemporal : String
+    rol : Rol
+    nombre : String
+  }
+  class CuentaInternaEliminadaEvent <<record>> {
+    usuarioId : UUID
+    rol : Rol
+  }
+}
+
+package "Controladores REST" {
+  class AuthController <<RestController>> {
+    POST /auth/registro
+    POST /auth/login
+    DELETE /auth/usuarios/{id}
+  }
+  class CuentasInternasController <<RestController>> {
+    GET / POST /auth/cuentas-internas
+    DELETE /auth/cuentas-internas/{id}
+  }
+  class MiCuentaController <<RestController>> {
+    PUT /auth/mi-cuenta/password
+  }
+}
+
+Usuario "1" --> "1" Rol
+CuentaNueva --> Usuario
+UsuarioFactory ..> Usuario : <<create>>
+UsuarioFactory ..> CuentaNueva : <<create>>
+JwtTokenService ..|> TokenService
+
+AuthController --> RegistroService
+AuthController --> LoginService
+CuentasInternasController --> CuentaInternaService
+MiCuentaController --> MiCuentaService
+
+RegistroService ..> UsuarioFactory
+LoginService ..> TokenService
+CuentaInternaService ..> UsuarioFactory
+CuentaInternaService ..> OutboxPublisher : cuenta interna\ncreada / eliminada
+AltaImportadaService ..> UsuarioFactory
+AltaImportadaService ..> OutboxPublisher : auth.usuario.creado
+
+DonacionesEventListener --> AltaImportadaService
+DonacionesEventListener ..> DonanteImportadoEvent
+OutboxPublisher "1" --> "*" EventoPendiente : guarda y publica
+OutboxPublisher ..> UsuarioCreadoEvent
+OutboxPublisher ..> CuentaInternaCreadaEvent
+OutboxPublisher ..> CuentaInternaEliminadaEvent
+@enduml

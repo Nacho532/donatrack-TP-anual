@@ -1,0 +1,188 @@
+@startuml der-donaciones
+!include estilo-der.iuml
+title Servicio de Donaciones — DER físico (MySQL · donaciones_db)
+caption Tablas generadas por Hibernate a partir de las entidades JPA. Las colecciones de valores (@ElementCollection) son tablas sin id propio.\nLos valores embebidos (Cantidad, MedioDeContacto) se guardan como columnas de la tabla dueña.
+
+' ---------- Personas ----------
+entity "persona_donante" as pd {
+  * id : BIGINT <<PK>>
+  --
+  * tipo_persona : ENUM('HUMANA','JURIDICA')
+  ° nombre : VARCHAR(100)
+  ° apellido : VARCHAR(100)
+  ° fecha_de_nacimiento : DATE
+  ° genero : ENUM
+  ° razon_social : VARCHAR(100)
+  ° tipo_entidad : ENUM
+  ° rubro : VARCHAR(100)
+  ° tipo_documento : ENUM('DNI','CUIT')
+  ° documento : VARCHAR(20)
+  ° direccion : VARCHAR(100)
+  ° medio_predet_tipo : VARCHAR(20)
+  ° medio_predet_valor : VARCHAR(255)
+  ° ultima_actividad : DATETIME(6)
+  ° usuario_id : BINARY(16) <<UQ>>
+}
+
+entity "donante_medio_contacto" as dmc {
+  * donante_id : BIGINT <<FK>>
+  --
+  ° medio : ENUM('EMAIL','TELEFONO','WHATSAPP')
+  ° contacto : VARCHAR(255)
+}
+
+entity "representante_donante_juridico" as rdj {
+  * donante_id : BIGINT <<FK>>
+  --
+  ° nombre : VARCHAR(255)
+  ° correo_electronico : VARCHAR(255)
+}
+
+entity "persona_administradora" as pa {
+  * id : BIGINT <<PK>>
+  --
+  ° nombre : VARCHAR(100)
+  * email : VARCHAR(255)
+  ° usuario_id : BINARY(16) <<UQ>>
+}
+
+entity "verificacion_vinculo" as vv {
+  * id : BIGINT <<PK>>
+  --
+  * donante_id : BIGINT <<UQ>>
+  * usuario_id : BINARY(16)
+  * email : VARCHAR(255)
+  * codigo_hash : VARCHAR(64) «SHA-256»
+  * vence : DATETIME(6)
+  * intentos : INT
+}
+
+' ---------- Entidades y necesidades ----------
+entity "entidad_beneficiaria" as eb {
+  * id : BIGINT <<PK>>
+  --
+  ° razon_social : VARCHAR(255)
+  ° direccion : VARCHAR(255)
+  ° telefono : VARCHAR(255)
+  ° latitud : DOUBLE
+  ° longitud : DOUBLE
+  ° usuario_id : BINARY(16) <<UQ>>
+}
+
+entity "entidad_representante" as er {
+  * entidad_beneficiaria_id : BIGINT <<FK>>
+  --
+  ° nombre : VARCHAR(255)
+  ° correo_electronico : VARCHAR(255)
+}
+
+entity "necesidad" as nec {
+  * id : BIGINT <<PK>>
+  --
+  ° entidad_id : BIGINT <<FK>>
+  ° subcategoria_id : BIGINT <<FK>>
+  ° descripcion : VARCHAR(255)
+  ° cant_requerida_valor : DECIMAL(38,2)
+  ° cant_requerida_unidad : ENUM
+  ° cant_recibida_valor : DECIMAL(38,2)
+  ° cant_recibida_unidad : ENUM
+  ° tipo : ENUM('EXTRAORDINARIA','RECURRENTE')
+  ° periodicidad : ENUM('SEMANAL','MENSUAL')
+  ° fecha_creacion : DATETIME(6)
+  ° fecha_vencimiento : DATETIME(6)
+  ° estado : ENUM
+}
+
+' ---------- Catálogo ----------
+entity "categoria" as cat {
+  * id : BIGINT <<PK>>
+  --
+  * nombre : VARCHAR(100)
+  * descripcion : VARCHAR(255)
+  * requiere_estado : BIT(1)
+  * es_perecedero : BIT(1)
+}
+
+entity "subcategoria" as sub {
+  * id : BIGINT <<PK>>
+  --
+  * categoria_id : BIGINT <<FK>>
+  * nombre : VARCHAR(100)
+  * descripcion : VARCHAR(255)
+}
+
+' ---------- Donaciones ----------
+entity "carga_donacion" as cd {
+  * id : BIGINT <<PK>>
+  --
+  * donante_id : BIGINT <<FK>>
+  * fecha_registro : DATE
+}
+
+entity "donacion_independiente" as di {
+  * id : BIGINT <<PK>>
+  --
+  * carga_donacion_id : BIGINT <<FK>>
+  * donante_id : BIGINT <<FK>>
+  * subcategoria_id : BIGINT <<FK>>
+  ° necesidad_id : BIGINT <<FK>>
+  * cantidad_total : DOUBLE
+  ° unidad : ENUM
+  ° fecha_vencimiento : DATE
+  ° es_nuevo : BIT(1)
+  * estado_actual : ENUM(EstadoDonacion)
+  ° fecha_registro : DATETIME(6)
+  ° fecha_asignacion : DATETIME(6)
+  ° volumen_m3 : DOUBLE
+}
+
+entity "historial_donacion" as hd {
+  * id : BIGINT <<PK>>
+  --
+  * donacion_independiente_id : BIGINT <<FK>>
+  * estado_anterior : ENUM(EstadoDonacion)
+  * estado_nuevo : ENUM(EstadoDonacion)
+  * fecha : DATETIME(6)
+  ° motivo : VARCHAR(255)
+  * usuario_responsable : VARCHAR(255)
+}
+
+entity "bien" as bien {
+  * id : BIGINT <<PK>>
+  --
+  * donacion_independiente_id : BIGINT <<FK>>
+  ° descripcion : VARCHAR(255)
+  * cantidad : DOUBLE
+  ° unidad : ENUM
+}
+
+entity "foto" as foto {
+  * id : BIGINT <<PK>>
+  --
+  * donacion_independiente_id : BIGINT <<FK>>
+  * ruta_archivo : VARCHAR(255)
+  ° nombre : VARCHAR(255)
+}
+
+pd ||--o{ dmc
+pd ||--o{ rdj
+pd ||..o| vv : donante_id
+pd ||--o{ cd
+pd ||--o{ di
+eb ||--o{ er
+eb |o--o{ nec
+cat ||--o{ sub
+sub |o--o{ nec
+sub ||--o{ di
+cd ||--|{ di
+nec |o--o{ di : necesidad_id
+di ||--|{ hd
+di ||--|{ bien
+di ||--o{ foto
+
+note top of di
+  **Desnormalización**: estado_actual guarda
+  el estado vigente para filtrar rápido
+  (listados, GraphQL) sin recorrer el historial.
+end note
+@enduml

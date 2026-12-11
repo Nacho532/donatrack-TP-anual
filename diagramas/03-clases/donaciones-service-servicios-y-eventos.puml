@@ -1,0 +1,164 @@
+@startuml donaciones-service-servicios-y-eventos
+!include ../estilo.iuml
+left to right direction
+title Servicio de Donaciones — servicios, tareas programadas y Observer
+caption Los servicios avisan a otros servicios a través de observers: por HTTP a logística y por RabbitMQ al resto.\nLos publishers de RabbitMQ publican después del commit de la transacción.
+
+package "Entradas" {
+  class "Controladores REST" as Rest <<RestController>> {
+    /donaciones-service/donaciones
+    /donaciones-service/donantes
+    /donaciones-service/entidades-beneficiarias/{id}/necesidades
+    /donaciones-service/categorias/{id}/subcategorias
+    /donaciones-service/donaciones/{id}/asignaciones
+  }
+  class DonacionesGraphqlController <<GraphQL>> {
+    donaciones(filtro, pagina, tamanio)
+    donacion(id)
+    «solo ADMIN»
+  }
+  class LogisticaEventListener <<RabbitListener>> {
+    logistica.ruta.planificada
+    logistica.ruta.iniciada
+    logistica.entrega.exitosa
+    logistica.entrega.fallida
+  }
+  class AuthEventListener <<RabbitListener>> {
+    auth.usuario.creado
+  }
+  class CuentasInternasEventListener <<RabbitListener>> {
+    auth.cuenta-interna.creada
+    auth.cuenta-interna.eliminada
+  }
+  class AsignacionScheduler <<Scheduled>> {
+    cron 03:00
+  }
+  class RenovacionNecesidadesScheduler <<Scheduled>> {
+    cada minuto: llama a
+    Necesidad.renovarSiTerminoElPeriodo()
+  }
+  class InactividadScheduler <<Scheduled>> {
+    08:05, más de 20 días
+  }
+}
+
+package "Servicios" {
+  class DonacionService <<Service>> {
+    + registrarDonacion(...)
+    + buscar(filtro)
+    + marcarListaParaEntregar(id)
+    + marcarEnTraslado(id)
+    + marcarEntregada(id)
+    + marcarEntregaFallida(id, motivo)
+    + darDeBaja(id, motivo)
+  }
+  class SegmentadorDonacionesService <<Service>> {
+    + segmentar(bienes) : List<DonacionIndependiente>
+  }
+  class AsignacionService <<Service>> {
+    + ejecutar(d)
+    + confirmarAsignacion(...)
+  }
+  class NecesidadService <<Service>> {
+    + create(entidadId, datos)
+    + update(id, datos)
+    + verificarAcceso(entidadId, usuario)
+  }
+  class DonanteService <<Service>> {
+    + create(datos)
+    + crearEnDeposito(datos)
+    + vincularCuenta(donanteId, usuarioId)
+  }
+  class DonanteImportService <<Service>> {
+    + importarDonantes(csv)
+    «lotes de 500 filas»
+  }
+  class ImportacionEnSegundoPlano <<Service>> {
+    + iniciar(csv)
+    + estado(id)
+  }
+  class VerificacionVinculoService <<Service>> {
+    + iniciar(...)
+    + verificar(codigo)
+    publica donaciones.vinculo.codigo
+  }
+  class EntidadBeneficiariaService <<Service>>
+  class PersonaAdministradoraService <<Service>>
+}
+
+package "Observer" {
+  interface ObservadorDonaciones {
+    + donacionAsignada(d, necesidad)
+    + donanteInactivo(donante)
+    + rutaIniciada(d, link)
+    + entregaExitosa(d, patente, fecha)
+    + entregaFallida(d, motivo)
+  }
+  interface ObservadorRegistroDonacion {
+    + donacionRegistrada(donante, d)
+  }
+  interface ObservadorRegistroDonante {
+    + donanteRegistrado(donante)
+  }
+  interface ObservadorRegistroEntidadBeneficiaria {
+    + entidadRegistrada(entidad)
+  }
+  interface ObservadorRegistroAdministrador {
+    + administradorRegistrado(admin)
+  }
+  interface ObservadorImportacionDonante {
+    + donanteImportadoSinCuenta(donante, email, importacionId)
+  }
+
+  class LogisticaHttpObserver {
+    POST logística /donaciones
+    REST + X-Clave-Interna
+  }
+  class NotificacionesRabbitPublisher {
+    donaciones.donacion.asignada
+    donaciones.donante.inactivo
+  }
+  class IncentivosRabbitPublisher {
+    donaciones.donacion.registrada
+  }
+  class ContactosRabbitPublisher {
+    donaciones.contactos.actualizados
+  }
+  class CuentasRabbitPublisher {
+    donaciones.donante.importado
+  }
+}
+
+Rest --> DonacionService
+Rest --> NecesidadService
+Rest --> DonanteService
+Rest --> AsignacionService
+Rest --> ImportacionEnSegundoPlano
+DonacionesGraphqlController --> DonacionService
+LogisticaEventListener --> DonacionService
+AuthEventListener --> DonanteService
+CuentasInternasEventListener --> PersonaAdministradoraService
+AsignacionScheduler --> AsignacionService
+InactividadScheduler --> ObservadorDonaciones
+
+DonacionService --> SegmentadorDonacionesService
+DonacionService --> ObservadorRegistroDonacion
+DonacionService --> ObservadorDonaciones
+AsignacionService --> ObservadorDonaciones
+ImportacionEnSegundoPlano --> DonanteImportService
+DonanteImportService --> ObservadorRegistroDonante
+DonanteImportService --> ObservadorImportacionDonante
+DonanteService --> ObservadorRegistroDonante
+DonanteService --> ObservadorImportacionDonante
+DonanteService --> VerificacionVinculoService
+EntidadBeneficiariaService --> ObservadorRegistroEntidadBeneficiaria
+PersonaAdministradoraService --> ObservadorRegistroAdministrador
+
+LogisticaHttpObserver ..|> ObservadorDonaciones
+NotificacionesRabbitPublisher ..|> ObservadorDonaciones
+IncentivosRabbitPublisher ..|> ObservadorRegistroDonacion
+ContactosRabbitPublisher ..|> ObservadorRegistroDonante
+ContactosRabbitPublisher ..|> ObservadorRegistroEntidadBeneficiaria
+ContactosRabbitPublisher ..|> ObservadorRegistroAdministrador
+CuentasRabbitPublisher ..|> ObservadorImportacionDonante
+@enduml

@@ -1,0 +1,292 @@
+@startuml donaciones-service-dominio
+!include ../estilo.iuml
+title Servicio de Donaciones — modelo de dominio
+caption Donantes, entidades beneficiarias y sus necesidades, catálogo de bienes y donaciones con su trazabilidad.\nEstados y asignación: donaciones-service-estados-y-asignacion · Servicios y eventos: donaciones-service-servicios-y-eventos.
+
+package "common-lib" {
+  interface Contactable {
+    + obtenerMediosContacto() : List<MedioDeContacto>
+    + obtenerTodosMedioPorTipo(tipo) : List<MedioDeContacto>
+  }
+  class MedioDeContacto <<Embeddable>> {
+    - medio : TipoMedioDeContacto
+    - contacto : String
+  }
+  enum TipoMedioDeContacto {
+    EMAIL
+    TELEFONO
+    WHATSAPP
+  }
+}
+
+package "Personas" {
+  class PersonaDonante <<Entity>> {
+    - id : Long
+    - tipoPersona : TipoPersona
+    .. persona humana ..
+    - nombre : String
+    - apellido : String
+    - fechaDeNacimiento : LocalDate
+    - genero : Genero
+    .. persona jurídica ..
+    - razonSocial : String
+    - tipoEntidad : TipoEntidad
+    - rubro : String
+    .. comunes ..
+    - tipoDocumento : TipoDocumento
+    - documento : String
+    - direccion : String
+    - mediosDeContacto : List<MedioDeContacto>
+    - medioPredeterminado : MedioDeContacto
+    - representantes : List<Representante>
+    - ultimaActividad : LocalDateTime
+    - usuarioId : UUID
+    --
+    + agregarMedio(m : MedioDeContacto)
+    + reemplazarTelefono(telefono : String)
+    + agregarRepresentante(r : Representante)
+  }
+
+  class PersonaAdministradora <<Entity>> {
+    - id : Long
+    - nombre : String
+    - email : String
+    - usuarioId : UUID
+  }
+
+  class VerificacionVinculo <<Entity>> {
+    - id : Long
+    - donanteId : Long
+    - usuarioId : UUID
+    - email : String
+    - codigoHash : String
+    - vence : LocalDateTime
+    - intentos : int
+    --
+    + renovar(usuarioId, email, codigoHash, vence)
+    + vencida(ahora) : boolean
+    + agotada() : boolean
+    + coincide(hash) : boolean
+  }
+  note bottom of VerificacionVinculo
+    Código de 6 dígitos por email (30 min, 5 intentos)
+    para vincular una cuenta nueva con un perfil
+    cargado antes por CSV o en el depósito.
+  end note
+
+  class Representante <<Embeddable>> {
+    - nombre : String
+    - correoElectronico : String
+  }
+
+  enum TipoPersona {
+    HUMANA
+    JURIDICA
+  }
+  enum TipoDocumento {
+    DNI
+    CUIT
+  }
+  enum Genero {
+    MASCULINO
+    FEMENINO
+    INDEFINIDO
+  }
+  enum TipoEntidad {
+    GUBERNAMENTAL
+    ONG
+    EMPRESA
+    INSTITUCION
+  }
+}
+
+package "Entidades beneficiarias y necesidades" {
+  class EntidadBeneficiaria <<Entity>> {
+    - id : Long
+    - razonSocial : String
+    - direccion : String
+    - telefono : String
+    - latitud : Double
+    - longitud : Double
+    - usuarioId : UUID
+    - representantes : List<Representante>
+    --
+    + agregarNecesidad(n : Necesidad)
+    + agregarNecesidadRecurrente(n : Necesidad)
+    + agregarRepresentante(r : Representante)
+    + ubicarEn(latitud, longitud)
+  }
+
+  class Necesidad <<Entity>> {
+    - id : Long
+    - descripcion : String
+    - cantidadRequerida : Cantidad
+    - cantidadRecibida : Cantidad
+    - tipo : TipoNecesidad
+    - periodicidad : Periodicidad
+    - fechaCreacion : LocalDateTime
+    - fechaVencimiento : LocalDateTime
+    - estado : EstadoNecesidad
+    --
+    + Satisfacer(cantidad : Cantidad)
+    + aceptaDonaciones(ahora) : boolean
+    + renovarSiTerminoElPeriodo(ahora) : boolean
+  }
+  note right of Necesidad
+    **fechaVencimiento**: fecha límite si es
+    EXTRAORDINARIA; fin del período en curso
+    si es RECURRENTE (se renueva sola).
+  end note
+
+  enum TipoNecesidad {
+    EXTRAORDINARIA
+    RECURRENTE
+  }
+  enum Periodicidad {
+    SEMANAL
+    MENSUAL
+    --
+    + finDelPeriodo(desde) : LocalDateTime
+  }
+  enum EstadoNecesidad {
+    ABIERTA
+    PARCIALMENTE_SATISFECHA
+    SATISFECHA
+    PENDIENTE
+    CERRADA
+  }
+}
+
+package "Catálogo de bienes" {
+  class Categoria <<Entity>> {
+    - id : Long
+    - nombre : String
+    - descripcion : String
+    - requiereEstado : boolean
+    - esPerecedero : boolean
+  }
+  note bottom of Categoria
+    Define qué datos se piden al donar:
+    **requiereEstado** → nuevo / usado,
+    **esPerecedero** → fecha de vencimiento.
+  end note
+  class Subcategoria <<Entity>> {
+    - id : Long
+    - nombre : String
+    - descripcion : String
+  }
+}
+
+package "Donaciones" {
+  class CargaDonacion <<Entity>> {
+    - id : Long
+    - fechaRegistro : LocalDate
+  }
+  note bottom of CargaDonacion
+    Lo que trajo un donante al depósito en
+    una visita. Se **segmenta** en donaciones
+    independientes por subcategoría + unidad
+    + vencimiento + estado (nuevo/usado).
+  end note
+
+  class DonacionIndependiente <<Entity>> {
+    - id : Long
+    - cantidadTotal : double
+    - unidad : UnidadMedida
+    - fechaVencimiento : LocalDate
+    - esNuevo : Boolean
+    - estado : EstadoDonacion
+    - estadoActual : EstadoDonacionState  «@Transient»
+    - fechaRegistro : LocalDateTime
+    - fechaAsignacion : LocalDateTime
+    - volumenM3 : double
+    --
+    + agregarBien(b : Bien)
+    + agregarFoto(f : Foto)
+    + cambiarEstado(nuevo, motivo, usuarioResponsable)
+  }
+
+  class Bien <<Entity>> {
+    - id : Long
+    - descripcion : String
+    - cantidad : double
+    - unidad : UnidadMedida
+  }
+  class Foto <<Entity>> {
+    - id : Long
+    - archivoId : String
+    - nombre : String
+  }
+  class HistorialDonacion <<Entity>> {
+    - id : Long
+    - estadoAnterior : EstadoDonacion
+    - estadoNuevo : EstadoDonacion
+    - fecha : LocalDateTime
+    - motivo : String
+    - usuarioResponsable : String
+  }
+  note bottom of HistorialDonacion
+    Trazabilidad: un registro
+    por cada cambio de estado.
+  end note
+
+  enum EstadoDonacion {
+    REGISTRADA
+    EN_DEPOSITO
+    ASIGNADA
+    LISTA_PARA_ENTREGAR
+    EN_TRASLADO
+    ENTREGADA
+    ENTREGA_FALLIDA
+    VENCIDA
+    CANCELADA
+  }
+}
+
+package "Valores" {
+  class Cantidad <<Embeddable>> {
+    - valor : BigDecimal
+    - unidad : UnidadMedida
+  }
+  enum UnidadMedida {
+    KILOGRAMOS
+    UNIDADES
+    LITROS
+    METROS
+  }
+}
+
+' --- Relaciones ---
+PersonaDonante ..|> Contactable
+EntidadBeneficiaria ..|> Contactable
+MedioDeContacto --> TipoMedioDeContacto
+PersonaDonante *-- "0..*" MedioDeContacto : mediosDeContacto
+PersonaDonante *-- "0..*" Representante : representantes\n(jurídica)
+PersonaDonante --> TipoPersona
+PersonaDonante --> TipoDocumento
+PersonaDonante --> Genero
+PersonaDonante --> TipoEntidad
+VerificacionVinculo ..> PersonaDonante : donanteId
+
+EntidadBeneficiaria "1" *-- "0..*" Necesidad : necesidades
+Necesidad "0..*" --> "1" Subcategoria
+Necesidad --> TipoNecesidad
+Necesidad --> Periodicidad
+Necesidad --> EstadoNecesidad
+Necesidad *-- "2" Cantidad : requerida /\nrecibida
+
+Subcategoria "0..*" --> "1" Categoria
+
+CargaDonacion "0..*" --> "1" PersonaDonante : donante
+CargaDonacion "1" o-- "1..*" DonacionIndependiente : donacionesSegmentadas
+DonacionIndependiente "0..*" --> "1" PersonaDonante : donante
+DonacionIndependiente "0..*" --> "1" Subcategoria
+DonacionIndependiente "0..*" --> "0..1" Necesidad : necesidadConfirmada
+DonacionIndependiente "1" *-- "1..*" Bien : bienesAsociados
+DonacionIndependiente "1" *-- "0..*" Foto : fotos
+DonacionIndependiente "1" *-- "1..*" HistorialDonacion : historial
+DonacionIndependiente --> EstadoDonacion
+HistorialDonacion --> EstadoDonacion
+Bien --> UnidadMedida
+Cantidad --> UnidadMedida
+@enduml

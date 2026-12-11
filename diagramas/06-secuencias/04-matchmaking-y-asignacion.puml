@@ -1,0 +1,59 @@
+@startuml 04-matchmaking-y-asignacion
+!include ../estilo.iuml
+autonumber "<b>0."
+title Secuencia — Flujo 4: matchmaking y asignación de destino
+caption Los algoritmos solo proponen (Strategy). La decisión final es de la persona administradora; recién al confirmar\nla donación pasa a ASIGNADA y se avisa a logística (REST) y a notificaciones (evento).
+
+actor "Administradora" as Adm
+participant "SSR\n(AdminAsignacionController)" as SSR
+participant "donaciones-service\n(AsignacionService)" as AS
+participant "CompatibilidadSemantica" as A1
+participant "PrioridadSubAtendidos" as A2
+database "donaciones_db" as DB
+participant "logistica-service" as Log
+queue "RabbitMQ" as MQ
+participant "notificaciones-service" as Not
+actor "Entidad y donante" as Dest
+
+alt disparo programado
+  note over AS : AsignacionScheduler (03:00)\nprocesarLoteDonacionesMasivo()\ncalcula el ranking de todas las donaciones EN_DEPOSITO
+else disparo a demanda
+  Adm -> SSR : "Volver a calcular las propuestas"
+  SSR -> AS : POST /donaciones/{id}/asignaciones
+end
+AS -> DB : necesidades de la misma subcategoría
+AS -> AS : filtra las que aceptaDonaciones(ahora)
+loop cada algoritmo (@Order)
+  AS -> A1 : puntuar(donación, necesidad)
+  AS -> A2 : puntuar(donación, necesidad)
+end
+AS -> AS : top 10 por algoritmo + intersección
+AS -> AS : PropuestaAsignacionRepository.guardar()
+
+Adm -> SSR : GET /admin/asignaciones/{donacionId}
+SSR -> AS : GET /donaciones/{id}/asignaciones
+AS --> SSR : ranking por algoritmo e intersección
+SSR --> Adm : entidades numeradas con su puesto\nen cada algoritmo
+
+Adm -> SSR : confirmar necesidad elegida + volumen (m³)
+SSR -> AS : PUT /donaciones/{id}/asignaciones/{necesidadId}\n{ volumenM3, usuarioResponsable }
+activate AS
+AS -> AS : valida volumen > 0, donación EN_DEPOSITO\ny necesidad que acepta donaciones
+alt alguna validación falla
+  AS --> SSR : 400 / 409 con el motivo
+  SSR --> Adm : mensaje (no cambia nada)
+else
+  AS -> DB : necesidad_id, fecha_asignacion, volumen_m3\nestado EN_DEPOSITO → ASIGNADA + historial
+  AS -> Log : LogisticaHttpObserver\nPOST /logistica-service/donaciones\n(X-Clave-Interna; destino, volumen, coordenadas)
+  Log -> Log : guarda DonacionAEntregar\n(pendiente de planificar)
+  Log --> AS : 201
+  AS -> MQ : NotificacionesRabbitPublisher\ndonaciones.donacion.asignada (después del commit)
+  AS --> SSR : 200
+  deactivate AS
+  SSR --> Adm : "Asignación confirmada"
+end
+
+MQ -> Not : q.donaciones.donacion-asignada
+Not -> Not : busca destinatarios (entidad y donante)\ny crea una notificación por medio
+Not -> Dest : "Se te asignó una donación" /\n"Tu donación ya tiene destino"
+@enduml

@@ -1,0 +1,31 @@
+@startuml estados-necesidad
+!include ../estilo.iuml
+title Estados de una necesidad (grado de cobertura)
+caption El estado cambia al confirmarse una entrega (Necesidad.Satisfacer) y, en las recurrentes, al terminar el período\n(RenovacionNecesidadesScheduler, cada minuto). El enum también define PENDIENTE y CERRADA, que el flujo actual no asigna.
+
+[*] --> Abierta : la entidad la registra\n(recibido = 0)
+
+state "Abierta" as Abierta : ABIERTA\nacepta donaciones
+state "Parcialmente satisfecha" as Parcial : PARCIALMENTE_SATISFECHA\nacepta donaciones\nfaltan = pedido − recibido
+state "Satisfecha" as Satisfecha : SATISFECHA\nya no acepta donaciones
+
+Abierta --> Parcial : entrega confirmada\n[0 < recibido < pedido]
+Abierta --> Satisfecha : entrega confirmada\n[recibido ≥ pedido]
+Parcial --> Parcial : entrega confirmada\n[recibido < pedido]
+Parcial --> Satisfecha : entrega confirmada\n[recibido ≥ pedido]
+
+Satisfecha --> [*] : EXTRAORDINARIA\nno vuelve a pedir
+Satisfecha --> Abierta : RECURRENTE · terminó el período\nrecibido = 0, nuevo fin de período
+Parcial --> Abierta : RECURRENTE · terminó el período\nrecibido = 0, nuevo fin de período
+Abierta --> Abierta : RECURRENTE · terminó el período\nsin entregas: nuevo fin de período
+
+note right of Abierta
+  **Extraordinaria**: fechaVencimiento es la fecha
+  límite; pasada esa fecha deja de aceptar
+  donaciones aunque no esté cubierta.
+  **Recurrente** (semanal o mensual):
+  fechaVencimiento es el fin del período en curso.
+  Si el servicio estuvo apagado varios períodos,
+  salta directamente al período vigente.
+end note
+@enduml

@@ -1,0 +1,94 @@
+@startuml componentes
+!include ../estilo.iuml
+skinparam componentStyle rectangle
+skinparam nodesep 40
+skinparam ranksep 60
+title DonaTrack — diagrama de componentes (arquitectura lógica)
+caption Cada servicio es dueño de sus datos. Las consultas que necesitan respuesta inmediata van por REST;\nlos hechos que interesan a varios servicios se publican como eventos en RabbitMQ.
+
+actor "Usuarios\n(navegador)" as Usuarios
+actor "Cliente GraphQL\n(ADMIN)" as ClienteGql
+component "Gateway (nginx)\núnica entrada pública\nrate limiting" as Gateway
+component "SSR / cliente liviano\nSpring MVC + Thymeleaf\nguarda el JWT en la sesión" as SSR
+
+rectangle "Autenticación" as gAuth {
+  component "authentication-service\nREST /auth\nGET /.well-known/jwks.json" as Auth
+  database "MySQL\nauthentication_db" as dbAuth
+}
+rectangle "Donaciones" as gDon {
+  component "donaciones-service\nREST /donaciones-service\nGraphQL /donaciones-service/graphql" as Don
+  database "MySQL\ndonaciones_db" as dbDon
+}
+rectangle "Logística" as gLog {
+  component "logistica-service\nREST /logistica-service\ncallback del planificador\nubicaciones del GPS" as Log
+  database "MongoDB\nlogistica_db" as dbLog
+}
+rectangle "Incentivos" as gInc {
+  component "incentivos-service\nREST /incentives-service" as Inc
+  database "MySQL\nincentivos_db" as dbInc
+}
+rectangle "Notificaciones" as gNot {
+  component "notificaciones-service\nREST /api/v1" as Not
+  database "MySQL\nnotificaciones" as dbNot
+}
+
+queue "RabbitMQ\nexchange topic donatrack.exchange\ndead letters donatrack.dlx" as Rabbit
+
+cloud "Sistemas externos" as Ext {
+  component "Planificador de rutas\n(provisto por la cátedra)" as Plan
+  component "Dispositivo GPS\ndel camión" as GPS
+  component "n8n → Telegram" as N8n
+  component "Gmail SMTP" as Gmail
+  component "Twilio\nSMS y WhatsApp" as Twilio
+}
+
+note left of Auth
+  Emite JWT RS256 con **kid**.
+  Los demás servicios verifican la firma
+  localmente con la clave pública (JWKS),
+  que descargan una vez y guardan en caché.
+end note
+
+Usuarios -down-> Gateway : HTTPS\n(Cloudflare)
+ClienteGql -down-> Gateway
+Gateway -down-> SSR : todo lo demás
+Gateway -down-> Don : /donaciones-service/graphql
+Gateway -down-> Log : /logistica-service/plan-route/callback
+
+SSR -down-> Auth : login, registro,\ncuentas internas
+SSR -down-> Don : REST + JWT
+SSR -down-> Log : REST + JWT
+SSR -down-> Inc : REST + JWT
+SSR -down-> Not : REST + JWT\n(bandeja)
+
+Auth -down-> dbAuth
+Don -down-> dbDon
+Log -down-> dbLog
+Inc -down-> dbInc
+Not -down-> dbNot
+
+Don <-right-> Log : REST + X-Clave-Interna\n→ donación asignada\n← devolver al depósito
+Auth -[hidden]right- Don
+Log -[hidden]right- Inc
+Inc -[hidden]right- Not
+
+dbAuth -[hidden]down- Rabbit
+dbDon -[hidden]down- Rabbit
+dbLog -[hidden]down- Rabbit
+dbInc -[hidden]down- Rabbit
+dbNot -[hidden]down- Rabbit
+
+Auth ..> Rabbit : publica (outbox)\nconsume donante importado
+Don ..> Rabbit : publica y consume
+Log ..> Rabbit : publica
+Inc ..> Rabbit : publica y consume
+Not ..> Rabbit : consume
+
+Rabbit -[hidden]down- Ext
+Log --> Plan : POST plan-route\n(lotes ≤ 100)
+Plan ..> Gateway : callback asincrónico
+GPS --> Log : POST ubicaciones\n(red interna)
+Inc --> N8n : webhook de insignia
+Not --> Gmail : email
+Not --> Twilio : SMS / WhatsApp
+@enduml

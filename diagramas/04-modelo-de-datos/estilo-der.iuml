@@ -1,0 +1,17 @@
+' Estilo común de los diagramas entidad-relación físicos.
+!include ../estilo.iuml
+skinparam linetype ortho
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #3D5A80
+  HeaderBackgroundColor #E8EEF7
+  FontStyle bold
+  AttributeFontSize 11
+}
+hide circle
+hide stereotype
+legend bottom right
+  **PK** clave primaria · **FK** clave foránea · **UQ** único · **IX** índice
+  ° columna que puede ser NULL
+  - - - referencia lógica (la columna guarda el id, sin FK física)
+endlegend

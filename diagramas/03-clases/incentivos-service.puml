@@ -1,0 +1,213 @@
+@startuml incentivos-service
+!include ../estilo.iuml
+title Servicio de Incentivos — diagrama de clases
+caption Categorías de donante con misiones ordenadas, insignias, ranking mensual y métricas.\nLa actividad llega por eventos de donaciones y logística; los logros se avisan a notificaciones y a n8n.
+
+package "Actividad (copia local de eventos)" {
+  class DonacionRegistrada <<Entity>> {
+    - id : Long
+    - donanteId : Long
+    - categoria : String
+    - subcategoria : String
+    - cantidadBienes : int
+    - fecha : LocalDateTime
+  }
+  class EntregaRecibida <<Entity>> {
+    - donacionId : Long
+    - donanteId : Long
+    - entidadBeneficiariaId : Long
+    - fecha : LocalDateTime
+  }
+  class ActividadDonante <<record>> {
+    donaciones : List<DonacionRegistrada>
+    entregas : List<EntregaRecibida>
+  }
+}
+
+package "Gamificación" {
+  class Donante <<Entity>> {
+    - id : Long
+    - nombre : String
+    - misionesCompletadasEnCategoria : int
+    - inicioMisionActual : LocalDateTime
+    --
+    + {static} nuevo(id, nombre, categoriaInicial) : Donante
+    + misionActual() : Optional<Mision>
+    + completarMisionActual(cuando) : Insignia
+    + completoSuCategoria() : boolean
+    + subirA(nueva : Categoria, cuando)
+    + insignia(id) : Optional<Insignia>
+    + nombreParaMostrar() : String
+  }
+  note right of Donante
+    El **id** es el mismo que el de la
+    PersonaDonante en donaciones-service.
+  end note
+
+  class Categoria <<Entity>> {
+    - id : Long
+    - orden : int
+    - nombre : String
+    --
+    + misionEn(posicion : int) : Optional<Mision>
+    + cantidadDeMisiones() : int
+  }
+  note bottom of Categoria
+    Colaborador (1) → Sostenedor (2) → Transformador (3).
+    Al completar todas sus misiones el donante
+    sube a la categoría siguiente.
+  end note
+
+  class Mision <<Entity>> {
+    - id : Long
+    - nombre : String
+    --
+    + descripcion() : String
+    + objetivo() : int
+  }
+
+  abstract class CondicionMision <<Entity>> {
+    - id : Long
+    - objetivo : int
+    --
+    + {abstract} progreso(a : ActividadDonante, hoy) : int
+    + {abstract} descripcion() : String
+    + {abstract} tipo() : String
+    + seCumple(progreso : int) : boolean
+    + perdioProgreso(a : ActividadDonante, hoy) : boolean
+  }
+  note right of CondicionMision
+    Herencia SINGLE_TABLE
+    (columna discriminadora **tipo**).
+  end note
+  class HabilDonadorMision {
+    una donación de al menos N bienes
+  }
+  class CompletitudMision {
+    bienes de N categorías distintas
+  }
+  class RachaMision {
+    una donación por mes durante N meses
+    + perdioProgreso(a, hoy) : boolean
+  }
+  class DonacionesExitosasMision {
+    N donaciones entregadas
+  }
+
+  class Insignia <<Entity>> {
+    - id : Long
+    - obtenidaEn : LocalDateTime
+    - visible : boolean
+    --
+    + cambiarVisibilidad(visible : boolean)
+  }
+}
+
+package "Ranking" {
+  class RankingMensual <<Entity>> {
+    - id : Long
+    - anio : int
+    - mes : int
+    - generadoEn : LocalDateTime
+    --
+    + actualizar(posiciones, cuando)
+    + destacados() : List<PosicionRanking>
+    + posicionDe(donanteId) : Optional<PosicionRanking>
+  }
+  class PosicionRanking <<Embeddable>> {
+    - posicion : int
+    - donanteId : Long
+    - nombre : String
+    - misionesCumplidas : int
+  }
+}
+
+package "Servicios" {
+  class IncentivosService <<Service>> {
+    + registrarDonacion(e : DonacionRegistradaEvent)
+    + registrarEntrega(e : EntregaExitosaEvent)
+    + misiones(donanteId) : MisionesDonanteResponse
+    + insignias(donanteId) : List<InsigniaResponse>
+    + cambiarVisibilidad(donanteId, insigniaId, visible)
+    + perfilPublico(donanteId) : PerfilPublicoResponse
+  }
+  class RankingService <<Service>> {
+    + generar(anio, mes) : RankingResponse
+    + obtener(anio, mes) : RankingResponse
+    + historial() : List<RankingResumenResponse>
+    + destacados() : RankingResponse
+  }
+  class RankingProgramado <<Scheduled>> {
+    + alCierreDelMes()  «día 1, 00:05»
+    + alArrancar()
+  }
+  class MetricasService <<Service>> {
+    + delDonante(donanteId, meses) : MetricasDonanteResponse
+    + generales(meses) : MetricasGeneralesResponse
+  }
+}
+
+package "Observer — difusión de logros" {
+  interface ObservadorIncentivos {
+    + misionCumplida(datos : MisionCumplida)
+    + categoriaCambiada(datos : CambioDeCategoria)
+  }
+  class MisionCumplida <<record>> {
+    donanteId, nombreDonante, mision,
+    descripcion, categoria, fecha
+  }
+  class CambioDeCategoria <<record>> {
+    donanteId, nombreDonante,
+    categoriaAnterior, categoriaNueva, fecha
+  }
+  class NotificacionesRabbitObserver {
+    incentivos.mision.cumplida
+    incentivos.categoria.cambiada
+  }
+  class DifusionN8nObserver {
+    POST webhook n8n
+    → publicación en Telegram
+  }
+}
+
+package "Entradas" {
+  class ActividadEventListener <<RabbitListener>> {
+    + onDonacionRegistrada(e)  «q.incentivos.donacion-registrada»
+    + onEntregaExitosa(e)  «q.incentivos.entrega-exitosa»
+  }
+  class "Controladores REST" as RestInc <<RestController>> {
+    GET /incentives-service/donantes/{id}/misiones | insignias | metricas | publico
+    PATCH /incentives-service/donantes/{id}/insignias/{insigniaId}
+    GET | POST /incentives-service/rankings/{anio}/{mes}
+    GET /incentives-service/rankings/destacados
+    GET /incentives-service/metricas
+  }
+}
+
+Donante "0..*" --> "1" Categoria : categoria
+Donante "1" *-- "0..*" Insignia : insignias
+Insignia "0..*" --> "1" Mision : mision
+Categoria "1" *-- "1..*" Mision : misiones {ordenadas}
+Mision "1" *-- "1" CondicionMision : condicion
+HabilDonadorMision -up-|> CondicionMision
+CompletitudMision -up-|> CondicionMision
+RachaMision -up-|> CondicionMision
+DonacionesExitosasMision -up-|> CondicionMision
+CondicionMision ..> ActividadDonante : evalúa
+ActividadDonante o-- "0..*" DonacionRegistrada
+ActividadDonante o-- "0..*" EntregaRecibida
+RankingMensual "1" *-- "0..*" PosicionRanking : posiciones {ordenadas}
+
+ActividadEventListener --> IncentivosService
+RestInc --> IncentivosService
+RestInc --> RankingService
+RestInc --> MetricasService
+RankingProgramado --> RankingService
+IncentivosService ..> Donante
+IncentivosService --> "0..*" ObservadorIncentivos : después del commit
+RankingService ..> RankingMensual
+NotificacionesRabbitObserver ..|> ObservadorIncentivos
+DifusionN8nObserver ..|> ObservadorIncentivos
+ObservadorIncentivos ..> MisionCumplida
+ObservadorIncentivos ..> CambioDeCategoria
+@enduml

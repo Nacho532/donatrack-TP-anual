@@ -1,0 +1,126 @@
+@startuml despliegue
+!include ../estilo.iuml
+skinparam nodesep 30
+skinparam ranksep 50
+title DonaTrack — diagrama de despliegue (solución actual, Entrega 6)
+caption Un VPS Ubuntu con Docker. Los datos persisten en volúmenes Docker (vol.); Prometheus, Loki y Grafana también tienen el suyo.\n Todos los contenedores comparten la red interna "donatrack"; desde internet solo se llega al puerto 80 del gateway, y siempre a través de Cloudflare.\nLos puertos marcados 127.0.0.1 solo se publican en el propio servidor (consolas internas).
+
+actor "Usuarios\n(navegador)" as Usuarios
+node "Celular / PC del\nadministrador del sistema" as Ops
+
+cloud "Cloudflare" as CF {
+  component "DNS + proxy\nSSL Flexible · Always Use HTTPS" as CFProxy
+  component "Cloudflare Access\n(consolas internas)" as CFAccess
+}
+note right of CF
+  donatruck.disponibl.es
+  grafana-donatruck.disponibl.es
+  n8n-donatruck.disponibl.es
+  rabbit-donatruck.disponibl.es
+end note
+
+cloud "Internet" as Inet {
+  component "Planificador de rutas\napi-ddsi-route-generator\n.dds.apps.disilab.ar" as Plan
+  component "Gmail SMTP\nsmtp.gmail.com:587" as Gmail
+  component "Twilio API\nSMS y WhatsApp" as Twilio
+  component "Telegram Bot API" as Telegram
+}
+
+node "VPS Contabo · Ubuntu\n158.220.125.2 · firewall ufw: 22 y 80" as VPS {
+  node "Docker Engine · red bridge «donatrack»" as Docker {
+
+    node "gateway\nnginx:1.27-alpine\n:80 publicado" as Gw <<container>> {
+      artifact "nginx.conf\nrate limiting:\n20 r/s sitio · 10 r/min ingreso · 5 r/s GraphQL\nIP real desde CF-Connecting-IP" as NginxConf
+    }
+
+    together {
+      node "ssr\n:8090" as SSR <<container>> {
+        storage "vol. donatrack-fotos" as vFo
+      }
+      node "authentication-service\n:8096" as Auth <<container>>
+      node "donaciones-service\n:3224" as Don <<container>>
+      node "logistica-service\n:8082" as Log <<container>>
+      node "incentivos-service\n:8080" as Inc <<container>>
+      node "notificaciones-service\n:8085" as Not <<container>>
+    }
+
+    node "mysql\nmysql:8.4" as MySQL <<container>> {
+      database "authentication_db" as db1
+      database "donaciones_db" as db2
+      database "incentivos_db" as db3
+      database "notificaciones" as db4
+      storage "vol. donatrack-mysql" as vMy
+    }
+    node "mongodb\nmongo:7" as Mongo <<container>> {
+      database "logistica_db" as db5
+      storage "vol. donatrack-mongo" as vMo
+    }
+    node "rabbitmq\nrabbitmq:3.13-management\n127.0.0.1:15672" as Rabbit <<container>> {
+      storage "vol. donatrack-rabbitmq" as vRa
+    }
+    node "n8n\nn8nio/n8n\n127.0.0.1:5678" as N8n <<container>> {
+      storage "vol. donatrack-n8n" as vN8
+    }
+
+    package "Observabilidad y monitoreo" as Obs {
+      node "zipkin\nopenzipkin/zipkin:3\n127.0.0.1:9411" as Zipkin <<container>>
+      node "prometheus\nprom/prometheus:v2.54.1\n127.0.0.1:9090\n+ reglas de alerta" as Prom <<container>>
+      node "loki\ngrafana/loki:3.1.1" as Loki <<container>>
+      node "promtail\ngrafana/promtail:3.1.1" as Promtail <<container>>
+      node "grafana\ngrafana/grafana:11.2.0\n127.0.0.1:3000" as Grafana <<container>>
+      node "autoheal\nwillfarrell/autoheal:1.2.0" as Autoheal <<container>>
+    }
+  }
+
+  folder "/diseno" as Dir {
+    artifact "codigo/ (clon del repo)\nservidor/env/*.env\nservidor/secretos.txt (root)" as Archivos
+  }
+}
+
+Usuarios --> CFProxy : HTTPS 443
+Ops --> CFAccess : HTTPS + código por email
+CFProxy --> Gw : HTTP 80
+CFAccess --> Gw : HTTP 80 (Host: grafana-, n8n-, rabbit-)
+Plan --> CFProxy : POST callback
+
+Gw --> SSR : /  (resto del sitio)
+Gw --> Don : /donaciones-service/graphql
+Gw --> Log : /logistica-service/plan-route/callback
+Gw ..> Grafana : grafana-donatruck
+Gw ..> N8n : n8n-donatruck
+Gw ..> Rabbit : rabbit-donatruck
+
+SSR --> Auth : HTTP
+SSR --> Don : HTTP
+SSR --> Log : HTTP
+SSR --> Inc : HTTP
+SSR --> Not : HTTP
+
+Auth --> MySQL : JDBC
+Don --> MySQL : JDBC
+Inc --> MySQL : JDBC
+Not --> MySQL : JDBC
+Log --> Mongo : MongoDB wire
+
+Auth --> Rabbit : AMQP 5672
+Don --> Rabbit : AMQP
+Log --> Rabbit : AMQP
+Inc --> Rabbit : AMQP
+Not --> Rabbit : AMQP
+
+Inc --> N8n : webhook
+N8n --> Telegram : HTTPS
+Log --> Plan : HTTPS (lotes ≤ 100)
+Not --> Gmail : SMTP STARTTLS
+Not --> Twilio : HTTPS
+
+Prom ..> SSR : scrape /actuator/prometheus\n(los 6 servicios Spring)
+Promtail ..> Docker : lee logs de los contenedores
+Promtail --> Loki
+SSR ..> Zipkin : trazas (Micrometer)
+Grafana --> Prom
+Grafana --> Loki
+Grafana --> Zipkin
+Autoheal ..> Docker : reinicia contenedores\n«unhealthy» (label autoheal)
+
+@enduml

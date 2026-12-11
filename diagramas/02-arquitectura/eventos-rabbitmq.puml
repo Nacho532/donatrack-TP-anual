@@ -1,0 +1,100 @@
+@startuml eventos-rabbitmq
+!include ../estilo.iuml
+left to right direction
+skinparam nodesep 14
+skinparam ranksep 90
+title DonaTrack — integración asincrónica por eventos (RabbitMQ)
+caption Exchange topic "donatrack.exchange". Cada servicio consumidor declara su propia cola y la enlaza con la routing key que le interesa.\nSi un mensaje falla 3 veces (reintentos desde 2 s) pasa a la cola <cola>.dlq del exchange "donatrack.dlx". Si el consumidor está caído, el mensaje espera en la cola.
+
+rectangle "Productores" {
+  component "authentication-service\n(outbox: evento_pendiente)" as PAuth
+  component "donaciones-service" as PDon
+  component "logistica-service" as PLog
+  component "incentivos-service" as PInc
+}
+
+queue "donatrack.exchange\n(topic)" as EX
+
+rectangle "Colas de authentication-service" as CAuth {
+  queue "q.auth.donante-importado" as qa1
+}
+rectangle "Colas de donaciones-service" as CDon {
+  queue "q.donaciones.usuario-creado" as qd1
+  queue "q.donaciones.cuenta-interna-creada" as qd2
+  queue "q.donaciones.cuenta-interna-eliminada" as qd3
+  queue "q.donaciones.ruta-planificada" as qd4
+  queue "q.donaciones.ruta-iniciada" as qd5
+  queue "q.donaciones.entrega-exitosa" as qd6
+  queue "q.donaciones.entrega-fallida" as qd7
+}
+rectangle "Colas de incentivos-service" as CInc {
+  queue "q.incentivos.donacion-registrada" as qi1
+  queue "q.incentivos.entrega-exitosa" as qi2
+}
+rectangle "Colas de notificaciones-service" as CNot {
+  queue "q.auth.usuario-creado" as qn1
+  queue "q.donaciones.contactos-actualizados" as qn2
+  queue "q.donaciones.donacion-asignada" as qn3
+  queue "q.donaciones.donante-inactivo" as qn4
+  queue "q.donaciones.codigo-vinculo" as qn5
+  queue "q.incentivos.mision-cumplida" as qn6
+  queue "q.incentivos.categoria-cambiada" as qn7
+  queue "q.logistica.inicio-ruta" as qn8
+  queue "q.logistica.entrega-exitosa" as qn9
+  queue "q.logistica.entrega-fallida" as qn10
+  queue "q.notificaciones.reintentos.espera (TTL)\n→ q.notificaciones.reintentos" as qn11
+}
+
+PAuth --> EX : auth.usuario.creado\nauth.cuenta-interna.creada\nauth.cuenta-interna.eliminada
+PDon --> EX : donaciones.donante.importado\ndonaciones.contactos.actualizados\ndonaciones.donacion.registrada\ndonaciones.donacion.asignada\ndonaciones.donante.inactivo\ndonaciones.vinculo.codigo
+PLog --> EX : logistica.ruta.planificada\nlogistica.ruta.iniciada\nlogistica.entrega.exitosa\nlogistica.entrega.fallida
+PInc --> EX : incentivos.mision.cumplida\nincentivos.categoria.cambiada
+
+EX --> qa1 : donaciones.donante.importado
+EX --> qd1 : auth.usuario.creado
+EX --> qd2 : auth.cuenta-interna.creada
+EX --> qd3 : auth.cuenta-interna.eliminada
+EX --> qd4 : logistica.ruta.planificada
+EX --> qd5 : logistica.ruta.iniciada
+EX --> qd6 : logistica.entrega.exitosa
+EX --> qd7 : logistica.entrega.fallida
+EX --> qi1 : donaciones.donacion.registrada
+EX --> qi2 : logistica.entrega.exitosa
+EX --> qn1 : auth.usuario.creado\nauth.cuenta-interna.creada
+EX --> qn2 : donaciones.contactos.actualizados
+EX --> qn3 : donaciones.donacion.asignada
+EX --> qn4 : donaciones.donante.inactivo
+EX --> qn5 : donaciones.vinculo.codigo
+EX --> qn6 : incentivos.mision.cumplida
+EX --> qn7 : incentivos.categoria.cambiada
+EX --> qn8 : logistica.ruta.iniciada
+EX --> qn9 : logistica.entrega.exitosa
+EX --> qn10 : logistica.entrega.fallida
+
+note right of qa1
+  Crea la cuenta con contraseña temporal
+  y publica auth.usuario.creado.
+end note
+note right of qd1
+  Vincula usuarioId con el perfil.
+end note
+note right of qd4
+  Donación → LISTA_PARA_ENTREGAR,
+  EN_TRASLADO, ENTREGADA o
+  ENTREGA_FALLIDA; la entrega exitosa
+  además suma a la necesidad.
+end note
+note right of qi1
+  Registra actividad y evalúa la
+  misión actual del donante.
+end note
+note right of qn1
+  Envía credenciales, códigos y avisos
+  por email, SMS o WhatsApp. Guarda cada
+  evento procesado (idempotencia).
+end note
+note right of qn11
+  Reintento de un envío que falló
+  (máx. 3, espera 1 min).
+end note
+@enduml

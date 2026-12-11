@@ -1,0 +1,21 @@
+@startuml estados-notificacion
+!include ../estilo.iuml
+title Estados de una notificación (envío con reintentos)
+caption Cada cambio de estado se agrega a notificacion_historial_estados con el motivo. ENVIADA y FALLIDA son finales:\nintentar cambiarlas lanza TransicionInvalidaException. Política por defecto: 3 intentos, 1 minuto entre intentos.
+
+[*] --> Pendiente : se crea por un evento\n(asignación, ruta, entrega, misión, inactividad)
+
+state "Pendiente" as Pendiente : PENDIENTE
+state "En proceso" as Proceso : EN_PROCESO\nintentosRealizados++
+state "Enviada" as Enviada : ENVIADA
+state "Reintentando" as Reintentando : REINTENTANDO\nmensaje en la cola de espera (TTL)
+state "Fallida" as Fallida : FALLIDA
+
+Pendiente --> Proceso : marcarEnProceso()\nNotificadorFactory elige el canal
+Proceso --> Enviada : el proveedor aceptó el mensaje\n(Gmail / Twilio)
+Proceso --> Reintentando : falló el envío\n[quedan intentos]
+Proceso --> Fallida : falló el envío\n[sin intentos o error irrecuperable]
+Reintentando --> Proceso : vence la espera\n(q.notificaciones.reintentos)
+Enviada --> [*]
+Fallida --> [*]
+@enduml

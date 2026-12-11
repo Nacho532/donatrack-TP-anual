@@ -1,0 +1,67 @@
+@startuml 06-seguimiento-y-confirmacion-de-entrega
+!include ../estilo.iuml
+autonumber "<b>0."
+title Secuencia — Flujos 6 y 7: seguimiento en tiempo real, confirmación de entrega y cobertura de la necesidad
+caption El GPS no es un sistema de la cátedra: definimos el contrato POST /camiones/{id}/ubicaciones y lo simula docs/pruebas/simular-gps.sh.\nUna entrega confirmada actualiza a la vez donaciones (estado y necesidad), incentivos (misiones) y notificaciones (aviso al donante).
+
+participant "Dispositivo GPS\n(simulado)" as GPS
+participant "logistica-service" as Log
+database "logistica_db" as LDB
+actor "Donante / entidad" as Seg
+participant "SSR" as SSR
+participant "AlmacenFotos" as Fotos
+actor "Entidad beneficiaria" as E
+queue "RabbitMQ" as MQ
+participant "donaciones-service" as Don
+participant "incentivos-service" as Inc
+participant "notificaciones-service" as Not
+actor "Visitante" as V
+
+== Seguimiento en vivo ==
+loop cada pocos segundos mientras la ruta está INICIADA
+  GPS -> Log : POST /camiones/{id}/ubicaciones\n{ latitud, longitud, velocidad }
+  Log -> Log : valida coordenadas, velocidad ≤ 200 km/h\ny camión EN_RUTA (si no, 409)
+  Log -> LDB : camion.ubicacionActual + INSERT ubicaciones_camion
+end
+Seg -> SSR : GET /donante/seguimiento (o /entidad/seguimiento)
+loop cada 15 s
+  SSR -> Log : GET /rutas/donantes/{id}/activas\n(o /rutas/entidades/{id}/activas)
+  Log --> SSR : camiones con posición y última actualización
+  SSR --> Seg : marcadores del mapa actualizados
+end
+
+== Confirmación de recepción ==
+E -> SSR : POST /entidad/entregas/{id}/recepcion + foto(s)
+SSR -> Fotos : guardar(foto)
+Fotos --> SSR : archivoId
+SSR -> Log : PATCH /logistica-service/entregas/{id}\n{ ENTREGADA, fotos[] } Bearer <jwt de ENTIDAD>
+Log -> Log : verifica que la entrega sea de esa entidad\nentrega.confirmarRecepcion(): EN_TRASLADO → ENTREGADA
+Log -> LDB : guardar entrega (fotos e historial)
+Log -> MQ : logistica.entrega.exitosa\n{ donacionId, entidad, donante, patente, fecha }
+Log --> SSR : 200
+SSR --> E : "Recepción confirmada"
+
+par donaciones
+  MQ -> Don : q.donaciones.entrega-exitosa
+  Don -> Don : EN_TRASLADO → ENTREGADA (+ historial)
+  Don -> Don : necesidad.Satisfacer(cantidad)\nABIERTA → PARCIALMENTE_SATISFECHA o SATISFECHA
+else incentivos
+  MQ -> Inc : q.incentivos.entrega-exitosa
+  Inc -> Inc : INSERT entrega_recibida\nevalúa misión (p. ej. Donaciones Exitosas)
+else notificaciones
+  MQ -> Not : q.logistica.entrega-exitosa
+  Not -> Seg : comprobante de entrega y agradecimiento al donante
+end
+
+== Flujo 7: la entidad revisa la cobertura ==
+E -> SSR : GET /entidad/necesidades
+SSR -> Don : GET /entidades-beneficiarias/{id}/necesidades
+Don --> SSR : pedido, recibido, faltante, estado, fin del período
+SSR --> E : barra de cobertura: "Recibido 6 de 30 · faltan 24"\no "Satisfecha"; recurrentes con el período siguiente
+
+== Transparencia pública ==
+V -> SSR : GET / · /fotos · /mapa (sin sesión)
+SSR -> Log : GET /entregas?estado=ENTREGADA&conFotos=true
+Log --> SSR : entregas con fotos y ubicación
+SSR --> V : landing, galería y mapa público
+@enduml

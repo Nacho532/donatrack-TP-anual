@@ -1,0 +1,60 @@
+@startuml 07-entrega-fallida
+!include ../estilo.iuml
+autonumber "<b>0."
+title Secuencia — Flujo de error 3: entrega no satisfactoria en destino
+caption La entrega queda NO_RECIBIDA en logística y la donación ENTREGA_FALLIDA en donaciones. La donación vuelve a la cola de logística\nmarcada para revisión manual: la administradora decide si se replanifica o si vuelve al depósito.
+
+actor "Chofer" as Ch
+participant "SSR" as SSR
+participant "logistica-service\n(EntregaService)" as Log
+database "logistica_db" as LDB
+queue "RabbitMQ" as MQ
+participant "donaciones-service" as Don
+participant "notificaciones-service" as Not
+actor "Entidad, donante\ny administradoras" as Dest
+actor "Administradora" as Adm
+
+Ch -> SSR : POST /chofer/entregas/{id}/no-entregada\nmotivo: "Se tocó timbre reiteradas veces…"
+SSR -> Log : PATCH /logistica-service/entregas/{id}\n{ NO_RECIBIDA, motivo } Bearer <jwt de CHOFER>
+activate Log
+Log -> Log : entrega.registrarNoRecibida(motivo)\nEN_TRASLADO → NO_RECIBIDA (+ historial)
+Log -> Log : donacion.registrarEntregaNoRecibida(motivo)\nrequiereRevisionManual = true
+Log -> LDB : guardar entrega + volver a guardar\nla donación en donaciones_pendientes
+Log -> MQ : logistica.entrega.fallida\n{ donacionId, entidad, donante, motivo }
+Log --> SSR : 200
+deactivate Log
+SSR --> Ch : "Entrega registrada como no realizada"
+
+note over Ch, SSR
+  La entidad también puede informar
+  "no la recibí" desde /entidad/entregas/{id};
+  el recorrido es el mismo.
+end note
+
+par
+  MQ -> Don : q.donaciones.entrega-fallida
+  Don -> Don : EN_TRASLADO → ENTREGA_FALLIDA\n(motivo en el historial)
+else
+  MQ -> Not : q.logistica.entrega-fallida
+  Not -> Dest : aviso del incidente con el motivo
+end
+
+== Revisión manual ==
+Adm -> SSR : GET /admin/rutas (sección de revisión manual)
+SSR -> Log : GET /donaciones?requiereRevisionManual=true
+Log --> SSR : donaciones a revisar con su motivo
+alt volver a planificar
+  Adm -> SSR : POST /admin/rutas/revision/{id}/replanificar
+  SSR -> Log : POST /donaciones/{id}/replanificar
+  Log -> LDB : volverAPlanificar(): intentosFallidos = 0
+  note right of Log : entra en la próxima planificación (Flujo 5)
+else devolver al depósito
+  Adm -> SSR : POST /admin/rutas/revision/{id}/deposito (motivo)
+  SSR -> Log : POST /donaciones/{id}/devolver-al-deposito
+  Log -> Don : PATCH /donaciones-service/donaciones/{id}\nENTREGA_FALLIDA → EN_DEPOSITO (X-Clave-Interna)
+  Don -> Don : borra necesidad confirmada y fecha de asignación
+  Don --> Log : 200
+  Log -> LDB : borra la donación de donaciones_pendientes
+  note right of Don : puede volver a asignarse (Flujo 4)
+end
+@enduml

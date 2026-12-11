@@ -1,0 +1,101 @@
+' Estilo común de todos los diagramas de DonaTrack.
+' Cada diagrama lo incluye con:  !include ../estilo.iuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam dpi 110
+skinparam backgroundColor #FFFFFF
+skinparam roundCorner 6
+skinparam ArrowColor #3F4A48
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #2C3533
+skinparam TitleFontSize 18
+skinparam TitleFontStyle bold
+skinparam TitleFontColor #14524A
+skinparam CaptionFontColor #55605E
+skinparam CaptionFontSize 11
+skinparam LegendBackgroundColor #FBFAF6
+skinparam LegendBorderColor #B9C9C4
+skinparam LegendFontSize 11
+skinparam NoteBackgroundColor #FFF8E1
+skinparam NoteBorderColor #D9B64C
+skinparam NoteFontSize 11
+
+skinparam package {
+  BackgroundColor #FBFAF6
+  BorderColor #8FA9A2
+  FontColor #14524A
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1D7466
+  HeaderBackgroundColor #DCEEE9
+  FontStyle bold
+  AttributeFontSize 11
+  StereotypeFontColor #55605E
+  StereotypeFontSize 10
+}
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+skinparam component {
+  BackgroundColor #DCEEE9
+  BorderColor #1D7466
+  FontColor #14211F
+}
+skinparam node {
+  BackgroundColor #F4F7F6
+  BorderColor #55605E
+}
+skinparam database {
+  BackgroundColor #E8EEF7
+  BorderColor #3D5A80
+}
+skinparam queue {
+  BackgroundColor #FCE9D9
+  BorderColor #B5651D
+}
+skinparam cloud {
+  BackgroundColor #F0F0F0
+  BorderColor #777777
+}
+skinparam actor {
+  BackgroundColor #DCEEE9
+  BorderColor #1D7466
+}
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #1D7466
+}
+skinparam rectangle {
+  BorderColor #8FA9A2
+}
+
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #1D7466
+  StartColor #14524A
+  EndColor #14524A
+  AttributeFontSize 11
+}
+
+skinparam sequence {
+  ParticipantBackgroundColor #DCEEE9
+  ParticipantBorderColor #1D7466
+  ActorBackgroundColor #DCEEE9
+  ActorBorderColor #1D7466
+  LifeLineBorderColor #8FA9A2
+  LifeLineBackgroundColor #F4F7F6
+  GroupBackgroundColor #F4F7F6
+  GroupBorderColor #8FA9A2
+  BoxBackgroundColor #FBFAF6
+  BoxBorderColor #B9C9C4
+  DividerBackgroundColor #F4F7F6
+  ReferenceBackgroundColor #FBFAF6
+}
+skinparam ParticipantPadding 12
+skinparam BoxPadding 8
+skinparam maxMessageSize 260

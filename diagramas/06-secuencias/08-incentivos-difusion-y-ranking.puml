@@ -1,0 +1,66 @@
+@startuml 08-incentivos-difusion-y-ranking
+!include ../estilo.iuml
+autonumber "<b>0."
+title Secuencia — Flujo 8: misiones, insignias, difusión en redes y ranking mensual
+caption Incentivos evalúa la misión actual con cada donación registrada o entrega exitosa. Los avisos (notificación y publicación en Telegram)\nse disparan después del commit, mediante observers: si n8n o notificaciones fallan, la insignia igual queda otorgada.
+
+queue "RabbitMQ" as MQ
+participant "incentivos-service\n(IncentivosService)" as Inc
+participant "Donante\n(dominio)" as Dom
+database "incentivos_db" as IDB
+participant "n8n\n(flujo difusion-insignias)" as N8n
+participant "Telegram\n(canal público)" as TG
+participant "notificaciones-service" as Not
+actor "Persona donante" as D
+participant "SSR" as SSR
+actor "Administradora" as Adm
+
+MQ -> Inc : q.incentivos.donacion-registrada\n(o q.incentivos.entrega-exitosa)
+activate Inc
+Inc -> IDB : INSERT donacion (o entrega_recibida)
+Inc -> Dom : buscar o crear Donante\n(categoría inicial: Colaborador)
+Inc -> Dom : misionActual()
+Inc -> IDB : actividad desde inicioMisionActual
+Inc -> Inc : condicion.progreso(actividad, hoy)
+alt seCumple(progreso)
+  Inc -> Dom : completarMisionActual(ahora) → Insignia
+  opt completoSuCategoria()
+    Inc -> Dom : subirA(categoría siguiente)\np. ej. Colaborador → Sostenedor
+  end
+  Inc -> IDB : guardar donante e insignia
+  Inc -> Inc : después del commit: avisar a los observers
+  par DifusionN8nObserver
+    Inc -> N8n : POST /webhook/insignia-obtenida\n{ donante, insignia, categoría, texto }
+    N8n -> N8n : genera la imagen de la insignia
+    N8n -> TG : sendPhoto (bot DonaTrack)
+  else NotificacionesRabbitObserver
+    Inc -> MQ : incentivos.mision.cumplida\n(+ incentivos.categoria.cambiada si subió)
+    MQ -> Not : q.incentivos.mision-cumplida
+    Not -> D : "¡Cumpliste la misión …!" / "Subiste a Sostenedor"
+  end
+else todavía no se cumple
+  note over Inc : no cambia nada; el panel muestra el progreso\n(y si la racha se cortó, perdioProgreso)
+end
+deactivate Inc
+
+== Panel del donante ==
+D -> SSR : GET /donante/incentivos
+SSR -> Inc : GET /incentives-service/donantes/{id}/misiones\n+ /insignias + /metricas
+Inc --> SSR : misión actual con progreso, insignias,\nimpacto por mes
+SSR --> D : progreso, insignias, categoría y gráfico histórico
+D -> SSR : ocultar o mostrar una insignia
+SSR -> Inc : PATCH /donantes/{id}/insignias/{insigniaId} { visible }
+
+== Ranking mensual ==
+alt programado
+  note over Inc : RankingProgramado: día 1 a las 00:05\n(y al arrancar, si falta el del mes anterior)
+else a demanda
+  Adm -> SSR : POST /admin/ranking/generar (año, mes)
+  SSR -> Inc : POST /incentives-service/rankings/{anio}/{mes}
+end
+Inc -> IDB : misiones cumplidas por donante en el mes\nINSERT ranking_mensual + ranking_posicion
+Adm -> SSR : GET /admin/ranking
+SSR -> Inc : GET /rankings/{anio}/{mes} (+ historial)
+Inc --> SSR : posiciones ordenadas
+SSR --> Adm : ranking del mes e historial de meses anteriores
+@enduml

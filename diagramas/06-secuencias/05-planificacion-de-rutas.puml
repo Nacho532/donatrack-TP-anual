@@ -1,0 +1,71 @@
+@startuml 05-planificacion-de-rutas
+!include ../estilo.iuml
+autonumber "<b>0."
+title Secuencia — Flujo 5: planificación logística con el componente externo e inicio del recorrido
+caption El planificador de la cátedra procesa hasta 100 donaciones por pedido y responde de forma asincrónica en la URL de callback.\nLas donaciones que no ubicó vuelven a planificarse; con 3 intentos fallidos quedan para revisión manual.
+
+actor "Administradora" as Adm
+participant "SSR" as SSR
+participant "logistica-service\n(PlanificacionService)" as Log
+database "logistica_db\n(MongoDB)" as LDB
+participant "Planificador de rutas\n(cátedra)" as Plan
+participant "Gateway\n(nginx)" as GW
+queue "RabbitMQ" as MQ
+participant "donaciones-service" as Don
+participant "notificaciones-service" as Not
+actor "Chofer" as Ch
+actor "Entidad y donante" as Dest
+
+alt disparo programado
+  note over Log : PlanificacionScheduler (04:00)\nplanificarRutasDelDia()
+else a demanda
+  Adm -> SSR : POST /admin/rutas/planificar
+  SSR -> Log : POST /logistica-service/plan-route/planificar
+end
+Log -> LDB : donaciones_pendientes sin revisión manual\n+ camiones DISPONIBLES + depósito
+loop lotes de hasta 100 donaciones
+  Log -> Plan : POST plan-route { requestId, depósito, camiones\n(volumen, carga), entregas (coordenadas, volumen) }
+  Plan --> Log : acepta el pedido
+end
+Log --> SSR : requestIds
+
+... el planificador optimiza las rutas ...
+
+Plan -> GW : POST /logistica-service/plan-route/callback\n{ requestId, rutas[], noAsignadas[] }
+GW -> Log : (única ruta de logística expuesta)
+activate Log
+loop cada ruta devuelta
+  Log -> LDB : INSERT entregas (PENDIENTE, orden de parada)\n+ INSERT ruta (PLANIFICADA, camión, depósito)
+  Log -> LDB : borra esas donaciones de donaciones_pendientes
+  Log -> MQ : logistica.ruta.planificada { rutaId, donacionIds }
+end
+loop cada donación no asignada
+  Log -> LDB : registrarFallo(motivo): intentosFallidos++\n(3 → requiereRevisionManual)
+end
+Log --> GW : 200
+deactivate Log
+MQ -> Don : q.donaciones.ruta-planificada
+Don -> Don : ASIGNADA → LISTA_PARA_ENTREGAR\n(+ historial)
+
+Adm -> SSR : POST /admin/rutas/{id}/chofer
+SSR -> Log : PUT /rutas/{id}/chofer { choferId, nombre }
+
+== Inicio del recorrido ==
+Ch -> SSR : POST /chofer/rutas/{id}/iniciar
+SSR -> Log : PATCH /logistica-service/rutas/{id}\nBearer <jwt de CHOFER>
+activate Log
+Log -> Log : ruta.esDelChofer(usuario)\nruta.iniciar(): PLANIFICADA → INICIADA\ncamión → EN_RUTA, entregas → EN_TRASLADO
+Log -> LDB : guardar ruta, camión y entregas
+Log -> MQ : logistica.ruta.iniciada\n{ rutaId, linkSeguimiento, entidades, donantes, donaciones }
+Log --> SSR : 200
+deactivate Log
+SSR --> Ch : ruta en curso
+
+par
+  MQ -> Don : q.donaciones.ruta-iniciada
+  Don -> Don : LISTA_PARA_ENTREGAR → EN_TRASLADO
+else
+  MQ -> Not : q.logistica.inicio-ruta
+  Not -> Dest : "Tu donación está en camino"\n+ enlace al mapa de seguimiento
+end
+@enduml

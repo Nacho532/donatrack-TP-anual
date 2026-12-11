@@ -1,0 +1,181 @@
+@startuml ssr-cliente-liviano
+!include ../estilo.iuml
+left to right direction
+title Cliente liviano (SSR) — arquitectura MVC
+caption Spring MVC + Thymeleaf. No tiene lógica de negocio: renderiza HTML con lo que devuelven las APIs de los servicios.\nEl navegador solo guarda la cookie JSESSIONID; el JWT queda en la sesión del servidor (patrón BFF).
+
+package "Vista (Thymeleaf)" {
+  class "Plantillas HTML" as Vistas <<View>> {
+    publico/ · landing, galería de fotos, mapa, legal
+    acceso/ · registro/ · ingreso y alta de cuentas
+    donante/ · donaciones, entidades, incentivos, seguimiento
+    entidad/ · necesidades, donaciones, entregas, seguimiento
+    admin/ · donantes, donaciones, asignación, camiones,
+             rutas, categorías, importación, ranking, cuentas
+    chofer/ · rutas, inicio y entrega no realizada
+    layout/ · comun/ · error/ · plantilla base y fragmentos
+  }
+  note bottom of Vistas
+    Cada método de un controlador carga
+    el Model con los datos de los clientes
+    HTTP y devuelve el nombre de una
+    plantilla (por ejemplo "entidad/necesidades").
+    Las pantallas no usan JavaScript.
+  end note
+}
+
+package "Controladores (37)" {
+  class PublicoController <<Controller>> {
+    GET / · /legal · /fotos · /mapa
+  }
+  class AccesoController <<Controller>> {
+    GET | POST /ingresar · /salir
+  }
+  class RegistroController <<Controller>> {
+    /registro/persona | organizacion | entidad
+  }
+  class "Donante*Controller" as DonanteCtl <<Controller>> {
+    /donante/...  «rol DONANTE»
+  }
+  class "Entidad*Controller" as EntidadCtl <<Controller>> {
+    /entidad/...  «rol ENTIDAD»
+  }
+  class "Admin*Controller" as AdminCtl <<Controller>> {
+    /admin/...  «rol ADMIN»
+  }
+  class ChoferController <<Controller>> {
+    /chofer/rutas/{id}/iniciar | finalizar
+    /chofer/entregas/{id}/no-entregada
+    «rol CHOFER»
+  }
+  class SesionAdvice <<ControllerAdvice>> {
+    agrega la sesión al modelo
+  }
+  AccesoController -[hidden]- Vistas
+}
+
+package "Sesión y seguridad" {
+  class SesionUsuario <<record>> {
+    token : String
+    id : UUID
+    rol : String
+    email : String
+    --
+    + {static} iniciar(request, respuesta, email) : SesionUsuario
+    + panel() : String
+  }
+  note right of SesionUsuario
+    Se guarda en la HttpSession. Al iniciar
+    sesión se cambia el id (evita fijación).
+    Cookie JSESSIONID: HttpOnly, SameSite=Lax.
+  end note
+  class RolInterceptor <<HandlerInterceptor>> {
+    + preHandle(request, response, handler) : boolean
+    sin sesión → /ingresar · rol incorrecto → 403
+  }
+  class TokenSesionInterceptor <<ClientHttpRequestInterceptor>> {
+    + intercept(request, body, execution)
+    agrega Authorization: Bearer <jwt>
+  }
+  class LimitadorDeIngresos <<Service>> {
+    + minutosDeEspera(ip) : long
+    + registrarFallido(ip)
+    + registrarExitoso(ip)
+  }
+}
+
+package "Servicios del SSR" {
+  class RegistroService <<Service>> {
+    + registrarPersona(form)
+    + registrarOrganizacion(form)
+    + registrarEntidad(form)
+    orquesta: cuenta en auth → perfil en donaciones
+  }
+  class DonanteEnSesion <<Service>> {
+    + donante(sesion) : Optional<DonanteResumen>
+  }
+  class EntidadEnSesion <<Service>>
+  interface AlmacenFotos {
+    + guardar(archivo) : FotoGuardada
+    + leer(id) : Optional<FotoAlmacenada>
+  }
+  class AlmacenFotosEnDisco {
+    volumen /app/data
+  }
+}
+
+package "Clientes HTTP (RestClient)" {
+  class AuthClient {
+    + login(form) : LoginRespuesta
+    + registrar(req) : UsuarioCreado
+    + cambiarPassword(actual, nueva)
+    + cuentasInternas(rol) / crearCuentaInterna(form)
+  }
+  class DonacionesClient {
+    donaciones, donantes,
+    asignaciones, importación CSV
+  }
+  class EntidadesClient {
+    entidades y necesidades
+  }
+  class CategoriasClient {
+    categorías y subcategorías
+  }
+  class LogisticaClient {
+    camiones, rutas, entregas,
+    seguimiento, depósito
+  }
+  class IncentivosClient {
+    misiones, insignias,
+    métricas, ranking
+  }
+  class NotificacionesClient {
+    + mias() : List<NotificacionBandeja>
+  }
+  class ClientesHttpConfig <<Configuration>> {
+    URL base de cada servicio + timeouts
+  }
+}
+
+package "Servicios de backend" <<Cloud>> {
+  class "authentication-service" as sAuth <<Microservicio>>
+  class "donaciones-service" as sDon <<Microservicio>>
+  class "logistica-service" as sLog <<Microservicio>>
+  class "incentivos-service" as sInc <<Microservicio>>
+  class "notificaciones-service" as sNot <<Microservicio>>
+}
+
+
+AccesoController --> AuthClient
+AccesoController --> LimitadorDeIngresos
+RegistroController --> RegistroService
+RegistroService --> AuthClient
+RegistroService --> DonacionesClient
+RegistroService --> EntidadesClient
+DonanteCtl --> DonacionesClient
+DonanteCtl --> LogisticaClient
+DonanteCtl --> IncentivosClient
+DonanteCtl --> DonanteEnSesion
+EntidadCtl --> EntidadesClient
+EntidadCtl --> LogisticaClient
+EntidadCtl --> AlmacenFotos
+EntidadCtl --> EntidadEnSesion
+AdminCtl --> DonacionesClient
+AdminCtl --> LogisticaClient
+AdminCtl --> IncentivosClient
+AdminCtl --> CategoriasClient
+AdminCtl --> AuthClient
+ChoferController --> LogisticaClient
+AlmacenFotosEnDisco ..|> AlmacenFotos
+RolInterceptor ..> SesionUsuario : lee rol
+TokenSesionInterceptor ..> SesionUsuario : lee token
+ClientesHttpConfig ..> TokenSesionInterceptor : registra
+
+AuthClient ..> sAuth : REST
+DonacionesClient ..> sDon : REST
+EntidadesClient ..> sDon : REST
+CategoriasClient ..> sDon : REST
+LogisticaClient ..> sLog : REST
+IncentivosClient ..> sInc : REST
+NotificacionesClient ..> sNot : REST
+@enduml

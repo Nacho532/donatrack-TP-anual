@@ -1,0 +1,57 @@
+@startuml 00-autenticacion-y-autorizacion
+!include ../estilo.iuml
+autonumber "<b>0."
+title Secuencia — inicio de sesión, uso del JWT y control de accesos (Flujo de error 1)
+caption El navegador solo tiene la cookie JSESSIONID (HttpOnly, SameSite=Lax). El JWT vive en la sesión del SSR (patrón BFF)\ny los servicios lo verifican localmente con la clave pública de authentication-service.
+
+actor "Usuario" as U
+participant "Gateway\n(nginx)" as GW
+participant "SSR" as SSR
+participant "LimitadorDeIngresos" as Lim
+participant "authentication-service" as Auth
+database "authentication_db" as DB
+participant "donaciones-service\n(TokenInterceptor)" as Don
+
+== Inicio de sesión ==
+U -> GW : POST /ingresar (email, contraseña)
+GW -> GW : rate limit zona «ingreso»\n(10 por minuto por IP)
+GW -> SSR : POST /ingresar
+SSR -> Lim : minutosDeEspera(ip)
+Lim --> SSR : 0
+SSR -> Auth : POST /auth/login
+Auth -> DB : buscar usuario por email
+DB --> Auth : usuario (hash BCrypt, rol)
+Auth -> Auth : BCrypt.matches()\nJwtTokenService.generar() → JWT RS256\n(sub, rol, kid, exp 24 h)
+Auth --> SSR : 200 { token, id, rol }
+SSR -> SSR : SesionUsuario.iniciar()\ncambia el id de sesión y guarda el token
+SSR --> U : 302 al panel del rol\nSet-Cookie: JSESSIONID (HttpOnly)
+
+== Operación autenticada ==
+U -> GW : GET /entidad/necesidades\nCookie: JSESSIONID
+GW -> SSR
+SSR -> SSR : RolInterceptor: hay sesión y el rol es ENTIDAD
+SSR -> Don : GET /entidades-beneficiarias/{id}/necesidades\nAuthorization: Bearer <jwt> (TokenSesionInterceptor)
+opt primera vez o kid desconocido
+  Don -> Auth : GET /.well-known/jwks.json
+  Auth --> Don : claves públicas (kid → RSA)
+end
+Don -> Don : verifica firma y vencimiento,\nregla de rol por ruta y que la entidad sea la del token
+Don --> SSR : 200 necesidades
+SSR --> U : HTML renderizado (Thymeleaf)
+
+== Accesos indebidos (Flujo de error 1) ==
+alt navegador sin sesión pide una ruta protegida
+  U -> SSR : GET /admin/camiones
+  SSR --> U : 302 /ingresar (con aviso)
+else sesión con otro rol
+  U -> SSR : GET /admin/asignaciones (rol DONANTE)
+  SSR --> U : 403 página de acceso prohibido
+else llamada directa a la API sin token o con token vencido
+  U -> Don : POST /donaciones-service/... (Postman)
+  Don --> U : 401 Unauthorized
+else token válido pero rol insuficiente
+  U -> Don : POST /donaciones-service/asignaciones-masivas\n(token de DONANTE)
+  Don --> U : 403 Forbidden
+end
+note over U, Don : En ningún caso se modifica el estado del sistema.
+@enduml

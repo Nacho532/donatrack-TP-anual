@@ -1,0 +1,251 @@
+@startuml logistica-service
+!include ../estilo.iuml
+title Servicio de Logística — diagrama de clases
+caption Camiones, depósito, donaciones a entregar, rutas planificadas con el componente externo y entregas.\nPersistido en MongoDB (Morphia): las clases <<Document>> son colecciones; las <<Embedded>> viajan dentro del documento.
+
+package "Flota y depósito" {
+  class Camion <<Document "camiones">> {
+    - id : ObjectId
+    - patente : String
+    - capacidadVolumen : double
+    - capacidadCarga : double
+    - altura : double
+    - estado : EstadoCamion
+    - ubicacionActual : UbicacionCamion
+    --
+    + estaDisponible() : boolean
+    + iniciarViaje()
+    + finalizarViaje()
+    + actualizarUbicacion(u : UbicacionCamion)
+    + ponerFueraDeServicio()
+    + reactivar()
+  }
+  class UbicacionCamion <<Embedded>> {
+    - latitud : double
+    - longitud : double
+    - velocidad : double
+    - fechaHora : LocalDateTime
+  }
+  class RegistroUbicacion <<Document "ubicaciones_camion">> {
+    - id : ObjectId
+    - camionId : ObjectId
+    - latitud : double
+    - longitud : double
+    - velocidad : double
+    - fechaHora : LocalDateTime
+  }
+  note bottom of RegistroUbicacion
+    Historial de posiciones que manda
+    el dispositivo GPS (una por reporte).
+  end note
+  enum EstadoCamion {
+    DISPONIBLE
+    EN_RUTA
+    FUERA_DE_SERVICIO
+  }
+  class Deposito <<Document "depositos">> {
+    - id : ObjectId
+    - direccion : String
+    - latitud : double
+    - longitud : double
+  }
+}
+
+package "Planificación y entregas" {
+  class DonacionAEntregar <<Document "donaciones_pendientes">> {
+    - id : ObjectId
+    - donacionId : Long
+    - entidadBeneficiariaId : Long
+    - donanteId : Long
+    - direccionDestino : String
+    - latitud : Double
+    - longitud : Double
+    - subcategoria : String
+    - cantidad : double
+    - volumenM3 : double
+    - intentosFallidos : int
+    - ultimoMotivoFallo : String
+    - requiereRevisionManual : boolean
+    - entregaNoRecibida : boolean
+    --
+    + registrarFallo(motivo)
+    + registrarEntregaNoRecibida(motivo)
+    + volverAPlanificar()
+  }
+  note right of DonacionAEntregar
+    Copia desnormalizada de la donación
+    asignada (llega por HTTP desde donaciones).
+    Si el planificador no la ubica, sigue pendiente
+    y se reintenta; con 3 fallos queda para
+    **revisión manual**.
+  end note
+
+  class Ruta <<Document "rutas">> {
+    - id : ObjectId
+    - fecha : LocalDate
+    - estado : EstadoRuta
+    - choferId : String
+    - choferNombre : String
+    --
+    + agregarEntrega(e : Entrega)
+    + asignarChofer(choferId, choferNombre)
+    + esDelChofer(usuarioId) : boolean
+    + iniciar(chofer)
+    + finalizar()
+    + calcularAvance() : double
+  }
+  enum EstadoRuta {
+    PLANIFICADA
+    INICIADA
+    FINALIZADA
+  }
+
+  class Entrega <<Document "entregas">> {
+    - id : ObjectId
+    - donacion : DonacionAEntregar
+    - entidadBeneficiariaId : Long
+    - donanteId : Long
+    - direccionDestino : String
+    - orden : int
+    - patenteCamion : String
+    - estado : EstadoEntrega
+    - fechaEntrega : LocalDateTime
+    - justificacionFallo : String
+    --
+    + marcarEnTraslado(usuario)
+    + confirmarRecepcion(fotos, usuario)
+    + registrarNoRecibida(motivo, usuario)
+  }
+  enum EstadoEntrega {
+    PENDIENTE
+    EN_TRASLADO
+    ENTREGADA
+    NO_RECIBIDA
+  }
+  class Foto <<Embedded>> {
+    - rutaArchivo : String
+    - nombre : String
+  }
+  class HistorialEntrega <<Embedded>> {
+    - estadoAnterior : EstadoEntrega
+    - estadoNuevo : EstadoEntrega
+    - fecha : LocalDateTime
+    - motivo : String
+    - usuarioResponsable : String
+  }
+}
+
+package "Servicios" {
+  class PlanificacionService <<Service>> {
+    + planificarRutasDelDia() : List<String>
+    + procesarResultadoPlanificacion(p : PlanRouteWebhookPayload)
+  }
+  class RutaService <<Service>> {
+    + iniciarRecorrido(id, chofer) : Ruta
+    + finalizarRuta(id) : Ruta
+    + asignarChofer(id, choferId, nombre) : Ruta
+    + obtenerSeguimiento(id) : SeguimientoRutaResponse
+    + obtenerActivasDelDonante(id) : List<CamionEnRutaDTO>
+    + obtenerActivasDeEntidad(id) : List<CamionEnRutaDTO>
+  }
+  class EntregaService <<Service>> {
+    + confirmarRecepcion(id, fotos, usuario) : Entrega
+    + registrarNoRecibida(id, motivo, usuario) : Entrega
+    + obtenerPorEntidad(id, estado) : List<Entrega>
+  }
+  class DonacionPendienteService <<Service>> {
+    + recibirDonacionAsignada(req)
+    + replanificar(donacionId, usuario)
+    + devolverAlDeposito(donacionId, motivo, usuario)
+  }
+  class CamionService <<Service>> {
+    + crear(req) / actualizar(id, req) / eliminar(id)
+    + cambiarEstado(id, estado) : Camion
+    + actualizarUbicacion(id, lat, lon, velocidad) : Camion
+  }
+  class DepositoService <<Service>>
+  class PlanificacionScheduler <<Scheduled>> {
+    + ejecutar()  «cron 04:00»
+  }
+}
+
+package "Infraestructura (puertos y adaptadores)" {
+  interface PlanificadorRutasClient {
+    + solicitarPlanificacion(requestId, donaciones, camiones)
+  }
+  class PlanificadorRutasHttpAdapter {
+    lotes de hasta 100 donaciones
+    POST al planificador de la cátedra
+  }
+  interface DonacionesServiceClient {
+    + devolverAlDeposito(donacionId, motivo, usuario)
+    + entidadDelUsuario(authorization) : Long
+    + donanteDelUsuario(authorization) : Long
+  }
+  class DonacionesServiceHttpAdapter {
+    REST + X-Clave-Interna
+  }
+  class LogisticaEventPublisher <<Component>> {
+    + publicarRutaPlanificada(e)
+    + publicarInicioRuta(e)
+    + publicarEntregaExitosa(e)
+    + publicarEntregaFallida(e)
+  }
+}
+
+package "Controladores REST" {
+  class PlanRouteController <<RestController>> {
+    POST /plan-route/planificar
+    POST /plan-route/callback  «llamado por el planificador»
+  }
+  class CamionController <<RestController>> {
+    CRUD /camiones
+    POST /camiones/{id}/ubicaciones  «dispositivo GPS»
+    PATCH /camiones/{id}/estado
+  }
+  class RutaController <<RestController>> {
+    PATCH /rutas/{id}  «inicio del chofer»
+    GET /rutas/{id}/seguimiento
+    GET /rutas/donantes|entidades/{id}/activas
+  }
+  class EntregaController <<RestController>> {
+    PATCH /entregas/{id}  «recepción o no recibida»
+  }
+  class DonacionPendienteController <<RestController>> {
+    POST /donaciones  «desde donaciones-service»
+    POST /donaciones/{id}/replanificar
+    POST /donaciones/{id}/devolver-al-deposito
+  }
+}
+
+Camion *-- "0..1" UbicacionCamion : ubicacionActual
+Camion --> EstadoCamion
+RegistroUbicacion "0..*" ..> "1" Camion : camionId
+
+Ruta "0..*" --> "1" Camion : @Reference camion
+Ruta "0..*" --> "1" Deposito : @Reference depositoOrigen
+Ruta "1" o-- "1..*" Entrega : @Reference entregas
+Ruta --> EstadoRuta
+Entrega *-- "1" DonacionAEntregar : donacion (copia embebida)
+Entrega *-- "0..*" Foto : fotosRecepcion
+Entrega *-- "1..*" HistorialEntrega : historial
+Entrega --> EstadoEntrega
+
+PlanRouteController --> PlanificacionService
+CamionController --> CamionService
+RutaController --> RutaService
+EntregaController --> EntregaService
+DonacionPendienteController --> DonacionPendienteService
+PlanificacionScheduler --> PlanificacionService
+
+PlanificacionService --> PlanificadorRutasClient
+PlanificadorRutasHttpAdapter ..|> PlanificadorRutasClient
+DonacionesServiceHttpAdapter ..|> DonacionesServiceClient
+PlanificacionService ..> Ruta : <<create>>
+PlanificacionService --> LogisticaEventPublisher : ruta planificada
+RutaService --> LogisticaEventPublisher : ruta iniciada
+EntregaService --> LogisticaEventPublisher : entrega exitosa / fallida
+DonacionPendienteService --> DonacionesServiceClient : devolver al depósito
+DonacionPendienteService ..> DonacionAEntregar
+CamionService ..> RegistroUbicacion : <<create>>
+@enduml

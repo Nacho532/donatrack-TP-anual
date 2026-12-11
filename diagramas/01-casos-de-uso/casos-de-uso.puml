@@ -1,0 +1,186 @@
+@startuml casos-de-uso
+!include ../estilo.iuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam usecaseFontSize 11
+title DonaTrack — diagrama general de casos de uso
+caption Visitante, donantes y entidades a la izquierda; administradora, chofer, sistemas externos y tareas programadas a la derecha.\nRequerimientos mínimos de UI/UX 1 a 20 del enunciado más los casos de chofer, logística e incentivos.
+
+actor "Visitante\n(sin sesión)" as Visitante
+actor "Persona donante" as Donante
+actor "Persona humana" as Humana
+actor "Persona jurídica" as Juridica
+actor "Entidad\nbeneficiaria" as Entidad
+actor "Persona\nadministradora" as Admin
+actor "Chofer" as Chofer
+
+actor "Planificador de rutas\n(componente de la cátedra)" as Planificador <<sistema>>
+actor "Dispositivo GPS\ndel camión" as GPS <<sistema>>
+actor "Temporizador\n(tareas programadas)" as Reloj <<sistema>>
+actor "Red social\n(n8n → Telegram)" as Red <<sistema>>
+actor "Proveedores de mensajería\n(Gmail, Twilio)" as Mensajeria <<sistema>>
+
+Humana -up-|> Donante
+Juridica -up-|> Donante
+
+rectangle "DonaTrack" {
+  package "Acceso público" {
+    usecase "Ver landing y donaciones\ndestacadas del último mes" as UC1
+    usecase "Ver fotos de donaciones\nentregadas" as UC1b
+    usecase "Ver mapa de donaciones\nentregadas" as UC2
+    usecase "Ver información legal\ny de privacidad" as UC1c
+    usecase "Registrarse" as UC3
+    usecase "Vincular cuenta con un perfil\nya cargado (código por email)" as UC3b
+    usecase "Iniciar sesión" as UC4
+    usecase "Cambiar contraseña" as UC4b
+  }
+
+  package "Persona donante" {
+    usecase "Consultar y filtrar mis donaciones\n(estado, categoría, subcategoría)" as UC5
+    usecase "Navegar entidades\nbeneficiarias" as UC6
+    usecase "Consultar misiones\ne insignias" as UC7
+    usecase "Elegir qué insignias\nson públicas" as UC7b
+    usecase "Ver panel de impacto\n(métricas)" as UC7c
+    usecase "Seguir en el mapa las entregas\nactivas de mis donaciones" as UC9
+    usecase "Recibir notificaciones" as UC8
+  }
+
+  package "Entidad beneficiaria" {
+    usecase "Registrar necesidades\n(extraordinaria o recurrente)" as UC10
+    usecase "Ver grado de cobertura\nde mis necesidades" as UC10b
+    usecase "Ver estado de las donaciones\nasignadas" as UC11
+    usecase "Confirmar recepción\ncargando fotos" as UC12
+    usecase "Informar entrega\nno recibida" as UC12b
+    usecase "Seguir en el mapa las entregas\nactivas que debo recibir" as UC14
+  }
+
+  package "Persona administradora" {
+    usecase "Registrar persona donante\nen el depósito" as UC15a
+    usecase "Registrar donación recibida\nen el depósito" as UC15
+    usecase "Segmentar la carga en\ndonaciones independientes" as UC15s
+    usecase "Marcar donación vencida\no darla de baja" as UC16
+    usecase "Ejecutar matchmaking\na demanda" as UC17a
+    usecase "Seleccionar la entidad final\nde una donación (ranking)" as UC17
+    usecase "Administrar camiones" as UC18
+    usecase "Planificar rutas\na demanda" as UC18b
+    usecase "Asignar chofer a una ruta" as UC18c
+    usecase "Revisar entregas fallidas\n(replanificar o devolver al depósito)" as UC18d
+    usecase "Ver ranking mensual\ne historial" as UC19
+    usecase "Importar donantes\ndesde CSV (> 10.000 filas)" as UC20
+    usecase "Gestionar categorías\ny subcategorías" as UCcat
+    usecase "Gestionar cuentas internas\n(administradoras y choferes)" as UCcta
+  }
+
+  package "Chofer de camión" {
+    usecase "Ver mis rutas" as UCch1
+    usecase "Iniciar recorrido" as UCch2
+    usecase "Registrar entrega\nno realizada (motivo)" as UCch3
+    usecase "Finalizar ruta" as UCch4
+  }
+
+  package "Automatismos" {
+    usecase "Asignar donaciones\nen lote (03:00)" as UCa1
+    usecase "Generar rutas del día\nen lotes de 100 (04:00)" as UCa2
+    usecase "Recibir el resultado\nde la planificación (callback)" as UCa3
+    usecase "Reportar ubicación\ndel camión" as UCa4
+    usecase "Renovar necesidades\nrecurrentes al cerrar el período" as UCa5
+    usecase "Avisar inactividad\n(> 20 días)" as UCa6
+    usecase "Generar ranking mensual" as UCa7
+    usecase "Publicar insignia obtenida" as UCa8
+    usecase "Enviar notificación\n(email, SMS, WhatsApp)" as UCa9
+  }
+}
+
+Visitante --> UC1
+Visitante --> UC1b
+Visitante --> UC2
+Visitante --> UC1c
+Visitante --> UC3
+Visitante --> UC4
+UC3b .> UC3 : <<extend>>
+note bottom of UC4
+  También inician sesión la
+  administradora y el chofer
+  (cuentas internas).
+end note
+
+Donante --> UC4
+Donante --> UC4b
+Donante --> UC5
+Donante --> UC6
+Humana --> UC7
+Humana --> UC7b
+Donante --> UC7c
+Donante --> UC9
+Donante --> UC8
+
+Entidad --> UC4
+Entidad --> UC10
+Entidad --> UC10b
+Entidad --> UC11
+Entidad --> UC12
+Entidad --> UC12b
+Entidad --> UC14
+Entidad --> UC8
+
+UC15a <-- Admin
+UC15 <-- Admin
+UC15 .> UC15s : <<include>>
+UC16 <-- Admin
+UC17a <-- Admin
+UC17 <-- Admin
+UC18 <-- Admin
+UC18b <-- Admin
+UC18c <-- Admin
+UC18d <-- Admin
+UC19 <-- Admin
+UC20 <-- Admin
+UCcat <-- Admin
+UCcta <-- Admin
+
+UCch1 <-- Chofer
+UCch2 <-- Chofer
+UCch3 <-- Chofer
+UCch4 <-- Chofer
+
+UCa1 <-- Reloj
+UCa2 <-- Reloj
+UCa5 <-- Reloj
+UCa6 <-- Reloj
+UCa7 <-- Reloj
+UCa2 --> Planificador
+UCa3 <-- Planificador
+UCa4 <-- GPS
+UCa8 --> Red
+UCa9 --> Mensajeria
+UC8 .> UCa9 : <<include>>
+
+' Fuerza dos columnas: la de la izquierda (público, donante, entidad) y la de la derecha (administración, chofer, automatismos)
+UC1 -[hidden]-> UC15a
+UC5 -[hidden]-> UC15
+UC10 -[hidden]-> UC15s
+UC12 -[hidden]-> UC16
+UC9 -[hidden]-> UC17a
+UC3 -[hidden]-> UC17
+UC1 -[hidden]-> UC18
+UC5 -[hidden]-> UC18b
+UC10 -[hidden]-> UC18c
+UC12 -[hidden]-> UC18d
+UC9 -[hidden]-> UC19
+UC3 -[hidden]-> UC20
+UC1 -[hidden]-> UCcat
+UC5 -[hidden]-> UCcta
+UC10 -[hidden]-> UCch1
+UC12 -[hidden]-> UCch2
+UC9 -[hidden]-> UCch3
+UC3 -[hidden]-> UCch4
+UC1 -[hidden]-> UCa1
+UC5 -[hidden]-> UCa2
+UC10 -[hidden]-> UCa3
+UC12 -[hidden]-> UCa4
+UC9 -[hidden]-> UCa5
+UC3 -[hidden]-> UCa6
+UC1 -[hidden]-> UCa7
+UC5 -[hidden]-> UCa8
+UC10 -[hidden]-> UCa9
+@enduml

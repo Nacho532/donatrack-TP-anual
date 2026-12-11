@@ -1,0 +1,41 @@
+@startuml der-authentication
+!include estilo-der.iuml
+title Servicio de Autenticación — DER físico (MySQL · authentication_db)
+caption Tablas generadas por Hibernate (ddl-auto=update) a partir de las entidades JPA.
+
+entity "usuario" as usuario {
+  * id : BINARY(16) <<PK>> «UUID»
+  --
+  * email : VARCHAR(255) <<UQ>>
+  * password_hash : VARCHAR(255) «BCrypt»
+  * rol : ENUM('DONANTE','ENTIDAD','ADMIN','CHOFER')
+  ° nombre : VARCHAR(100)
+}
+
+entity "evento_pendiente" as evento {
+  * id : BIGINT <<PK>> AUTO_INCREMENT
+  --
+  * routing_key : VARCHAR(255)
+  * cuerpo : LONGBLOB «JSON serializado»
+  ° tipo_contenido : VARCHAR(255)
+  ° tipo_java : VARCHAR(255)
+  * creado : DATETIME(6)
+  ° enviado : DATETIME(6) «NULL = pendiente»
+}
+
+note right of evento
+  **Transactional Outbox**: se inserta en la misma
+  transacción que el usuario. El OutboxPublisher
+  lee las filas con enviado = NULL cada 2 s,
+  publica en RabbitMQ y marca la fecha de envío.
+end note
+
+note bottom of usuario
+  El id del usuario se guarda como **usuario_id**
+  en persona_donante, entidad_beneficiaria y
+  persona_administradora (donaciones_db),
+  sin clave foránea entre bases.
+end note
+
+usuario .[hidden]right. evento
+@enduml

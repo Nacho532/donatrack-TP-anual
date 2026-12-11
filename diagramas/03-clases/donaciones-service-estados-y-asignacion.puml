@@ -1,0 +1,130 @@
+@startuml donaciones-service-estados-y-asignacion
+!include ../estilo.iuml
+title Servicio de Donaciones — State (estado de la donación) y Strategy (asignación)
+caption Las transiciones permitidas entre estados están en 05-estados/estados-donacion.
+
+class DonacionIndependiente <<Entity>> {
+  - estado : EstadoDonacion
+  - estadoActual : EstadoDonacionState  «@Transient»
+  - necesidadConfirmada : Necesidad
+  - fechaAsignacion : LocalDateTime
+  - volumenM3 : double
+  --
+  + cambiarEstado(nuevo, motivo, usuarioResponsable)
+}
+note right of DonacionIndependiente
+  **cambiarEstado** delega en el estado actual
+  (transicionar), guarda el nuevo valor y agrega
+  un HistorialDonacion con motivo y responsable.
+end note
+
+class Necesidad <<Entity>> {
+  + aceptaDonaciones(ahora) : boolean
+}
+
+package "State" {
+  interface EstadoDonacionState {
+    + getTipo() : EstadoDonacion
+    + transicionar(destino : EstadoDonacion) : EstadoDonacionState
+  }
+  abstract class EstadoDonacionStateBase {
+    - tipo : EstadoDonacion
+    - transicionesPermitidas : Set<EstadoDonacion>
+    + transicionar(destino) : EstadoDonacionState
+  }
+  note right of EstadoDonacionStateBase
+    Si el destino no está en
+    transicionesPermitidas lanza
+    BusinessException y no se
+    guarda nada.
+  end note
+  class EstadoDonacionStates <<Registry>> {
+    - {static} INSTANCIAS : Map<EstadoDonacion, EstadoDonacionState>
+    + {static} of(tipo : EstadoDonacion) : EstadoDonacionState
+  }
+
+  class EstadoRegistrada
+  class EstadoEnDeposito
+  class EstadoAsignada
+  class EstadoListaParaEntregar
+  class EstadoEnTraslado
+  class EstadoEntregada
+  class EstadoEntregaFallida
+  class EstadoVencida
+  class EstadoCancelada
+}
+
+package "Strategy — matchmaking" {
+  class AsignacionService <<Service>> {
+    + ejecutar(d : DonacionIndependiente) : ResultadoAsignacion
+    + nombresDeAlgoritmos() : List<String>
+    + obtenerRankingGuardado(donacionId) : ResultadoAsignacion
+    + confirmarAsignacion(donacionId, necesidadId, volumenM3, usuario)
+    + procesarLoteDonacionesMasivo() : int
+  }
+  interface AlgoritmoAsignacion {
+    + puntuar(d : DonacionIndependiente, n : Necesidad) : double
+    + nombre() : String
+  }
+  class CompatibilidadSemantica <<@Order(1)>> {
+    + puntuar(d, n) : double
+    ..
+    descripción 40 % + volumen 40 %
+    + tipo de necesidad 20 %
+  }
+  class PrioridadSubAtendidos <<@Order(2)>> {
+    + puntuar(d, n) : double
+    ..
+    1 / (1 + 0,1 · donaciones
+    que ya recibió la entidad)
+  }
+  class ResultadoAsignacion <<DTO>> {
+    - resultadosPorAlgoritmo : List<List<Necesidad>>
+    - interseccion : List<Necesidad>
+    - huboInterseccion : boolean
+  }
+  interface PropuestaAsignacionRepository {
+    + guardar(donacionId, resultado)
+    + buscarPorDonacionId(donacionId) : ResultadoAsignacion
+  }
+  class AsignacionScheduler <<Scheduled>> {
+    + ejecutar()  «cron 03:00, en lote»
+  }
+  note bottom of AsignacionService
+    Solo propone: calcula el ranking de necesidades
+    que **aceptan donaciones** con cada algoritmo.
+    La administradora elige y **confirma**; recién ahí
+    la donación pasa a ASIGNADA y se avisa a logística
+    y a notificaciones (ObservadorDonaciones).
+  end note
+}
+
+DonacionIndependiente --> "1" EstadoDonacionState : estadoActual
+DonacionIndependiente --> "0..1" Necesidad : necesidadConfirmada
+EstadoDonacionStateBase .up.|> EstadoDonacionState
+EstadoDonacionStates .up.> EstadoDonacionState : <<create>>
+
+EstadoRegistrada -up-|> EstadoDonacionStateBase
+EstadoEnDeposito -up-|> EstadoDonacionStateBase
+EstadoAsignada -up-|> EstadoDonacionStateBase
+EstadoListaParaEntregar -up-|> EstadoDonacionStateBase
+EstadoEnTraslado -up-|> EstadoDonacionStateBase
+EstadoEntregada -up-|> EstadoDonacionStateBase
+EstadoEntregaFallida -up-|> EstadoDonacionStateBase
+EstadoVencida -up-|> EstadoDonacionStateBase
+EstadoCancelada -up-|> EstadoDonacionStateBase
+EstadoRegistrada -[hidden]down- EstadoListaParaEntregar
+EstadoEnDeposito -[hidden]down- EstadoEnTraslado
+EstadoAsignada -[hidden]down- EstadoEntregada
+EstadoListaParaEntregar -[hidden]down- EstadoEntregaFallida
+EstadoEnTraslado -[hidden]down- EstadoVencida
+EstadoEntregada -[hidden]down- EstadoCancelada
+
+AsignacionService o-- "1..*" AlgoritmoAsignacion : algoritmos
+CompatibilidadSemantica .up.|> AlgoritmoAsignacion
+PrioridadSubAtendidos .up.|> AlgoritmoAsignacion
+AsignacionService ..> ResultadoAsignacion : <<create>>
+AsignacionService --> PropuestaAsignacionRepository
+AsignacionScheduler --> AsignacionService
+AsignacionService ..> DonacionIndependiente
+@enduml

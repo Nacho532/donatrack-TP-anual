@@ -1,0 +1,51 @@
+@startuml 02-alta-de-necesidad
+!include ../estilo.iuml
+autonumber "<b>0."
+title Secuencia — Flujo 2: la entidad beneficiaria declara necesidades
+caption Solo intervienen el SSR y donaciones-service; authentication-service ya emitió el JWT al iniciar sesión.\nLa subcategoría se elige del catálogo que administra la persona administradora.
+
+actor "Entidad beneficiaria" as E
+participant "SSR\n(EntidadNecesidadController)" as SSR
+participant "donaciones-service\n(NecesidadController)" as Ctl
+participant "NecesidadService" as Svc
+participant "Necesidad" as N
+database "donaciones_db" as DB
+
+E -> SSR : GET /entidad/necesidades/nueva
+SSR -> Ctl : GET /categorias (+ subcategorías)
+Ctl --> SSR : catálogo
+SSR --> E : formulario (bien, descripción, cantidad, unidad,\ntipo, fecha límite o periodicidad)
+
+E -> SSR : POST /entidad/necesidades
+SSR -> SSR : validación de formulario\n(campos obligatorios, cantidad > 0)
+alt datos inválidos (Flujo de error 2)
+  SSR --> E : mismo formulario con los errores\nmarcados en cada campo
+else datos válidos
+  SSR -> Ctl : POST /entidades-beneficiarias/{id}/necesidades\nBearer <jwt>
+  Ctl -> Ctl : TokenInterceptor: rol ENTIDAD
+  Ctl -> Svc : create(entidadId, datos)
+  Svc -> Svc : verificarAcceso(entidadId, usuario del token)
+  Svc -> Svc : validar reglas: subcategoría, descripción,\ncantidad > 0, unidad, tipo y, si es\nrecurrente, periodicidad
+  alt regla de negocio violada
+    Svc --> Ctl : BusinessException
+    Ctl --> SSR : 400 { mensaje }
+    SSR --> E : formulario con el mensaje
+  else
+    Svc -> N ** : new Necesidad(estado ABIERTA,\nrecibido = 0)
+    alt EXTRAORDINARIA
+      Svc -> N : fechaVencimiento = fecha límite (opcional)
+    else RECURRENTE
+      Svc -> N : fechaVencimiento =\nperiodicidad.finDelPeriodo(ahora)
+    end
+    Svc -> DB : INSERT necesidad
+    Svc --> Ctl : necesidad creada
+    Ctl --> SSR : 201
+    SSR --> E : 302 /entidad/necesidades\n(listado con barra de cobertura en 0)
+  end
+end
+
+note over SSR, DB
+  Desde ese momento la necesidad aparece en el matchmaking
+  (Flujo 4) mientras **aceptaDonaciones()** sea verdadero.
+end note
+@enduml

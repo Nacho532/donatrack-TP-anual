@@ -1,0 +1,59 @@
+@startuml estados-logistica
+!include ../estilo.iuml
+title Estados en el Servicio de Logística (ruta, entrega, camión y donación a entregar)
+caption Las cuatro máquinas de estado avanzan juntas: iniciar la ruta pone el camión EN_RUTA y todas sus entregas EN_TRASLADO;\nfinalizarla devuelve el camión a DISPONIBLE. Cada cambio de estado de una entrega queda en su historial embebido.
+
+state "Ruta" as R {
+  state "Planificada" as RP : PLANIFICADA\ncreada desde el callback\ndel planificador
+  state "Iniciada" as RI : INICIADA
+  state "Finalizada" as RF : FINALIZADA
+  [*] --> RP
+  RP --> RI : el chofer inicia el recorrido\n/ camión.iniciarViaje()\n/ entregas.marcarEnTraslado()
+  RI --> RF : el chofer finaliza la ruta\n/ camión.finalizarViaje()
+  RF --> [*]
+}
+
+state "Entrega" as E {
+  state "Pendiente" as EP : PENDIENTE
+  state "En traslado" as ET : EN_TRASLADO
+  state "Entregada" as EE : ENTREGADA\nfotos de recepción
+  state "No recibida" as EN : NO_RECIBIDA\njustificación
+  [*] --> EP
+  EP --> ET : inicio de la ruta
+  ET --> EE : la entidad confirma la recepción\n/ publica logistica.entrega.exitosa
+  ET --> EN : el chofer registra que no pudo\nentregar o la entidad informa que\nno la recibió / logistica.entrega.fallida
+  EE --> [*]
+  EN --> [*]
+}
+
+state "Camión" as C {
+  state "Disponible" as CD : DISPONIBLE
+  state "En ruta" as CR : EN_RUTA\nrecibe posiciones del GPS
+  state "Fuera de servicio" as CF : FUERA_DE_SERVICIO
+  [*] --> CD : alta del camión
+  CD --> CR : iniciarViaje()
+  CR --> CD : finalizarViaje()
+  CD --> CF : ponerFueraDeServicio()\n[no está en ruta]
+  CF --> CD : reactivar()
+}
+
+state "Donación a entregar\n(donaciones_pendientes)" as P {
+  state "Pendiente de planificar" as PP : intentosFallidos < 3
+  state "En una ruta" as PR : se borra de la colección\ny viaja embebida en la entrega
+  state "Revisión manual" as PM : requiereRevisionManual = true
+  [*] --> PP : llega la donación asignada\n(POST desde donaciones)
+  PP --> PR : el planificador la incluyó\nen una ruta
+  PP --> PP : el planificador no la ubicó\n/ intentosFallidos++
+  PP --> PM : 3 intentos fallidos
+  PR --> PM : entrega no recibida\n/ vuelve a la colección
+  PM --> PP : la administradora replanifica\n/ intentosFallidos = 0
+  PM --> [*] : devolver al depósito\n(donación → EN_DEPOSITO)
+  PR --> [*] : entregada
+}
+
+note bottom of C
+  El GPS solo puede reportar
+  posiciones de un camión EN_RUTA
+  (si no, responde 409).
+end note
+@enduml

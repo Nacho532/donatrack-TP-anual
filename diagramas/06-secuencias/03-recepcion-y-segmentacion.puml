@@ -1,0 +1,61 @@
+@startuml 03-recepcion-y-segmentacion
+!include ../estilo.iuml
+autonumber "<b>0."
+title Secuencia — Flujo 3: recepción de una carga en el depósito y segmentación automática
+caption Toda la carga se guarda en una sola transacción: si un bien no cumple las reglas (por ejemplo, un perecedero vencido)\nno se persiste nada. Las fotos se guardan en el volumen del SSR y donaciones guarda solo su referencia.
+
+actor "Administradora" as Adm
+participant "SSR\n(AdminDonacionController)" as SSR
+participant "AlmacenFotos\n(disco del SSR)" as Fotos
+participant "donaciones-service\n(DonacionService)" as Don
+participant "SegmentadorDonacionesService" as Seg
+database "donaciones_db" as DB
+queue "RabbitMQ" as MQ
+participant "incentivos-service" as Inc
+
+Adm -> SSR : GET /admin/donaciones/nueva\nbusca al donante (email o documento)
+SSR -> Don : GET /donaciones-service/donantes (búsqueda)
+alt el donante no existe
+  SSR --> Adm : "Registrar donante" (alta en el depósito,\nver flujo de credenciales)
+else existe
+  Don --> SSR : donante
+end
+Adm -> SSR : POST /admin/donaciones/nueva\nfilas: descripción, subcategoría, cantidad, unidad,\nvencimiento, nuevo/usado, foto
+opt fila con foto
+  SSR -> Fotos : guardar(archivo)
+  Fotos --> SSR : archivoId
+end
+SSR -> Don : POST /donaciones-service/donaciones\n{ donanteId, bienes[] }
+activate Don
+Don -> Don : validarCarga(): donante, al menos un bien,\ndescripción, subcategoría, cantidad > 0, unidad
+Don -> DB : persona_donante.ultima_actividad = ahora
+Don -> Seg : segmentar(bienes, donante)
+activate Seg
+loop cada bien
+  Seg -> DB : categoría de la subcategoría
+  alt perecedero sin vencimiento o con fecha pasada\nnuevo/usado faltante en categoría que lo exige
+    Seg --> Don : BusinessException
+    Don --> SSR : 400 { mensaje }
+    SSR --> Adm : formulario con el error en la fila\n(Flujo de error 2: no se guarda nada)
+  else
+    Seg -> Seg : clave = subcategoría + unidad\n+ vencimiento (si es perecedero)\n+ nuevo/usado (si la categoría lo pide)
+    alt la clave ya existe
+      Seg -> Seg : agregarBien() a esa donación\n(suma cantidadTotal)
+    else clave nueva
+      Seg -> Seg : nueva DonacionIndependiente\n(EN_DEPOSITO, historial REGISTRADA → EN_DEPOSITO)
+    end
+  end
+end
+Seg --> Don : donaciones segmentadas
+deactivate Seg
+Don -> DB : INSERT carga_donacion + donacion_independiente\n+ bien + foto + historial_donacion
+loop cada donación segmentada
+  Don -> MQ : donaciones.donacion.registrada\n(después del commit)
+end
+Don --> SSR : 201 { donaciones[] }
+deactivate Don
+SSR --> Adm : "Donación registrada": N donaciones,\ntodas En depósito (resultado de la segmentación)
+
+MQ -> Inc : q.incentivos.donacion-registrada
+Inc -> Inc : guarda la actividad y evalúa\nla misión actual del donante (Flujo 8)
+@enduml

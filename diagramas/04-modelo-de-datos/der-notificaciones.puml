@@ -1,0 +1,65 @@
+@startuml der-notificaciones
+!include estilo-der.iuml
+title Servicio de Notificaciones — DER físico (MySQL · notificaciones)
+caption Mensaje y PoliticaReintento son @Embeddable: sus campos son columnas de notificacion.\nEl historial de estados es una colección de valores ordenada (@ElementCollection + @OrderColumn).
+
+entity "destinatario" as dest {
+  * id : BIGINT <<PK>>
+  --
+  * tipo : ENUM('DONANTE','ENTIDAD_BENEFICIARIA','ADMINISTRADOR')
+  * id_externo : BIGINT
+  * medio : ENUM('EMAIL','TELEFONO','WHATSAPP')
+  * contacto : VARCHAR(255)
+  * activo : BIT(1)
+  ..
+  UQ uk_destinatario_contacto (tipo, id_externo, medio, contacto)
+  IX idx_destinatario_tipo_id_externo (tipo, id_externo)
+}
+
+entity "notificacion" as notif {
+  * id : VARCHAR(36) <<PK>> «UUID»
+  --
+  ° version : BIGINT «bloqueo optimista»
+  * destinatario_id : BIGINT <<FK>>
+  ° asunto : VARCHAR(255)
+  * texto : TEXT
+  * estado : ENUM(EstadoDeNotificacion)
+  * intentos_realizados : INT
+  ° max_intentos : INT
+  ° espera_entre_intentos : NUMERIC(21) «Duration»
+  * fecha_creacion : DATETIME(6)
+}
+
+entity "notificacion_historial_estados" as hist {
+  * notificacion_id : VARCHAR(36) <<FK>>
+  * orden : INT
+  --
+  ° estado_anterior : ENUM(EstadoDeNotificacion)
+  ° estado_nuevo : ENUM(EstadoDeNotificacion)
+  ° fecha_cambio : DATETIME(6)
+  ° motivo : VARCHAR(1000)
+}
+
+entity "evento_procesado" as ev {
+  * clave : VARCHAR(150) <<PK>> «id del mensaje o del evento»
+  --
+  * tipo_evento : VARCHAR(50)
+  * fecha_procesado : DATETIME(6)
+}
+
+note right of ev
+  **Idempotencia**: antes de notificar se
+  inserta la clave del evento; si ya existe,
+  el evento repetido se ignora.
+end note
+
+note left of dest
+  **id_externo** = id del donante, de la
+  entidad o de la administradora en
+  donaciones_db (referencia lógica).
+  Una fila por cada medio de contacto.
+end note
+
+dest ||--o{ notif
+notif ||--|{ hist
+@enduml

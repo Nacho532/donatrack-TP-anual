@@ -1,0 +1,68 @@
+@startuml 01-importacion-csv-y-primer-acceso
+!include ../estilo.iuml
+autonumber "<b>0."
+title Secuencia — Flujo 1: migración masiva de donantes (CSV) y primer acceso
+caption La importación corre en segundo plano en donaciones-service, en lotes de 500 filas. La creación de cuentas y el envío\nde credenciales son asincrónicos: si auth o notificaciones están caídos, los eventos esperan en RabbitMQ.
+
+actor "Administradora" as Adm
+participant "SSR" as SSR
+participant "donaciones-service" as Don
+database "donaciones_db" as DDB
+queue "RabbitMQ" as MQ
+participant "authentication-service" as Auth
+database "authentication_db" as ADB
+participant "notificaciones-service" as Not
+participant "Gmail SMTP" as Mail
+actor "Persona donante" as D
+
+Adm -> SSR : POST /admin/importaciones (archivo.csv)
+SSR -> Don : POST /donantes/importaciones?segundoPlano=true
+Don -> Don : ImportacionEnSegundoPlano.iniciar()\ncopia el archivo
+Don --> SSR : 202 { id, estado: EN_CURSO }
+SSR --> Adm : página de progreso\n(meta refresh, sin JavaScript)
+
+group en segundo plano: DonanteImportService
+  loop cada fila del CSV (lotes de 500)
+    alt el email ya está registrado
+      Don -> DDB : actualizar datos del donante
+    else donante nuevo
+      Don -> DDB : INSERT persona_donante
+      Don -> MQ : donaciones.contactos.actualizados
+      Don -> MQ : donaciones.donante.importado\n{ donanteId, email, importacionId }
+    end
+  end
+end
+
+loop mientras no termine
+  Adm -> SSR : GET /admin/importaciones/{id}
+  SSR -> Don : GET /donantes/importaciones/{id}
+  Don --> SSR : filas leídas, creadas, actualizadas, errores
+end
+
+MQ -> Auth : q.auth.donante-importado
+Auth -> Auth : UsuarioFactory.crearConPasswordTemporal()
+Auth -> ADB : INSERT usuario + INSERT evento_pendiente\n(misma transacción: outbox)
+loop OutboxPublisher cada 2 s
+  Auth -> ADB : leer eventos con enviado = NULL
+  Auth -> MQ : auth.usuario.creado\n{ usuarioId, donanteId, email, passwordTemporal }
+  Auth -> ADB : marcar enviado
+end
+
+par
+  MQ -> Don : q.donaciones.usuario-creado
+  Don -> DDB : vincular usuario_id al donante
+else
+  MQ -> Not : q.auth.usuario-creado
+  Not -> Not : EnvioCredencialesService\n(respeta el tope por importación)
+  Not -> Mail : "Tu cuenta en DonaTrack está lista"\nusuario + contraseña temporal
+  Mail -> D : email
+end
+
+== Primer acceso ==
+D -> SSR : POST /ingresar (email, contraseña temporal)
+SSR -> Auth : POST /auth/login
+Auth --> SSR : JWT (rol DONANTE)
+D -> SSR : cambiar contraseña
+SSR -> Auth : PUT /auth/mi-cuenta/password
+Auth --> SSR : OK
+@enduml

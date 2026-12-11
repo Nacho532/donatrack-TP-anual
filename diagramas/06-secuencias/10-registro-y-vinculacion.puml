@@ -1,0 +1,51 @@
+@startuml 10-registro-y-vinculacion
+!include ../estilo.iuml
+autonumber "<b>0."
+title Secuencia — registro propio de donantes y entidades (requerimiento 3) y vinculación con un perfil ya cargado
+caption El SSR orquesta el alta en dos servicios: primero la cuenta en auth y después el perfil en donaciones.\nSi donaciones rechaza el perfil, el SSR borra la cuenta (compensación). El registro propio no envía correo de bienvenida.
+
+actor "Visitante" as V
+participant "SSR\n(RegistroService)" as SSR
+participant "authentication-service" as Auth
+participant "donaciones-service" as Don
+queue "RabbitMQ" as MQ
+participant "notificaciones-service" as Not
+
+V -> SSR : POST /registro/persona | organizacion | entidad
+SSR -> Auth : POST /auth/registro { email, contraseña, rol }
+alt email nuevo
+  Auth --> SSR : 201 { usuarioId }
+else el email ya existe
+  Auth --> SSR : 409
+  SSR -> Auth : POST /auth/login (misma contraseña)
+  alt contraseña correcta y mismo rol
+    Auth --> SSR : usuarioId (se retoma un registro a medias)
+  else
+    SSR --> V : "El email ya está registrado"
+  end
+end
+
+SSR -> Don : POST /donantes (o /entidades-beneficiarias)\n{ datos del perfil, usuarioId }
+alt perfil creado
+  Don -> MQ : donaciones.contactos.actualizados
+  MQ -> Not : guarda email y teléfono como destinatario\n(para avisos futuros, no envía nada ahora)
+  Don --> SSR : 201
+  SSR -> Auth : POST /auth/login
+  SSR --> V : sesión iniciada, panel del rol
+else solo donantes: documento y email coinciden con un\nperfil cargado antes (CSV o depósito) sin cuenta
+  Don -> Don : VerificacionVinculo: código de 6 dígitos\n(hash SHA-256, vence en 30 min, 5 intentos)
+  Don -> MQ : donaciones.vinculo.codigo
+  MQ -> Not : q.donaciones.codigo-vinculo
+  Not -> V : email con el código
+  Don --> SSR : vinculación pendiente
+  SSR --> V : /donante/verificar (ingresar el código)
+  V -> SSR : código
+  SSR -> Don : verificar(código)
+  Don -> Don : coincide y no venció →\nusuario_id se asigna al perfil existente
+  Don --> SSR : vinculado
+else datos inválidos (documento repetido, campos vacíos)
+  Don --> SSR : 400 { mensaje }
+  SSR -> Auth : DELETE /auth/usuarios/{id} (compensación)
+  SSR --> V : formulario con los errores
+end
+@enduml

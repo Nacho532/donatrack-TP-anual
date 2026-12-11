@@ -1,0 +1,96 @@
+@startuml der-incentivos
+!include estilo-der.iuml
+title Servicio de Incentivos — DER físico (MySQL · incentivos_db)
+caption Las tablas donacion y entrega_recibida son copias locales de eventos de otros servicios (desnormalización):\nlas misiones y el ranking se calculan sin consultar a donaciones ni a logística.
+
+entity "categoria" as cat {
+  * id : BIGINT <<PK>>
+  --
+  * orden : INT <<UQ>>
+  * nombre : VARCHAR(255) <<UQ>>
+}
+
+entity "mision" as mis {
+  * id : BIGINT <<PK>>
+  --
+  ° categoria_id : BIGINT <<FK>>
+  ° posicion : INT «orden dentro de la categoría»
+  * nombre : VARCHAR(255)
+  * condicion_id : BIGINT <<FK>> <<UQ>>
+}
+
+entity "condicion_mision" as cond {
+  * id : BIGINT <<PK>>
+  --
+  * tipo : VARCHAR(31) «discriminador»
+  * objetivo : INT
+}
+note right of cond
+  **SINGLE_TABLE**: una sola tabla para
+  HabilDonador, Completitud, Racha y
+  DonacionesExitosas; **tipo** indica la clase.
+end note
+
+entity "donante" as don {
+  * id : BIGINT <<PK>> «= id del donante en donaciones»
+  --
+  ° nombre : VARCHAR(255)
+  * categoria_id : BIGINT <<FK>>
+  * misiones_completadas_en_categoria : INT
+  ° inicio_mision_actual : DATETIME(6)
+}
+
+entity "insignia" as ins {
+  * id : BIGINT <<PK>>
+  --
+  * donante_id : BIGINT <<FK>>
+  * mision_id : BIGINT <<FK>>
+  * obtenida_en : DATETIME(6) <<IX>>
+  * visible : BIT(1)
+}
+
+entity "donacion" as dr {
+  * id : BIGINT <<PK>> «= id de la donación»
+  --
+  * donante_id : BIGINT <<IX>>
+  * categoria : VARCHAR(255)
+  ° subcategoria : VARCHAR(255)
+  * cantidad_bienes : INT
+  * fecha : DATETIME(6) <<IX>>
+}
+
+entity "entrega_recibida" as er {
+  * donacion_id : BIGINT <<PK>>
+  --
+  * donante_id : BIGINT <<IX>>
+  ° entidad_beneficiaria_id : BIGINT
+  * fecha : DATETIME(6) <<IX>>
+}
+
+entity "ranking_mensual" as rm {
+  * id : BIGINT <<PK>>
+  --
+  * anio : INT <<UQ anio+mes>>
+  * mes : INT <<UQ anio+mes>>
+  * generado_en : DATETIME(6)
+}
+
+entity "ranking_posicion" as rp {
+  * ranking_id : BIGINT <<FK>>
+  * orden : INT
+  --
+  * posicion : INT
+  * donante_id : BIGINT
+  ° nombre : VARCHAR(255)
+  * misiones_cumplidas : INT
+}
+
+cat ||--|{ mis
+mis ||--|| cond
+cat ||--o{ don
+don ||--o{ ins
+mis ||--o{ ins
+rm ||--o{ rp
+don ||..o{ dr : donante_id
+don ||..o{ er : donante_id
+@enduml

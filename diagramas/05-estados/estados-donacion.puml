@@ -1,0 +1,43 @@
+@startuml estados-donacion
+!include ../estilo.iuml
+title Estados de una donación independiente (trazabilidad)
+caption Implementado con el patrón State (EstadoDonacionStateBase y una clase por estado). Cada transición guarda un registro en historial_donacion\ncon estado anterior, estado nuevo, fecha, motivo y usuario responsable. Una transición no permitida se rechaza y no se guarda.
+
+[*] --> Registrada : la administradora registra\nla carga en el depósito
+
+state "Registrada" as Registrada : REGISTRADA
+state "En depósito" as EnDeposito : EN_DEPOSITO\nsin necesidad asignada
+state "Asignación realizada" as Asignada : ASIGNADA\nnecesidad confirmada,\nvolumen en m³
+state "Lista para entregar" as Lista : LISTA_PARA_ENTREGAR\nincluida en una ruta
+state "En traslado" as Traslado : EN_TRASLADO\ncamión en camino
+state "Entregada" as Entregada : ENTREGADA\nfotos de recepción
+state "Entrega fallida" as Fallida : ENTREGA_FALLIDA\nmotivo del chofer o de la entidad
+state "Vencida" as Vencida : VENCIDA
+state "Cancelada" as Cancelada : CANCELADA\nmotivo obligatorio
+
+Registrada --> EnDeposito : segmentación\n(automática, al crearla)
+EnDeposito --> Asignada : la administradora confirma\nuna necesidad del ranking\n[necesidad acepta donaciones]
+EnDeposito --> Vencida : dar de baja\n[fecha de vencimiento pasada]
+EnDeposito --> Cancelada : dar de baja\n[no vencida, con motivo]
+Asignada --> Lista : evento logistica.ruta.planificada\n(el planificador la ubicó en una ruta)
+Asignada --> Cancelada : cancelación con motivo
+Lista --> Traslado : evento logistica.ruta.iniciada\n(el chofer inicia el recorrido)
+Traslado --> Entregada : evento logistica.entrega.exitosa\n(la entidad confirma con fotos)
+Traslado --> Fallida : evento logistica.entrega.fallida\n(no se pudo entregar)
+Fallida --> EnDeposito : la administradora la devuelve\nal depósito (se borra la asignación)
+
+Entregada --> [*]
+Vencida --> [*]
+Cancelada --> [*]
+
+note right of Entregada
+  Al entregarse se suma la cantidad a
+  **necesidad.cant_recibida** (Satisfacer)
+  y se avisa a incentivos y notificaciones.
+end note
+note left of Fallida
+  En logística la donación queda para
+  **revisión manual**; desde el depósito
+  se puede volver a asignar y planificar.
+end note
+@enduml

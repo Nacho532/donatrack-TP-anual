@@ -1,0 +1,226 @@
+@startuml notificaciones-service
+!include ../estilo.iuml
+left to right direction
+title Servicio de Notificaciones — diagrama de clases
+caption Destinatarios con sus medios de contacto, notificaciones con política de reintentos e idempotencia de eventos.\nCada canal (email, SMS, WhatsApp) es un Notificador que usa un adapter hacia el proveedor externo.
+
+package "Dominio" {
+  class Destinatario <<Entity>> {
+    - id : Long
+    - tipo : TipoDestinatario
+    - idExterno : Long
+    - medio : TipoMedioDeContacto
+    - contacto : String
+    - activo : boolean
+    --
+    + tieneContacto(otro : MedioDeContacto) : boolean
+    + activar()
+    + desactivar()
+  }
+  note right of Destinatario
+    Una fila por medio de contacto.
+    **idExterno** = id del donante, entidad o
+    administradora en donaciones-service.
+    Se mantiene al día con el evento
+    donaciones.contactos.actualizados.
+  end note
+  enum TipoDestinatario {
+    DONANTE
+    ENTIDAD_BENEFICIARIA
+    ADMINISTRADOR
+  }
+
+  class Notificacion <<Entity>> {
+    - id : String «UUID»
+    - version : Long «@Version»
+    - mensaje : Mensaje
+    - estado : EstadoDeNotificacion
+    - intentosRealizados : Integer
+    - politicaReintento : PoliticaReintento
+    - fechaCreacion : LocalDateTime
+    --
+    + marcarEnProceso()
+    + marcarEnviada()
+    + registrarFalloDeEnvio(motivo) : boolean
+    + deberiaReintentar() : boolean
+    + getEsperaParaReintento() : Duration
+  }
+  class Mensaje <<Embeddable>> {
+    - asunto : String
+    - texto : String
+  }
+  class PoliticaReintento <<Embeddable>> {
+    - maxIntentos : int
+    - esperaEntreIntentos : Duration
+    --
+    + permiteReintento(intentos : int) : boolean
+  }
+  class CambioDeEstado <<Embeddable>> {
+    - estadoAnterior : EstadoDeNotificacion
+    - estadoNuevo : EstadoDeNotificacion
+    - fechaCambio : LocalDateTime
+    - motivo : String
+  }
+  enum EstadoDeNotificacion {
+    PENDIENTE
+    EN_PROCESO
+    ENVIADA
+    REINTENTANDO
+    FALLIDA
+    --
+    + esEstadoFinal() : boolean
+  }
+
+  class EventoProcesado <<Entity>> {
+    - clave : String
+    - tipoEvento : String
+    - fechaProcesado : LocalDateTime
+  }
+  note bottom of EventoProcesado
+    **Idempotencia**: los servicios Eventos*
+    registran cada evento procesado; si llega
+    dos veces (reentrega de RabbitMQ), no se
+    manda el aviso de nuevo.
+  end note
+}
+
+package "Canales (Adapter)" {
+  interface Notificador {
+    + enviar(m : Mensaje, contacto : MedioDeContacto)
+  }
+  class NotificadorFactory <<Factory>> {
+    + obtenerNotificador(tipo : TipoMedioDeContacto) : Notificador
+  }
+  class NotificadorEmail
+  class NotificadorSMS
+  class NotificadorWhatsapp
+
+  interface MensajeriaCliente {
+    + enviar(destino, asunto, mensaje)
+  }
+  class SpringMailAdapter {
+    SMTP (Gmail)
+  }
+  class TwilioSmsAdapter {
+    API de Twilio
+  }
+  class TwilioWhatsappAdapter {
+    API de Twilio
+  }
+}
+
+package "Servicios" {
+  class NotificacionService <<Service>> {
+    + notificar(req) : List<NotificacionResponse>
+    + reintentar(notificacionId)
+    + listarPorDestinatario(tipo, idExterno)
+    + obtener(notificacionId)
+  }
+  class DestinatarioService <<Service>> {
+    + reemplazarContactos(tipo, idExterno, contactos)
+    + obtener(tipo, idExterno)
+  }
+  class EventosDonacionesService <<Service>> {
+    + procesar(id, DonacionAsignadaEvent)
+    + procesar(id, DonanteInactivoEvent)
+  }
+  class EventosLogisticaService <<Service>> {
+    + procesar(id, InicioRutaEvent)
+    + procesar(id, EntregaExitosaEvent)
+    + procesar(id, EntregaFallidaEvent)
+  }
+  class EventosIncentivosService <<Service>> {
+    + procesar(id, MisionCumplidaEvent)
+    + procesar(id, CategoriaCambiadaEvent)
+  }
+  class EnvioCredencialesService <<Service>> {
+    + enviar(e : UsuarioCreadoEvent)
+    tope por importación
+  }
+  class EnvioCodigoVinculoService <<Service>> {
+    + enviar(e : CodigoVinculoEvent)
+  }
+  interface ProgramadorDeReintentos {
+    + programar(notificacionId, espera : Duration)
+  }
+}
+
+package "Infraestructura (RabbitMQ)" {
+  class DonacionesEventListener <<RabbitListener>> {
+    asignada · inactivo · contactos
+  }
+  class LogisticaEventListener <<RabbitListener>> {
+    inicio de ruta · entrega exitosa / fallida
+  }
+  class IncentivosEventListener <<RabbitListener>> {
+    misión cumplida · categoría cambiada
+  }
+  class AuthEventListener <<RabbitListener>> {
+    usuario creado · cuenta interna creada
+  }
+  class VinculoEventListener <<RabbitListener>> {
+    donaciones.vinculo.codigo
+  }
+  class ReintentosRabbitAdapter {
+    cola de espera con TTL
+    (q.notificaciones.reintentos.espera)
+  }
+  class ReintentoListener <<RabbitListener>> {
+    q.notificaciones.reintentos
+  }
+}
+
+package "Controladores REST" {
+  class NotificacionController <<RestController>> {
+    POST /api/v1/notificaciones
+    GET /api/v1/notificaciones/{id}
+  }
+  class BandejaController <<RestController>> {
+    GET /api/v1/notificaciones/mias
+  }
+  class DestinatarioController <<RestController>> {
+    PUT | GET /api/v1/destinatarios/{tipo}/{idExterno}
+  }
+}
+
+Destinatario --> TipoDestinatario
+Notificacion "0..*" --> "1" Destinatario : destinatario
+Notificacion *-- "1" Mensaje
+Notificacion *-- "1" PoliticaReintento
+Notificacion *-- "1..*" CambioDeEstado : historialEstados {ordenado}
+Notificacion --> EstadoDeNotificacion
+
+NotificadorEmail ..|> Notificador
+NotificadorSMS ..|> Notificador
+NotificadorWhatsapp ..|> Notificador
+NotificadorFactory o-- "1..*" Notificador
+NotificadorEmail --> MensajeriaCliente
+NotificadorSMS --> MensajeriaCliente
+NotificadorWhatsapp --> MensajeriaCliente
+SpringMailAdapter ..|> MensajeriaCliente
+TwilioSmsAdapter ..|> MensajeriaCliente
+TwilioWhatsappAdapter ..|> MensajeriaCliente
+
+NotificacionService --> NotificadorFactory
+NotificacionService --> ProgramadorDeReintentos : si falla
+NotificacionService ..> Notificacion
+ReintentosRabbitAdapter ..|> ProgramadorDeReintentos
+ReintentoListener --> NotificacionService : reintentar
+
+EventosDonacionesService --> NotificacionService
+EventosLogisticaService --> NotificacionService
+EventosIncentivosService --> NotificacionService
+EnvioCredencialesService --> SpringMailAdapter : email directo
+EnvioCodigoVinculoService --> SpringMailAdapter : email directo
+
+DonacionesEventListener --> EventosDonacionesService
+DonacionesEventListener --> DestinatarioService
+LogisticaEventListener --> EventosLogisticaService
+IncentivosEventListener --> EventosIncentivosService
+AuthEventListener --> EnvioCredencialesService
+VinculoEventListener --> EnvioCodigoVinculoService
+
+NotificacionController --> NotificacionService
+BandejaController --> NotificacionService
+DestinatarioController --> DestinatarioService
+@enduml

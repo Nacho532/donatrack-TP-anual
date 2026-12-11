@@ -1,0 +1,83 @@
+@startuml microservicios-propuesta
+!include ../estilo.iuml
+skinparam nodesep 30
+skinparam ranksep 55
+title DonaTrack — propuesta de arquitectura de microservicios (Entrega 6, bonus)
+caption Propuesta de evolución, no implementada todavía: hoy el gateway es nginx con rutas fijas y cada servicio corre en una sola instancia.\nCon un Service Registry, cada instancia se registra al arrancar y el API Gateway las descubre y reparte la carga entre ellas.
+
+actor "Usuarios" as Usuarios
+cloud "Cloudflare\n(DNS, TLS, WAF)" as CF
+cloud "Planificador de rutas (cátedra)\nDispositivos GPS · n8n" as Ext
+
+node "Borde" {
+  node "API Gateway\n(Spring Cloud Gateway)" as GW {
+    artifact "rutas por servicio: lb://donaciones-service, ...\nvalidación del JWT con JWKS\nrate limiting · circuit breaker · reintentos\nCORS · trazas (Zipkin)" as GWConf
+  }
+}
+
+node "Plataforma" {
+  node "Service Registry\n(Eureka Server, 2 réplicas)" as Reg
+  node "Config Server\n(configuración centralizada)" as Cfg
+  queue "RabbitMQ\n(cluster)" as MQ
+  node "Observabilidad\nPrometheus · Loki · Grafana · Zipkin\n+ autoheal / health checks" as Obs
+}
+
+node "Frontend" {
+  node "ssr ×2\n(sesión compartida en Redis)" as SSR
+  database "Redis\n(Spring Session)" as Redis
+}
+
+node "Servicios de dominio" as Dom {
+  node "authentication-service ×2" as Auth
+  node "donaciones-service ×2" as Don
+  node "logistica-service ×2" as Log
+  node "incentivos-service ×2" as Inc
+  node "notificaciones-service ×2" as Not
+}
+
+node "Datos (una base por servicio)" as Datos {
+  database "MySQL\nauthentication" as dA
+  database "MySQL\ndonaciones" as dD
+  database "MongoDB\nlogística (replica set)" as dL
+  database "MySQL\nincentivos" as dI
+  database "MySQL\nnotificaciones" as dN
+}
+
+Usuarios --> CF
+CF --> GW
+Ext --> GW : callback / GPS
+
+GW --> SSR : lb://ssr
+GW --> Don : lb://donaciones-service\n(GraphQL)
+GW --> Log : lb://logistica-service\n(callback y GPS)
+SSR --> Redis
+SSR --> GW : llamadas a los servicios\npasan por el gateway
+
+GW ..> Reg : descubre instancias
+SSR ..> Reg : se registra
+
+Dom ..> Reg : cada instancia\nse registra (heartbeat)
+Dom ..> Cfg : lee configuración
+Dom --> MQ : eventos
+Dom ..> Obs : métricas, logs, trazas
+
+Auth --> dA
+Don --> dD
+Log --> dL
+Inc --> dI
+Not --> dN
+
+note bottom of Reg
+  Cada instancia envía heartbeats.
+  Si una deja de responder, sale del
+  registro y el gateway deja de
+  mandarle tráfico.
+end note
+note bottom of Dom
+  Cambios necesarios en los servicios:
+  · dependencia spring-cloud-starter-netflix-eureka-client
+  · spring.application.name y URL del registro
+  · los RestClient usan el nombre lógico (lb://...) en vez de host:puerto
+  · el SSR deja de guardar la sesión en memoria (Redis) para poder escalar
+end note
+@enduml

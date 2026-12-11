@@ -1,0 +1,54 @@
+@startuml 09-resiliencia
+!include ../estilo.iuml
+autonumber "<b>0."
+title Secuencia — Flujo de resiliencia: un servicio caído y funcionamiento degradado
+caption Las tareas accesorias (avisos, misiones, cuentas) viajan como eventos persistentes en RabbitMQ: si el consumidor está caído, esperan en su cola\ny se procesan al volver, sin perder información. Lo que el SSR necesita en el momento y no responde se informa en pantalla, sin errores 500.
+
+actor "Entidad beneficiaria" as E
+participant "SSR" as SSR
+participant "logistica-service" as Log
+queue "RabbitMQ\n(colas durables)" as MQ
+participant "donaciones-service" as Don
+participant "notificaciones-service" as Not
+participant "incentivos-service" as Inc
+participant "autoheal" as AH
+actor "Persona donante" as D
+
+== El equipo apaga notificaciones e incentivos ==
+note over Not, Inc #FFE0E0 : detenidos (docker stop)
+
+E -> SSR : confirmar recepción + foto
+SSR -> Log : PATCH /entregas/{id} { ENTREGADA }
+Log -> MQ : logistica.entrega.exitosa
+Log --> SSR : 200
+SSR --> E : "Recepción confirmada"\n(la operación principal no depende de los caídos)
+
+MQ -> Don : q.donaciones.entrega-exitosa
+Don -> Don : donación ENTREGADA,\nnecesidad actualizada
+MQ -> MQ : q.logistica.entrega-exitosa y\nq.incentivos.entrega-exitosa\nquedan con el mensaje en espera
+
+D -> SSR : GET /donante/incentivos
+SSR -> Inc : GET /incentives-service/donantes/{id}/misiones
+Inc -[#red]x SSR : conexión rechazada / timeout
+SSR -> SSR : el controlador atrapa\nServicioNoDisponibleException
+SSR --> D : la página se muestra con el aviso\n"No pudimos cargar tus datos.\nProbá de nuevo en unos minutos."
+
+== Recuperación ==
+alt el equipo vuelve a levantar los servicios
+  note over Not, Inc : docker start
+else un contenedor queda «unhealthy»
+  AH -> Not : reinicia el contenedor\n(label autoheal=true)
+end
+MQ -> Not : entrega los mensajes pendientes
+Not -> Not : idempotencia (evento_procesado)\ny envío con reintentos
+Not -> D : comprobante de entrega (demorado, sin pérdida)
+MQ -> Inc : entrega los mensajes pendientes
+Inc -> Inc : registra la entrega y evalúa misiones
+
+note over MQ
+  Si un mensaje falla 3 veces al procesarse, pasa a
+  <cola>.dlq (donatrack.dlx) para revisarlo sin bloquear la cola.
+  En auth, el outbox guarda el evento en la base si RabbitMQ
+  está caído y lo publica cuando vuelve.
+end note
+@enduml
