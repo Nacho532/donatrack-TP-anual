@@ -1,5 +1,5 @@
 {
-  "name": "DonaTrack - Difusión de insignias",
+  "name": "DonaTrack - Difusión de insignias y ranking",
   "nodes": [
     {
       "parameters": {
@@ -9,11 +9,109 @@
         "options": {}
       },
       "id": "b6f1c1a0-0001-4c1e-9a10-000000000001",
-      "name": "Insignia obtenida",
+      "name": "Difusión recibida",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 300],
+      "position": [
+        240,
+        300
+      ],
       "webhookId": "insignia-obtenida"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "b6f1c1a0-0004-4c1e-9a10-0000000000c1",
+              "leftValue": "={{ $json.body.tipo || 'insignia' }}",
+              "rightValue": "ranking",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b6f1c1a0-0004-4c1e-9a10-000000000004",
+      "name": "¿Es el ranking?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "multiStep",
+        "operations": {
+          "operations": [
+            {
+              "operation": "create",
+              "backgroundColor": "#134e4a",
+              "width": 1080,
+              "height": 1080
+            },
+            {
+              "operation": "text",
+              "text": "DonaTrack",
+              "fontSize": 64,
+              "fontColor": "#ccfbf1",
+              "positionX": 80,
+              "positionY": 160,
+              "lineLength": 30
+            },
+            {
+              "operation": "text",
+              "text": "={{ $json.body.titulo }}",
+              "fontSize": 72,
+              "fontColor": "#fde68a",
+              "positionX": 80,
+              "positionY": 380,
+              "lineLength": 24
+            },
+            {
+              "operation": "text",
+              "text": "={{ $json.body.podio }}",
+              "fontSize": 52,
+              "fontColor": "#ffffff",
+              "positionX": 80,
+              "positionY": 600,
+              "lineLength": 34
+            },
+            {
+              "operation": "text",
+              "text": "Gracias por sumar tu ayuda",
+              "fontSize": 40,
+              "fontColor": "#ccfbf1",
+              "positionX": 80,
+              "positionY": 980,
+              "lineLength": 40
+            }
+          ]
+        },
+        "options": {
+          "format": "png",
+          "fileName": "ranking.png"
+        }
+      },
+      "id": "b6f1c1a0-0005-4c1e-9a10-000000000005",
+      "name": "Imagen del ranking",
+      "type": "n8n-nodes-base.editImage",
+      "typeVersion": 1,
+      "position": [
+        700,
+        180
+      ]
     },
     {
       "parameters": {
@@ -64,7 +162,10 @@
       "name": "Imagen de la insignia",
       "type": "n8n-nodes-base.editImage",
       "typeVersion": 1,
-      "position": [480, 300]
+      "position": [
+        700,
+        420
+      ]
     },
     {
       "parameters": {
@@ -73,14 +174,17 @@
         "binaryData": true,
         "binaryPropertyName": "data",
         "additionalFields": {
-          "caption": "={{ $('Insignia obtenida').item.json.body.texto }}"
+          "caption": "={{ $('Difusión recibida').item.json.body.texto }}"
         }
       },
       "id": "b6f1c1a0-0003-4c1e-9a10-000000000003",
       "name": "Publicar en el canal",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
-      "position": [720, 300],
+      "position": [
+        960,
+        300
+      ],
       "credentials": {
         "telegramApi": {
           "id": "",
@@ -90,11 +194,56 @@
     }
   ],
   "connections": {
-    "Insignia obtenida": {
-      "main": [[{ "node": "Imagen de la insignia", "type": "main", "index": 0 }]]
+    "Difusión recibida": {
+      "main": [
+        [
+          {
+            "node": "¿Es el ranking?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es el ranking?": {
+      "main": [
+        [
+          {
+            "node": "Imagen del ranking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Imagen de la insignia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Imagen del ranking": {
+      "main": [
+        [
+          {
+            "node": "Publicar en el canal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Imagen de la insignia": {
-      "main": [[{ "node": "Publicar en el canal", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Publicar en el canal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {

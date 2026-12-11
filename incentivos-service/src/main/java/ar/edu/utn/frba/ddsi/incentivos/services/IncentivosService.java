@@ -29,8 +29,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -268,16 +266,7 @@ public class IncentivosService {
 
     /** Los observadores se enteran recién cuando la transacción se confirmó. */
     private static void despuesDelCommit(List<Runnable> avisos) {
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    avisos.forEach(Runnable::run);
-                }
-            });
-        } else {
-            avisos.forEach(Runnable::run);
-        }
+        DespuesDelCommit.ejecutar(() -> avisos.forEach(Runnable::run));
     }
 
     private static MisionResponse misionResponse(Mision mision, EstadoMision estado, int progreso, boolean rachaPerdida) {

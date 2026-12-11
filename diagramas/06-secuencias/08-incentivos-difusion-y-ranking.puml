@@ -30,7 +30,7 @@ alt seCumple(progreso)
   Inc -> IDB : guardar donante e insignia
   Inc -> Inc : después del commit: avisar a los observers
   par DifusionN8nObserver
-    Inc -> N8n : POST /webhook/insignia-obtenida\n{ donante, insignia, categoría, texto }
+    Inc -> N8n : POST /webhook/insignia-obtenida\n{ tipo: "insignia", donante, insignia, categoría, texto }
     N8n -> N8n : genera la imagen de la insignia
     N8n -> TG : sendPhoto (bot DonaTrack)
   else NotificacionesRabbitObserver
@@ -59,6 +59,11 @@ else a demanda
   SSR -> Inc : POST /incentives-service/rankings/{anio}/{mes}
 end
 Inc -> IDB : misiones cumplidas por donante en el mes\nINSERT ranking_mensual + ranking_posicion
+opt el ranking tiene al menos un donante (después del commit)
+  Inc -> N8n : POST /webhook/insignia-obtenida\n{ tipo: "ranking", título, podio (3 primeros), texto }
+  N8n -> N8n : ¿Es el ranking? → genera la imagen del podio
+  N8n -> TG : sendPhoto (bot DonaTrack)
+end
 Adm -> SSR : GET /admin/ranking
 SSR -> Inc : GET /rankings/{anio}/{mes} (+ historial)
 Inc --> SSR : posiciones ordenadas

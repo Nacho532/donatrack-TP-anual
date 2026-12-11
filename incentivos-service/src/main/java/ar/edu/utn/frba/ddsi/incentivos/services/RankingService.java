@@ -9,6 +9,8 @@ import ar.edu.utn.frba.ddsi.incentivos.models.donantes.Donante;
 import ar.edu.utn.frba.ddsi.incentivos.models.donantes.Insignia;
 import ar.edu.utn.frba.ddsi.incentivos.models.rankings.PosicionRanking;
 import ar.edu.utn.frba.ddsi.incentivos.models.rankings.RankingMensual;
+import ar.edu.utn.frba.ddsi.incentivos.observers.ObservadorIncentivos;
+import ar.edu.utn.frba.ddsi.incentivos.observers.RankingGenerado;
 import ar.edu.utn.frba.ddsi.incentivos.repositories.InsigniaRepository;
 import ar.edu.utn.frba.ddsi.incentivos.repositories.RankingMensualRepository;
 import org.slf4j.Logger;
@@ -30,6 +32,9 @@ import java.util.stream.Collectors;
  *
  * <p>Al cierre de cada mes {@link RankingProgramado} lo calcula y lo guarda; las consultas leen lo
  * guardado. Empates: queda primero quien llegó antes a su última misión del mes.</p>
+ *
+ * <p>Cada vez que se genera un ranking con donantes, los observadores reciben el podio después del commit:
+ * así la difusión en redes (n8n) publica los tres primeros.</p>
  */
 @Service
 public class RankingService {
@@ -38,11 +43,14 @@ public class RankingService {
 
     private final InsigniaRepository insigniaRepository;
     private final RankingMensualRepository rankingRepository;
+    private final List<ObservadorIncentivos> observadores;
     private final Clock reloj;
 
-    public RankingService(InsigniaRepository insigniaRepository, RankingMensualRepository rankingRepository, Clock reloj) {
+    public RankingService(InsigniaRepository insigniaRepository, RankingMensualRepository rankingRepository,
+                          List<ObservadorIncentivos> observadores, Clock reloj) {
         this.insigniaRepository = insigniaRepository;
         this.rankingRepository = rankingRepository;
+        this.observadores = observadores;
         this.reloj = reloj;
     }
 
@@ -81,6 +89,7 @@ public class RankingService {
         ranking.actualizar(posiciones, LocalDateTime.now(reloj));
         ranking = rankingRepository.save(ranking);
         log.info("Ranking de {}/{} generado con {} donantes", mes, anio, posiciones.size());
+        avisarPodio(ranking, periodo.equals(YearMonth.now(reloj)));
         return respuesta(ranking, ranking.getPosiciones());
     }
 
@@ -109,6 +118,18 @@ public class RankingService {
     }
 
     // ------------------------------------------------------------------ privados
+
+    /** Los observadores reciben los primeros puestos cuando se confirma la transacción. Sin donantes no hay nada que difundir. */
+    private void avisarPodio(RankingMensual ranking, boolean parcial) {
+        List<RankingGenerado.Puesto> podio = ranking.destacados().stream()
+                .map(p -> new RankingGenerado.Puesto(p.getPosicion(), p.getDonanteId(), p.getNombre(), p.getMisionesCumplidas()))
+                .toList();
+        if (podio.isEmpty()) {
+            return;
+        }
+        RankingGenerado generado = new RankingGenerado(ranking.getAnio(), ranking.getMes(), parcial, podio);
+        DespuesDelCommit.ejecutar(() -> observadores.forEach(o -> o.rankingGenerado(generado)));
+    }
 
     private static LocalDateTime ultimaObtenida(List<Insignia> insignias) {
         return insignias.stream().map(Insignia::getObtenidaEn).max(Comparator.naturalOrder()).orElse(LocalDateTime.MAX);

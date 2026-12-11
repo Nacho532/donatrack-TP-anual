@@ -88,7 +88,7 @@ Rabbit -[hidden]down- Ext
 Log --> Plan : POST plan-route\n(lotes ≤ 100)
 Plan ..> Gateway : callback asincrónico
 GPS --> Log : POST ubicaciones\n(red interna)
-Inc --> N8n : webhook de insignia
+Inc --> N8n : webhook (insignias y ranking)
 Not --> Gmail : email
 Not --> Twilio : SMS / WhatsApp
 @enduml

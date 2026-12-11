@@ -151,6 +151,7 @@ package "Observer — difusión de logros" {
   interface ObservadorIncentivos {
     + misionCumplida(datos : MisionCumplida)
     + categoriaCambiada(datos : CambioDeCategoria)
+    + rankingGenerado(datos : RankingGenerado)
   }
   class MisionCumplida <<record>> {
     donanteId, nombreDonante, mision,
@@ -160,12 +161,16 @@ package "Observer — difusión de logros" {
     donanteId, nombreDonante,
     categoriaAnterior, categoriaNueva, fecha
   }
+  class RankingGenerado <<record>> {
+    anio, mes, parcial,
+    podio : los 3 primeros puestos
+  }
   class NotificacionesRabbitObserver {
     incentivos.mision.cumplida
     incentivos.categoria.cambiada
   }
   class DifusionN8nObserver {
-    POST webhook n8n
+    POST webhook n8n (tipo insignia o ranking)
     → publicación en Telegram
   }
 }
@@ -206,8 +211,10 @@ RankingProgramado --> RankingService
 IncentivosService ..> Donante
 IncentivosService --> "0..*" ObservadorIncentivos : después del commit
 RankingService ..> RankingMensual
+RankingService --> "0..*" ObservadorIncentivos : podio, después del commit
 NotificacionesRabbitObserver ..|> ObservadorIncentivos
 DifusionN8nObserver ..|> ObservadorIncentivos
 ObservadorIncentivos ..> MisionCumplida
 ObservadorIncentivos ..> CambioDeCategoria
+ObservadorIncentivos ..> RankingGenerado
 @enduml
